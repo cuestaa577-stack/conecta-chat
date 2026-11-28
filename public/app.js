@@ -2958,7 +2958,7 @@ const App = (() => {
         : 'Sin personas registradas') + '</span></div>';
     }
     return (lista || []).map((p) => `<div class="panel-row">
-            <div class="who"><b>${esc(p.name)}</b><small>${esc(p.cedula || 'Sin cedula')} \u00b7 ${esc(p.country || 'Sin pais')}</small><small>${esc(p.phone || p.email || '')}</small></div>
+            <div class="who"><b>${esc(p.name)}${(p.createdAt && (Date.now() - p.createdAt) < 20 * 60 * 1000) ? ' <span class="pill nuevo">Nuevo registro</span>' : ''}</b><small>${esc(p.cedula || 'Sin cedula')} \u00b7 ${esc(p.country || 'Sin pais')}</small><small>${esc(p.phone || p.email || '')}</small></div>
             <span class="row-acts">
               ${p.bloqueo
                 ? `<button class="mini" onclick="App.adminDesbloquear('${esc(p.id)}')">Desbloquear</button><span class="pill bad">Bloqueada ${esc(String(p.bloqueo.restanteMin))} min</span>`
@@ -3135,19 +3135,36 @@ const App = (() => {
   /* Editor de los datos de Pago Movil. Solo el administrador lo ve: puede
      cambiar el banco, el telefono, la cedula/RIF y el titular, y anadir o
      quitar filas. Se guarda en el servidor y la persona lo ve al instante. */
-  function adminPagoMovilEditorHtml() {
-    const filas = datosDePago('Pago Movil');
+  function idMetodoPago(metodo) {
+    return 'pmFilas-' + String(metodo).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  }
+
+  function adminMetodoPagoHtml(metodo) {
+    const filas = datosDePago(metodo);
     const lista = filas.length ? filas : [{ k: '', v: '' }];
     return `
         <div class="panel">
-          <h3>Datos de Pago M\u00f3vil (Venezuela)</h3>
-          <p class="pnote muted">Estos son los datos que ve la persona al pagar. Puedes editarlos cuando quieras; el cambio se aplica al instante.</p>
-          <div id="pmFilas">
+          <h3>Datos de ${esc(metodo)}</h3>
+          <p class="pnote muted">Lo que ve la persona al pagar. Puedes cambiar un valor o quitar los datos que no uses; el cambio se aplica al instante.</p>
+          <div id="${idMetodoPago(metodo)}">
             ${lista.map((f) => adminPagoMovilFilaHtml(f.k, f.v)).join('')}
           </div>
-          <button class="btn ghost" onclick="App.agregarFilaPagoMovil()">+ A\u00f1adir dato</button>
-          <button class="btn primary" onclick="App.guardarPagoMovil()">Guardar datos de Pago M\u00f3vil</button>
+          <button class="btn ghost" onclick="App.agregarFilaMetodo('${esc(metodo)}')">+ A\u00f1adir dato</button>
+          <button class="btn primary" onclick="App.guardarMetodoPago('${esc(metodo)}')">Guardar datos de ${esc(metodo)}</button>
         </div>`;
+  }
+
+  /* Un bloque por cada metodo de pago que tenga la app: Pago Movil, Nequi,
+     Banco Estado, Zelle, etc. Todos editables, no solo uno. */
+  function adminPagoMovilEditorHtml() {
+    const metodos = Object.keys(state.payDetails || {});
+    const orden = metodos.sort((a, b) => {
+      if (a === 'Pago Movil') return -1;
+      if (b === 'Pago Movil') return 1;
+      return String(a).localeCompare(String(b));
+    });
+    if (!orden.length) return '';
+    return orden.map(adminMetodoPagoHtml).join('');
   }
 
   function adminPagoMovilFilaHtml(k, v) {
@@ -3158,8 +3175,33 @@ const App = (() => {
             </div>`;
   }
 
+  function agregarFilaMetodo(metodo) {
+    const cont = document.getElementById(idMetodoPago(metodo));
+    if (!cont) return;
+    const div = document.createElement('div');
+    div.innerHTML = adminPagoMovilFilaHtml('', '');
+    cont.appendChild(div.firstElementChild);
+  }
+
+  async function guardarMetodoPago(metodo) {
+    const cont = document.getElementById(idMetodoPago(metodo));
+    if (!cont) return;
+    const filas = $$('.pm-fila', cont).map((f) => ({
+      k: (($('.pm-k', f) || {}).value || '').trim(),
+      v: (($('.pm-v', f) || {}).value || '').trim(),
+    })).filter((f) => f.k && f.v);
+    try {
+      const r = await api('/api/admin/pay-details', {
+        method: 'POST',
+        body: JSON.stringify({ metodo: metodo, filas: filas }),
+      });
+      if (r && r.payDetails) state.payDetails = r.payDetails;
+      toast(filas.length ? ('Datos de ' + metodo + ' guardados') : ('Se quitaron los datos de ' + metodo));
+    } catch (e) { toast(e.message, 'bad'); }
+  }
+
   function agregarFilaPagoMovil() {
-    const cont = document.getElementById('pmFilas');
+    const cont = document.getElementById('pmFilas') || document.getElementById(idMetodoPago('Pago Movil'));
     if (!cont) return;
     const div = document.createElement('div');
     div.innerHTML = adminPagoMovilFilaHtml('', '');
@@ -6956,6 +6998,7 @@ const App = (() => {
     entendidoCaptura, salirBloqueo, guardarCapturaConfig, adminDesbloquear, zoomDoc,
     actualizarApp, comprobarVersionPublicada,
     enviarReferencia, modAprobar, modBorrar, modDesmarcar, cargarModeracion,
+    agregarFilaMetodo, guardarMetodoPago,
     abrirRequisitos, cerrarRequisitos, reqPaso, reqEncenderCamara, reqTomarFoto,
     reqAplicarFondo, reqBorrarFirma, reqEnviar, reqVoltearCamara, reqRepetirFoto, reqElegirDedo,
     reenviarPdfCorreo,
