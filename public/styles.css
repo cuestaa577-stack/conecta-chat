@@ -2096,3 +2096,12 @@ body::before { opacity: .11; }
 @supports (height: 100dvh) {
   html, body { height: 100dvh; }
 }
+
+/* Cada conversación muestra la etiqueta del trámite y, debajo, la de la cita.
+   Antes iban en la misma línea y en pantallas angostas se partían a la mitad;
+   así cada una queda en su renglón y se lee completa. */
+.chat-row .chips-linea {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
