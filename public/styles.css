@@ -2065,3 +2065,10 @@ body::before { opacity: .11; }
 }
 .perfil-grupo .btn + .btn { margin-top: 8px; }
 .btn-salir { margin-top: 22px; color: #a32020; border-color: #f0c9c9; }
+
+/* Distintivo de persona recien registrada: dura 20 minutos y luego se va. */
+.pill.nuevo {
+  background: #16a34a; color: #fff; border-color: #16a34a;
+  font-size: 10.5px; font-weight: 800; letter-spacing: .02em;
+  padding: 2px 7px; border-radius: 8px; margin-left: 6px; vertical-align: middle;
+}
