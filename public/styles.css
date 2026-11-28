@@ -432,9 +432,8 @@ body::before {
 .chat-row .grow { flex: 1; min-width: 0; }
 .chat-row .t { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
 .chat-row .s {
-  font-size: 13.5px; color: var(--muted); white-space: normal; overflow: hidden;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-  line-height: 1.35;
+  font-size: 13.5px; color: var(--muted); white-space: normal;
+  overflow: visible; display: block; line-height: 1.35;
 }
 .chat-row .time { font-size: 12.5px; color: var(--muted); }
 
@@ -451,7 +450,7 @@ body::before {
 .chat-ic-tramite.sm { width: 24px; height: 24px; padding: 1px; }
 /* En la cabecera del chat el icono va dentro de la franja azul clara. */
 .chat-tramite { display: flex; align-items: center; gap: 8px; }
-.chat-tramite span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-tramite span { min-width: 0; white-space: normal; overflow: visible; line-height: 1.25; }
 
 /* En linea / hace cuanto se desconecto */
 .presencia {
@@ -1577,15 +1576,15 @@ body.con-actualizacion .view.active { padding-top: 54px; }
 }
 .cc-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .cc-top { display: flex; align-items: baseline; gap: 8px; }
-.cc-top b { font-size: 15.5px; font-weight: 800; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-top b { font-size: 15.5px; font-weight: 800; flex: 1; min-width: 0; white-space: normal; overflow: visible; word-break: break-word; }
 .cc-time { font-size: 12.5px; font-weight: 700; color: #8fa3ba; flex: 0 0 auto; }
 .cc-last {
-  font-size: 13.5px; color: #55708c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: 13.5px; color: #55708c; white-space: normal; overflow: visible; line-height: 1.35;
 }
 .chat-card.has-unread .cc-last { color: #1d3a5c; font-weight: 700; }
-.cc-sub { font-size: 12.5px; color: #94a7bb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-sub { font-size: 12.5px; color: #94a7bb; white-space: normal; overflow: visible; line-height: 1.3; }
 /* Linea de cita dentro de la bandeja: se ve de un vistazo quien tiene cita. */
-.cc-cita { font-size: 12.5px; color: #0f6b4e; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-cita { font-size: 12.5px; color: #0f6b4e; font-weight: 600; white-space: normal; overflow: visible; line-height: 1.3; }
 .cc-badge {
   min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; flex: 0 0 auto;
   background: #e8362f; color: #fff; font-size: 13px; font-weight: 800;
