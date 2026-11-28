@@ -1748,12 +1748,7 @@ const App = (() => {
       const name = state.me.role === 'admin' ? (other ? other.name : 'Persona') : 'Gestor de trámites';
       const chulo = (other && other.role === 'admin') ? '<span class="verified sm" title="Cuenta verificada"></span>' : '';
       const lm = c.lastMessage;
-      const TIPO_TXT = {
-        requisitos_entrega: 'Requisitos enviados',
-        requisitos: 'Requisitos del trámite',
-        image: 'Foto', video: 'Vídeo', file: 'Archivo', pdf: 'Documento', audio: 'Audio',
-        tramite: 'Trámite', system: 'Aviso',
-      };
+      const TIPO_TXT = { requisitos_entrega: 'Requisitos enviados', image: 'Foto', video: 'Video', file: 'Archivo', pdf: 'Documento', audio: 'Audio' };
       const last = lm ? (lm.type === 'text' ? lm.text : (TIPO_TXT[lm.type] || '[' + lm.type + ']')) : 'Sin mensajes todavía';
       const tramite = c.tramite ? `${c.tramite.serviceLabel || ''}${c.tramite.subtypeLabel ? ' · ' + c.tramite.subtypeLabel : ''}` : '';
       const cita = c.cita;
@@ -5137,6 +5132,32 @@ const App = (() => {
       window.navigator.standalone === true;
   }
 
+  /* Mucha gente abre el enlace desde WhatsApp, Instagram o Facebook. Esos
+     navegadores de dentro de la app NO pueden instalar nada: hay que sacarlos
+     al navegador de verdad (Chrome). */
+  function enNavegadorIntegrado() {
+    const ua = window.navigator.userAgent || '';
+    if (/WhatsApp|Instagram|FBAN|FBAV|FB_IAB|Line\/|Twitter|Snapchat|Pinterest/i.test(ua)) return true;
+    if (/Android/i.test(ua) && /; wv\)/i.test(ua)) return true;
+    return false;
+  }
+
+  function abrirEnChrome() {
+    const ua = window.navigator.userAgent || '';
+    const destino = location.host + location.pathname + location.search;
+    if (/Android/i.test(ua)) {
+      /* Android: abre el mismo enlace en Chrome. */
+      location.href = 'intent://' + destino + '#Intent;scheme=https;package=com.android.chrome;end';
+      return;
+    }
+    if (isIos()) {
+      /* iPhone: no se puede forzar. Se le dicen los dos toques exactos. */
+      toast('Toca los tres puntos arriba y elige "Abrir en Safari"');
+      return;
+    }
+    toast('Abre este enlace en Chrome para instalarla');
+  }
+
   function isIos() {
     const ua = window.navigator.userAgent || '';
     return /iPhone|iPad|iPod/i.test(ua) && !window.MSStream;
@@ -5161,6 +5182,21 @@ const App = (() => {
        evento no llega nunca y la persona no se enteraba de que podia
        instalarla. El "Ahora no" se recuerda solo durante la visita actual. */
     try { if (sessionStorage.getItem('install_dismissed') === '1') return; } catch (e) {}
+    /* Si viene de WhatsApp o Instagram, se le dice claro que abra en Chrome:
+       ahi si puede instalarla. */
+    const dentro = enNavegadorIntegrado();
+    const titulo = el.querySelector('.install-title');
+    const sub = el.querySelector('.install-sub');
+    const boton = el.querySelector('.install-go');
+    if (dentro) {
+      if (titulo) titulo.textContent = 'Ábrela en Chrome para instalarla';
+      if (sub) sub.textContent = isIos() ? 'Toca los tres puntos y "Abrir en Safari"' : 'Aquí dentro no se puede instalar';
+      if (boton) boton.textContent = isIos() ? 'Ver cómo' : 'Abrir en Chrome';
+    } else {
+      if (titulo) titulo.textContent = 'Instala la aplicación';
+      if (sub) sub.textContent = 'Queda en tu celular, como una aplicación';
+      if (boton) boton.textContent = 'Instalar';
+    }
     el.classList.remove('hidden');
     /* Reserva espacio al final para que el aviso no tape la ultima linea. */
     document.body.classList.add('has-install');
@@ -5209,6 +5245,13 @@ const App = (() => {
 
   async function installApp() {
     if (isStandalone()) return toast('La aplicación ya esta instalada en tu celular');
+
+    /* Dentro de WhatsApp/Instagram no hay instalacion posible: se saca al
+       navegador de verdad. */
+    if (enNavegadorIntegrado() && !state.installEvent) {
+      abrirEnChrome();
+      return;
+    }
 
     if (state.installEvent) {
       try {
@@ -6848,7 +6891,10 @@ const App = (() => {
        (la portada y /tramites), tambien cuando el navegador no manda
        beforeinstallprompt. En iPhone lleva a los pasos de Safari. */
     if (!isStandalone()) {
-      setTimeout(showInstall, isIos() ? 1800 : 2200);
+      /* Sale rapido, a los dos segundos de abrir el enlace, para que la
+         persona lo vea antes de empezar a escribir. */
+      setTimeout(showInstall, 1400);
+      setTimeout(showInstall, 4000);
     }
     restoreSession();
   }
