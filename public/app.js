@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v9.23';
+  const APP_VERSION = 'v9.24';
 
   /* Tamano maximo de un documento (PDF o foto) que la app acepta.
      ---------------------------------------------------------------------
@@ -1721,33 +1721,56 @@ const App = (() => {
       list.innerHTML = `<div class="empty">Todavia no tienes conversaciones.<br>Elige un tramite en la portada y el chat se abre solo.</div>`;
       return;
     }
-    list.innerHTML = state.chats.map((c) => {
+    /* Buscador y orden: primero las que tienen mensajes sin leer y despues
+       por la ultima vez que se habló. */
+    const filtro = String(state.chatsFiltro || '').toLowerCase().trim();
+    let lista = state.chats.slice();
+    if (filtro) {
+      lista = lista.filter((c) => {
+        const o = otherOf(c);
+        const txt = [((o && o.name) || ''), (c.tramite && c.tramite.serviceLabel) || ''].join(' ');
+        return txt.toLowerCase().indexOf(filtro) >= 0;
+      });
+    }
+    const sinLeerDe = (c) => Number(c.unread) || 0;
+    lista.sort((a, b) => (sinLeerDe(b) > 0) - (sinLeerDe(a) > 0)
+      || ((b.lastMessage && b.lastMessage.ts) || 0) - ((a.lastMessage && a.lastMessage.ts) || 0));
+
+    if (!lista.length) {
+      list.innerHTML = `<div class="empty">No hay conversaciones con ese nombre.</div>`;
+      return;
+    }
+
+    list.innerHTML = lista.map((c) => {
       const other = otherOf(c);
       const name = state.me.role === 'admin' ? (other ? other.name : 'Persona') : 'Gestor de trámites';
-      /* El chulo marca la cuenta del administrador: se ve cuando la otra parte
-         de la conversacion es el administrador. */
       const chulo = (other && other.role === 'admin') ? '<span class="verified sm" title="Cuenta verificada"></span>' : '';
       const lm = c.lastMessage;
-      const TIPO_TXT = { requisitos_entrega: 'Requisitos enviados', image: 'Foto', video: 'Video', file: 'Archivo', pdf: 'Documento' };
-      const last = lm ? (lm.type === 'text' ? lm.text : (TIPO_TXT[lm.type] || '[' + lm.type + ']')) : 'Sin mensajes';
-      const tramite = c.tramite ? `${c.tramite.serviceLabel || ''}${c.tramite.subtypeLabel ? ' \u00b7 ' + c.tramite.subtypeLabel : ''}` : '';
+      const TIPO_TXT = { requisitos_entrega: 'Requisitos enviados', image: 'Foto', video: 'Video', file: 'Archivo', pdf: 'Documento', audio: 'Audio' };
+      const last = lm ? (lm.type === 'text' ? lm.text : (TIPO_TXT[lm.type] || '[' + lm.type + ']')) : 'Sin mensajes todavía';
+      const tramite = c.tramite ? `${c.tramite.serviceLabel || ''}${c.tramite.subtypeLabel ? ' · ' + c.tramite.subtypeLabel : ''}` : '';
       const cita = c.cita;
       const citaTxt = cita ? ('Cita: ' + textoCita(cita) + (cita.estado === 'cancelada' ? ' (cancelada)' : '')) : '';
-      /* El icono del tramite va junto al nombre: de un vistazo se sabe de que
-         documento habla la conversacion. */
-      const icoTramite = iconoTramite(c.tramite && c.tramite.service);
-      return `<div class="chat-row">
+      const icoTramite = iconoTramite(c.tramite && c.tramite.service, 'chat-ic-badge');
+      const sinLeer = sinLeerDe(c);
+      /* La tarjeta queda con tres cosas: nombre y hora arriba, el ultimo mensaje
+         como vista previa y el servicio y la cita como etiquetas. El basurero ya
+         no va en cada fila: se borra manteniendo pulsada la conversacion. */
+      return `<div class="chat-row${sinLeer ? ' sin-leer' : ''}" oncontextmenu="App.borrarChatDeLista('${c.id}'); return false;">
         <button class="chat-open" onclick="App.openChat('${c.id}')">
-          <div class="avatar" data-avatar="${esc(other && other.avatar ? other.avatar : '')}" data-nombre="${esc(name)}" style="width:46px;height:46px;font-size:16px">${other && other.avatar ? '' : initials(name)}</div>
-          <div class="grow">
-            <div class="t">${icoTramite}${esc(name)}${chulo}${marcaPresencia(other)}</div>
-            <div class="s">${esc(tramite || last)}</div>
-            ${citaTxt ? `<div class="s cita-linea">${esc(citaTxt)}</div>` : ''}
-          </div>
-          <div class="time">${lm ? clock(lm.ts) : ''}</div>
-        </button>
-        <button class="chat-del" onclick="App.borrarChatDeLista('${c.id}')" title="Eliminar conversacion" aria-label="Eliminar conversacion">
-          <svg viewBox="0 0 24 24" class="ico"><path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13"/></svg>
+          <span class="avatar-wrap">
+            <span class="avatar" data-avatar="${esc(other && other.avatar ? other.avatar : '')}" data-nombre="${esc(name)}" style="width:46px;height:46px;font-size:16px">${other && other.avatar ? '' : initials(name)}</span>
+            ${icoTramite}
+          </span>
+          <span class="grow">
+            <span class="t">${esc(name)}${chulo}${marcaPresencia(other)}</span>
+            <span class="s">${esc(last)}</span>
+            ${(tramite || citaTxt) ? `<span class="chips-linea">${tramite ? `<span class="chat-chip">${esc(tramite)}</span>` : ''}${citaTxt ? `<span class="chat-chip cita">${esc(citaTxt)}</span>` : ''}</span>` : ''}
+          </span>
+          <span class="right">
+            <span class="time">${lm ? clock(lm.ts) : ''}</span>
+            ${sinLeer ? `<span class="unread">${sinLeer > 9 ? '9+' : sinLeer}</span>` : ''}
+          </span>
         </button>
       </div>`;
     }).join('');
@@ -1756,6 +1779,11 @@ const App = (() => {
     list.querySelectorAll('.avatar[data-avatar]').forEach((el) => {
       pintarAvatar(el, el.getAttribute('data-avatar'), el.getAttribute('data-nombre'));
     });
+  }
+
+  function filtrarChats(v) {
+    state.chatsFiltro = v;
+    renderChats();
   }
 
   function openChats() {
@@ -6753,7 +6781,7 @@ const App = (() => {
     authTab, submitLogin, submitRegister, showAdminAuth, submitAdminLogin, submitRecover,
     back, pickService, pickConfirm, pickModo, citaMes, pickCita, pickHora, continuarAgenda,
     pickOption, pickGrade, continuarPrecio, pickBlood, guardarDatosFlow, startChat,
-    openChats, openChat, sendText, onType, openAttach, closeAttach, pickFile,
+    openChats, openChat, filtrarChats, sendText, onType, openAttach, closeAttach, pickFile,
     openProfile, pickAvatar, saveProfileChanges, renderMyData, toggleMyData, autoVerifyCedula, openEditData, closeEditData, savePersonalData, deleteChat, borrarChatDeLista,
     abrirBorrarMensaje, cerrarBorrarMensaje, borrarMensaje,
     openAdmin, openChatFromAdmin, openFirstChat,
