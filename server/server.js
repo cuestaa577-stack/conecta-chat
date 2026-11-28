@@ -1996,12 +1996,40 @@ function esChatDeAdmin(chat) {
 
 app.get('/api/chats', auth, (req, res) => {
   const esAdmin = req.user.role === 'admin';
+  /* Al entrar a la lista se limpian los chats vacios que hayan quedado. */
+  if (!esAdmin) limpiarChatsVacios(req.user.id);
   const chats = Object.values(db.chats)
     .filter((c) => c && Array.isArray(c.members) && (c.members.includes(req.user.id) || (esAdmin && esChatDeAdmin(c))))
     .sort((a, b) => (b.updatedAt || b.createdAt) - (a.updatedAt || a.createdAt))
     .map((c) => chatView(c, req.user.id));
   res.json({ chats });
 });
+
+/* Una sola conversacion con el gestor por persona.
+   La seguidilla del tramite abre la conversacion ANTES de saber que tramite es,
+   asi que quedaba un chat vacio y luego se creaba otro con el tramite. Esta
+   funcion borra el chat vacio (sin tramite y sin mensajes) cuando al lado ya
+   hay uno con tramite, para que en la lista no salgan dos. */
+function limpiarChatsVacios(userId) {
+  const admin = Object.values(db.users).find((u) => u.role === 'admin');
+  if (!admin || admin.id === userId) return false;
+  const mios = Object.values(db.chats).filter((c) => c && c.type === 'direct'
+    && Array.isArray(c.members) && c.members.length === 2
+    && c.members.includes(admin.id) && c.members.includes(userId));
+  if (mios.length < 2) return false;
+  if (!mios.some((c) => c.tramite)) return false;
+  let cambio = false;
+  mios.forEach((c) => {
+    if (c.tramite) return;
+    const msgs = db.messages[c.id];
+    if (Array.isArray(msgs) && msgs.length) return;
+    delete db.chats[c.id];
+    delete db.messages[c.id];
+    cambio = true;
+  });
+  if (cambio) save();
+  return cambio;
+}
 
 /* Inicia (o retoma) la conversacion con el administrador para un tramite */
 /* Primer mensaje del chat (los datos del formulario). Va por HTTP, no por el
@@ -2060,6 +2088,15 @@ app.post('/api/chats/start', auth, (req, res) => {
       c.members.includes(req.user.id) && mismoTramite(c)
   );
 
+  /* La conversacion que abrio la seguidilla todavia no tiene tramite: se usa
+     esa misma en vez de crear una segunda. */
+  if (!chat && tramite) {
+    chat = Object.values(db.chats).find(
+      (c) => c.type === 'direct' && c.members.length === 2 && c.members.includes(admin.id) &&
+        c.members.includes(req.user.id) && !c.tramite
+    );
+  }
+
   if (!chat) {
     chat = {
       id: uid('c_'),
@@ -2117,6 +2154,7 @@ app.post('/api/chats/start', auth, (req, res) => {
     }
   }
 
+  if (tramite) limpiarChatsVacios(req.user.id);
   sendToUser(admin.id, { type: 'chat:new', chat: chatView(chat, admin.id) });
   res.json({ chat: chatView(chat, req.user.id) });
 });
