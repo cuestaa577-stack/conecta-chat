@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v9.25';
+  const APP_VERSION = 'v9.26';
 
   /* Tamano maximo de un documento (PDF o foto) que la app acepta.
      ---------------------------------------------------------------------
@@ -2712,25 +2712,65 @@ const App = (() => {
     }
   }
 
-  /* Personas con cita: de la cita mas proxima a la mas lejana. */
+  /* Personas con cita: tarjetas con el dia en grande, agrupadas en Hoy, Manana,
+     Esta semana y Despues, y las canceladas al final en su propio grupo. */
   function adminCitasHtml(d) {
     const lista = (d.citas || []).slice();
     if (!lista.length) {
       return '<div class="panel"><h3>Personas con cita</h3><p class="pnote muted">Todavia nadie tiene cita agendada.</p></div>';
     }
-    const filas = lista.map((c) => {
-      const color = c.estado === 'confirmada' ? 'ok' : 'hot';
+    const ahora = new Date();
+    const hoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate()).getTime();
+    const dia = 24 * 60 * 60 * 1000;
+    const grupoDe = (c) => {
+      if (c.estado === 'cancelada') return 'Canceladas';
+      const w = c.cuando ? new Date(c.cuando).getTime() : 0;
+      if (!w) return 'Despues';
+      if (w < hoy + dia) return 'Hoy';
+      if (w < hoy + 2 * dia) return 'Manana';
+      if (w < hoy + 7 * dia) return 'Esta semana';
+      return 'Despues';
+    };
+    const orden = ['Hoy', 'Manana', 'Esta semana', 'Despues', 'Canceladas'];
+    const grupos = {};
+    lista.sort((a, b) => (a.cuando || 0) - (b.cuando || 0));
+    lista.forEach((c) => {
+      const g = grupoDe(c);
+      (grupos[g] = grupos[g] || []).push(c);
+    });
+    const tarjeta = (c) => {
       const etiqueta = c.estado === 'confirmada' ? 'Confirmada' : (c.estado === 'cancelada' ? 'Cancelada' : 'Sin confirmar');
-      return '<div class="panel-row">'
-        + '<div class="who"><b>' + esc(c.name) + '</b>'
-        + '<small>' + esc(c.cedula || 'Sin cedula') + ' - ' + esc(c.servicio || 'Tramite') + (c.detalle ? ' - ' + esc(c.detalle) : '') + '</small>'
-        + '<small>' + esc(textoCita(c)) + '</small></div>'
-        + '<span class="pill ' + color + '">' + etiqueta + '</span>'
+      const clase = c.estado === 'confirmada' ? 'ok' : (c.estado === 'cancelada' ? 'bad' : 'warn');
+      let diaN = '';
+      let mesN = '';
+      let horaT = '';
+      if (c.cuando) {
+        const f = new Date(c.cuando);
+        try {
+          diaN = new Intl.DateTimeFormat('es-VE', { day: '2-digit', timeZone: TZ_CITA }).format(f);
+          mesN = new Intl.DateTimeFormat('es-VE', { month: 'short', timeZone: TZ_CITA }).format(f).replace('.', '');
+          horaT = new Intl.DateTimeFormat('es-VE', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: TZ_CITA }).format(f);
+        } catch (e) { diaN = ''; }
+      }
+      return '<div class="cita-card' + (c.estado === 'cancelada' ? ' cancelada' : '') + '">'
+        + '<div class="cita-fecha"><b>' + esc(diaN) + '</b><span>' + esc(mesN) + '</span></div>'
+        + '<div class="cita-cuerpo">'
+        + '<b class="cita-nombre">' + esc(c.name) + '</b>'
+        + '<span class="cita-linea">' + esc(c.cedula || 'Sin cedula') + (horaT ? ' · ' + esc(horaT) : '') + '</span>'
+        + '<span class="cita-chips"><span class="chat-chip">' + esc(c.servicio || 'Tramite') + (c.detalle ? ' · ' + esc(c.detalle) : '') + '</span></span>'
+        + '</div>'
+        + '<span class="pill ' + clase + '">' + etiqueta + '</span>'
         + '</div>';
-    }).join('');
+    };
+    let cuerpo = '';
+    orden.forEach((g) => {
+      const items = grupos[g];
+      if (!items || !items.length) return;
+      cuerpo += '<div class="cita-grupo">' + esc(g) + ' (' + items.length + ')</div>' + items.map(tarjeta).join('');
+    });
     return '<div class="panel"><h3>Personas con cita (' + lista.length + ')</h3>'
       + '<p class="pnote muted">De la cita mas proxima a la mas lejana. Se avisa a la persona y a ti un dia antes y el mismo dia.</p>'
-      + filas + '</div>';
+      + cuerpo + '</div>';
   }
 
   /* La cita se muestra SIEMPRE en hora de Venezuela, que es la hora que la

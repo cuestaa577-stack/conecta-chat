@@ -1988,3 +1988,39 @@ body::before { opacity: .11; }
 .presencia .punto.gris { background: #b3c0cf; }
 .presencia.on { color: #12805c; }
 .presencia.on .punto { background: #12805c; }
+
+/* ---------------- panel: pestanas parejas y citas en tarjetas ----------------
+   Las siete pestanas van en una sola linea que se desliza, en vez de una
+   rejilla de tres que dejaba la ultima sola. */
+.admin-tabs {
+  display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 8px;
+  padding: 10px 12px; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.admin-tabs::-webkit-scrollbar { display: none; }
+.admin-tab { flex: 0 0 auto; white-space: nowrap; }
+
+/* Citas: dia en grande a la izquierda, nombre y servicio al centro, estado a la
+   derecha. Las canceladas van al final, en su grupo y apagadas. */
+.cita-grupo {
+  font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+  color: #7d8ea6; margin: 14px 2px 8px;
+}
+.cita-card {
+  display: flex; align-items: center; gap: 12px; background: #fff;
+  border: 1px solid var(--border); border-radius: 16px; padding: 12px 13px;
+  margin-bottom: 9px; box-shadow: 0 3px 10px rgba(11, 27, 58, .05);
+}
+.cita-card.cancelada { opacity: .62; background: #fafbfd; }
+.cita-fecha {
+  flex: 0 0 auto; width: 48px; padding: 6px 0; border-radius: 12px; text-align: center;
+  background: #e8eefc; color: var(--navy);
+}
+.cita-fecha b { display: block; font-size: 18px; font-weight: 800; line-height: 1; }
+.cita-fecha span { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; margin-top: 2px; }
+.cita-cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cita-nombre { font-size: 14.5px; font-weight: 800; }
+.cita-linea { font-size: 12.5px; color: var(--muted); }
+.cita-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.cita-card .pill.warn { background: #fef3c7; color: #8a5a06; }
+.cita-card .pill.ok { background: #e7f6f0; color: #0f6b4f; }
+.cita-card .pill.bad { background: #fdeaea; color: #a32020; }
