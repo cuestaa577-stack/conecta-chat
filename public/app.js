@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v9.27';
+  const APP_VERSION = 'v9.28';
 
   /* Tamano maximo de un documento (PDF o foto) que la app acepta.
      ---------------------------------------------------------------------
@@ -335,6 +335,7 @@ const App = (() => {
     viewStack: [],
     flowSteps: [],
     flowCita: null,
+    flowInChat: false,
     uploading: false,
     installEvent: null,
     installShown: false,
@@ -550,6 +551,14 @@ const App = (() => {
   }
 
   function back() {
+    /* Con la seguidilla abierta dentro del chat, atras retrocede un paso y,
+       si ya no quedan pasos, cierra la seguidilla. */
+    if (state.flowInChat && state.flowSteps && state.flowSteps.length > 1) {
+      state.flowSteps.pop();
+      renderFlow();
+      return;
+    }
+    if (state.flowInChat) { cerrarFlujoChat(); return; }
     // Dentro de un flujo: retrocede un paso exacto, nunca salta de rama
     const active = $('.view.active');
     if (active && active.id === 'flowView' && state.flowSteps.length > 1) {
@@ -1158,18 +1167,50 @@ const App = (() => {
   function dosDigitos(n) { return String(n).padStart(2, '0'); }
   function isoDeFecha(d) { return d.getFullYear() + '-' + dosDigitos(d.getMonth() + 1) + '-' + dosDigitos(d.getDate()); }
 
-  function pickService(key) {
+  /* Cierra la seguidilla que vive dentro del chat y deja la conversacion limpia. */
+  function cerrarFlujoChat() {
+    state.flowInChat = false;
+    state.flowSteps = [];
+    state.flowCita = null;
+    const flujo = $('#chatFlow');
+    if (flujo) { flujo.innerHTML = ''; flujo.classList.add('hidden'); }
+  }
+
+  /* La seguidilla del tramite se hace dentro del chat: se abre la conversacion
+     con el gestor y los pasos (confirmar, agendar la cita, tipo, precio, datos)
+     aparecen ahi mismo, sin salir de la conversacion. */
+  async function pickService(key) {
     state.flowSteps = [{ k: 'service', service: key }, { k: 'confirm' }];
     state.flowCita = { modo: '', fecha: '', mes: '', hora: '' };
+    state.flowInChat = true;
+    const flujo = $('#chatFlow');
+    if (flujo) flujo.classList.remove('hidden');
     renderFlow();
-    showView('flow');
+    try {
+      const data = await api('/api/chats/start', { method: 'POST', body: JSON.stringify({}) });
+      await loadChats();
+      await openChat(data.chat.id, false);
+    } catch (e) {
+      /* Si no se puede abrir el chat, se usa la pantalla de siempre. */
+      state.flowInChat = false;
+      showView('flow');
+      renderFlow();
+      return;
+    }
+    const caja = $('#chatFlow');
+    if (caja) {
+      caja.classList.remove('hidden');
+      setTimeout(() => { try { caja.scrollIntoView({ block: 'end' }); } catch (e) {} }, 150);
+    }
+    renderFlow();
   }
+
+  function openGestion() { showView('gestion'); }
 
   /* Confirmacion de la persona antes de ver opciones y precio. */
   function pickConfirm(si) {
     if (!si) {
-      state.flowSteps = [];
-      state.flowCita = null;
+      cerrarFlujoChat();
       showView('home', false);
       return;
     }
@@ -1444,7 +1485,7 @@ const App = (() => {
   }
 
   function renderFlow() {
-    const wrap = $('#flowContent');
+    const wrap = state.flowInChat ? $('#chatFlow') : $('#flowContent');
     const title = $('#flowTitle');
     const sub = $('#flowSub');
     if (!wrap || !state.flowSteps.length) return;
@@ -1623,6 +1664,7 @@ const App = (() => {
       await openChat(data.chat.id, false);
       /* La ficha del solicitante abre la conversacion en el panel del gestor. */
       await enviarFichaAlChat(data.chat.id, s);
+      cerrarFlujoChat();
     } catch (e) {
       toast(e.message, 'bad');
     }
@@ -6987,7 +7029,7 @@ const App = (() => {
     openAdmin, openChatFromAdmin, openFirstChat,
     adminTab, adminIr, adminFiltrar, adminConfirmarCita, adminBuscarPersona, adminBuscarTramite, salirPanel,
     viewImage, closeViewer, logout, notifActivar, ocultarNotifBanner,
-    cerrarBienvenida, mostrarBienvenida, confirmarCita,
+    cerrarBienvenida, mostrarBienvenida, confirmarCita, openGestion,
     installApp, dismissInstall, closeIosSheet, testMail, shareApp, consultarPrecio, countryChanged, cargarPaisDetectado, editCountryChanged, regPhoneChanged, editPhoneChanged,
     openTramites, loadTramites, openTramite, openTramiteChat, subirComprobante, avisoDescarga,
     cambioMetodoPago,

@@ -2071,3 +2071,21 @@ body::before { opacity: .11; }
   font-size: 10.5px; font-weight: 800; letter-spacing: .02em;
   padding: 2px 7px; border-radius: 8px; margin-left: 6px; vertical-align: middle;
 }
+
+/* ================= v9.28: la seguidilla del trámite vive en el chat ================= */
+
+/* El bloque de pasos queda pegado abajo de la conversación, como una tarjeta
+   del propio chat. Tiene su propio scroll para que el calendario y las horas
+   quepan sin empujar los mensajes fuera de la pantalla. */
+.chat-flow {
+  max-height: 64vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 14px 16px;
+  background: #fff;
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -10px 24px rgba(11, 27, 58, .10);
+}
+.chat-flow .flow-head { margin-bottom: 10px; }
+.chat-flow .flow-head h2 { font-size: 18px; }
+.chat-flow .flow-head p { font-size: 14px; }
