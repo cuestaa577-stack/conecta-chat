@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v9.28';
+  const APP_VERSION = 'v9.29';
 
   /* Tamano maximo de un documento (PDF o foto) que la app acepta.
      ---------------------------------------------------------------------
@@ -992,21 +992,28 @@ const App = (() => {
   /* Pantalla obligatoria de verificaci\u00f3n (antes de entrar a la app) */
 
 
-  /* Saludo de la portada: "Buenos dias, Carlos" con el primer nombre real
+  /* Franjas del dia con la hora local del telefono:
+       05:00 a 11:59 -> Buenos días
+       12:00 a 17:59 -> Buenas tardes
+       18:00 a 04:59 -> Buenas noches
+     La tarde se estiraba hasta las 6:59 p.m., por eso a las 6:33 p.m. todavia
+     decia "Buenas tardes". Ahora a partir de las 6:00 p.m. ya es de noche, y la
+     madrugada tambien cuenta como noche. */
+  function saludoPorHora(fecha) {
+    const h = (fecha || new Date()).getHours();
+    if (h >= 5 && h < 12) return 'Buenos días';
+    if (h >= 12 && h < 18) return 'Buenas tardes';
+    return 'Buenas noches';
+  }
+
+  /* Saludo de la portada: "Buenas noches, Carlos" con el primer nombre real
      de la persona registrada y la franja del dia segun su hora local. */
   function pintarSaludo() {
     const el = $('#homeGreeting');
     if (!el) return;
     const nombre = String((state.me && state.me.name) || '').trim();
     if (!nombre) { el.style.display = 'none'; return; }
-    /* Franjas del dia (hora local del telefono):
-       00:00 a 11:59 buenos dias | 12:00 a 18:59 buenas tardes | 19:00 a 23:59 buenas noches.
-       La madrugada cuenta como dia nuevo: a la 1:00 AM ya dice "Buenos dias". */
-    const hora = new Date().getHours();
-    let saludo = 'Buenas noches';
-    if (hora < 12) saludo = 'Buenos días';
-    else if (hora < 19) saludo = 'Buenas tardes';
-    const texto = saludo + ', ' + primerNombre(nombre);
+    const texto = saludoPorHora() + ', ' + primerNombre(nombre);
     /* Se repinta cada minuto por si cambia el nombre o la foto: si el texto es
        el mismo no se toca nada, para no recargar el logo ni el boton. */
     if (el.dataset.firma === texto && el.style.display === 'flex') return;
