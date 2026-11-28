@@ -2089,3 +2089,68 @@ body::before { opacity: .11; }
 .chat-flow .flow-head { margin-bottom: 10px; }
 .chat-flow .flow-head h2 { font-size: 18px; }
 .chat-flow .flow-head p { font-size: 14px; }
+
+/* ================= adaptación inteligente a cualquier celular =================
+   La app tiene que verse bien en un teléfono de 320 px y en uno de 480 px, con
+   la barra del navegador arriba o sin ella, y también de lado. Aquí se ajusta
+   todo con medidas que se encogen y crecen solas. */
+
+/* 1) Alto real de la pantalla. Con height:100% el contenido se cortaba cuando
+   el navegador mostraba su barra; dvh usa el alto que de verdad se ve. */
+@supports (height: 100dvh) {
+  html, body { height: 100dvh; }
+}
+
+/* 2) Letras fluidas: se adaptan al ancho del teléfono. */
+.service-title { font-size: clamp(15px, 4.3vw, 16.5px); }
+.service-sub { font-size: clamp(13px, 3.7vw, 14.5px); }
+.hero h2 { font-size: clamp(18px, 5.4vw, 22px); }
+.hero p { font-size: clamp(13.5px, 3.9vw, 15px); }
+.home-greeting { font-size: clamp(17px, 5vw, 20px); }
+.chat-row .t { font-size: clamp(14px, 3.9vw, 15.5px); }
+.chat-row .s { font-size: clamp(13px, 3.6vw, 14px); }
+.chat-row .time { font-size: clamp(11.5px, 3.2vw, 12.5px); white-space: nowrap; }
+.btn { font-size: clamp(14.5px, 4vw, 16px); }
+.pnote, .summary-note { font-size: clamp(13.5px, 3.7vw, 14.5px); }
+
+/* 3) Nada se sale de la pantalla: las tarjetas se encogen y los textos largos
+   se parten en vez de empujar el resto. */
+.chat-open, .chat-row .grow, .service, .service-txt, .panel, .summary-row, .tramite-card {
+  min-width: 0;
+}
+.chat-row .t, .chat-row .s, .pnote, .summary-row span { overflow-wrap: anywhere; }
+
+/* 4) Teléfonos angostos (320 a 360 px): menos relleno y todo cabe. */
+@media (max-width: 360px) {
+  .topbar { padding-left: 6px; padding-right: 6px; gap: 5px; }
+  .services { padding: 8px 10px 4px; }
+  .service { padding: 10px 10px; gap: 9px; }
+  .service-ic { width: 40px; height: 40px; border-radius: 11px; }
+  .service-ic svg { width: 23px; height: 23px; }
+  .chat-open { padding: 9px 10px; gap: 9px; }
+  .chat-del { width: 38px; }
+  .hero { padding: 16px 13px 22px; }
+  .trust { font-size: 10.5px; }
+  .home-greeting { margin: 12px 12px 10px; }
+  .greet-logo { width: 34px; height: 34px; }
+  .avatar.xl { width: 92px; height: 92px; font-size: 30px; }
+  .chat-flow { padding: 10px 11px 14px; }
+}
+
+/* 5) Teléfonos grandes: un poco más de aire, sin deformar nada. */
+@media (min-width: 430px) {
+  .services { padding: 12px 18px 6px; }
+  .chat-open { padding: 13px 14px; }
+}
+
+/* 6) De lado: la portada se achica para que se vean las opciones. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .hero { padding: 12px 14px 14px; }
+  .hero h2 { font-size: 17px; }
+  .home-greeting { margin: 8px 14px 6px; font-size: 16px; }
+  .greet-logo { width: 30px; height: 30px; }
+  .topbar { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: 8px; }
+}
+
+/* 7) El scroll se queda dentro de cada pantalla, sin rebotes raros. */
+.scroll, .chat-body, .chat-flow, .admin-content { overscroll-behavior: contain; }
