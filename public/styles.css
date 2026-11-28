@@ -271,7 +271,7 @@ body::before {
   overflow: hidden; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .35);
 }
 
-.scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: 22px; }
+.scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: 120px; }
 .hero {
   margin: 6px 14px 6px; padding: 20px 16px 28px;
   background: var(--navy); border-radius: 15px;
@@ -431,7 +431,11 @@ body::before {
 .chat-del .ico { width: 20px; height: 20px; }
 .chat-row .grow { flex: 1; min-width: 0; }
 .chat-row .t { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-.chat-row .s { font-size: 13.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-row .s {
+  font-size: 13.5px; color: var(--muted); white-space: normal; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  line-height: 1.35;
+}
 .chat-row .time { font-size: 12.5px; color: var(--muted); }
 
 /* Icono del tramite de la conversacion (cedula / licencia / antecedentes).
@@ -1993,11 +1997,13 @@ body::before { opacity: .11; }
    Las siete pestanas van en una sola linea que se desliza, en vez de una
    rejilla de tres que dejaba la ultima sola. */
 .admin-tabs {
-  display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 8px;
-  padding: 10px 12px; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start;
+  overflow: visible; gap: 6px; padding: 10px 12px;
 }
-.admin-tabs::-webkit-scrollbar { display: none; }
-.admin-tab { flex: 0 0 auto; white-space: nowrap; }
+.admin-tab {
+  flex: 0 1 auto; width: auto; min-width: 0; white-space: nowrap; line-height: 1.2;
+  font-size: 12.5px; padding: 9px 10px; text-align: center;
+}
 
 /* Citas: dia en grande a la izquierda, nombre y servicio al centro, estado a la
    derecha. Las canceladas van al final, en su grupo y apagadas. */
