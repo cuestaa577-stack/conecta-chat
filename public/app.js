@@ -1748,7 +1748,12 @@ const App = (() => {
       const name = state.me.role === 'admin' ? (other ? other.name : 'Persona') : 'Gestor de trámites';
       const chulo = (other && other.role === 'admin') ? '<span class="verified sm" title="Cuenta verificada"></span>' : '';
       const lm = c.lastMessage;
-      const TIPO_TXT = { requisitos_entrega: 'Requisitos enviados', image: 'Foto', video: 'Video', file: 'Archivo', pdf: 'Documento', audio: 'Audio' };
+      const TIPO_TXT = {
+        requisitos_entrega: 'Requisitos enviados',
+        requisitos: 'Requisitos del trámite',
+        image: 'Foto', video: 'Vídeo', file: 'Archivo', pdf: 'Documento', audio: 'Audio',
+        tramite: 'Trámite', system: 'Aviso',
+      };
       const last = lm ? (lm.type === 'text' ? lm.text : (TIPO_TXT[lm.type] || '[' + lm.type + ']')) : 'Sin mensajes todavía';
       const tramite = c.tramite ? `${c.tramite.serviceLabel || ''}${c.tramite.subtypeLabel ? ' · ' + c.tramite.subtypeLabel : ''}` : '';
       const cita = c.cita;
