@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v9.29';
+  const APP_VERSION = 'v9.30';
 
   /* Tamano maximo de un documento (PDF o foto) que la app acepta.
      ---------------------------------------------------------------------
@@ -1073,6 +1073,17 @@ const App = (() => {
   }
 
 
+  /* Cuantas citas hay sin confirmar: se ve como numero en la tarjeta del panel,
+     asi el gestor sabe de un golpe si tiene gente esperando. */
+  function pintarBadgeCitas() {
+    const b = document.getElementById('adminCitasBadge');
+    if (!b) return;
+    if (!state.me || state.me.role !== 'admin') { b.hidden = true; b.textContent = ''; return; }
+    const n = (state.tramites || []).filter((t) => t.cita && t.cita.estado === 'pendiente').length;
+    b.textContent = n ? String(n) : '';
+    b.hidden = !n;
+  }
+
   function pintarMetaPortada() {
     /* La portada NO muestra precios ni tiempos: eso aparece al entrar al
        tramite, en la pantalla siguiente. Aqui solo se ve cuantos tramites
@@ -1116,8 +1127,9 @@ const App = (() => {
     connectWS();
     // Si la cuenta aun no tiene la cedula verificada, se verifica sola.
     autoVerifyCedula();
-    // El gestor de trámites entra directo a su panel.
-    if (state.me && state.me.role === 'admin') { state.viewStack = []; openAdmin(true); }
+    /* El gestor entra a la portada, donde tiene su tarjeta arriba de Mis
+       trámites. Antes caia directo en el panel y por eso no veia la tarjeta. */
+    if (state.me && state.me.role === 'admin') pintarBadgeCitas();
   }
 
   function logout(silent) {
@@ -3491,6 +3503,7 @@ const App = (() => {
       renderTramites();
       updateTramitesCard();
       pintarMetaPortada();
+      pintarBadgeCitas();
     } catch (e) {
       const list = $('#tramitesList');
       if (list) list.innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
