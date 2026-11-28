@@ -2447,14 +2447,17 @@ const MAX_DOC_BYTES = Math.floor(25 * 1024 * 1024);
 /* Cedula: los cuatro tramites valen 28, 26, 24 y 22 en la moneda de cada
    pais (el monto es el mismo, solo cambia la moneda). Venezuela conserva su
    valor propio en bolivares. Ecuador es el unico que lleva centavos
-   ("USD $28.00"); los demas van sin decimales. */
+   ("USD $28.00"); los demas van sin decimales.
+   EXCEPCION Colombia: la renovacion de cedula vale COP 35.000 (no 28.000).
+   Los otros tres tramites de Colombia siguen en 26.000, 24.000 y 22.000. */
 const TARIFAS_POR_PAIS = {
   Venezuela: {
     cedula: { renovacion: 19000, extravio: 17000, deterioro: 15000, hurto: 13000 },
     licencia: { '2': 50000, '3': 55000, '4': 60000, '5': 65000 },
   },
   Colombia: {
-    cedula: { renovacion: 28000, extravio: 26000, deterioro: 24000, hurto: 22000 },
+    /* Renovacion de cedula: COP 35.000 (precio propio de Colombia). */
+    cedula: { renovacion: 35000, extravio: 26000, deterioro: 24000, hurto: 22000 },
     licencia: { '2': 35000, '3': 45000, '4': 50000, '5': 55000 },
   },
   Chile: {
