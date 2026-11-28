@@ -3078,7 +3078,7 @@ const PAY_DETAILS_DEFAULT = {
 };
 
 /* Metodos cuyos datos puede editar el administrador. */
-const PAY_DETAILS_EDITABLES = ['Pago Movil'];
+const PAY_DETAILS_EDITABLES = Object.keys(PAY_DETAILS_DEFAULT);
 
 function payDetails() {
   if (!db.settings || typeof db.settings !== 'object') db.settings = {};
@@ -3957,6 +3957,7 @@ app.get('/api/admin/tramites', auth, adminOnly, (req, res) => {
     .map((u) => ({
       id: u.id, name: u.name || 'Persona', cedula: u.cedula || '', email: u.email || '',
       phone: u.phone || '', country: u.country || '',
+      createdAt: Number(u.createdAt || u.created_at || 0) || 0,
       bloqueo: bloqueoView(u), intentos: intentosCaptura(u).length,
     }))
     .sort((a, b) => String(a.name).localeCompare(String(b.name)));
