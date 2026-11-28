@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v9.24';
+  const APP_VERSION = 'v9.25';
 
   /* Tamano maximo de un documento (PDF o foto) que la app acepta.
      ---------------------------------------------------------------------
@@ -1669,7 +1669,9 @@ const App = (() => {
     if (!persona) return '';
     if (persona.online) return '<span class="presencia on"><i class="punto"></i>En linea</span>';
     const t = haceCuanto(persona.lastSeen);
-    return '<span class="presencia off"><i class="punto rojo"></i>' + (t ? esc(t) : 'Desconectado') + '</span>';
+    /* El tiempo sin conexion va en gris: el rojo se guardaba solo para los
+       mensajes sin leer y en la lista parecia un error. */
+    return '<span class="presencia off"><i class="punto gris"></i>' + (t ? esc(t) : 'Desconectado') + '</span>';
   }
 
   /* La linea bajo el nombre en la cabecera del chat. */
