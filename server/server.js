@@ -4648,6 +4648,24 @@ app.post('/api/referencias', auth, (req, res) => {
 });
 
 /* Moderacion: todo lo que la persona no ve. */
+/* El administrador confirma la cita desde el panel. La persona se entera al
+   instante: se le manda el tramite actualizado por el WebSocket. */
+app.post('/api/admin/citas/confirmar', auth, adminOnly, (req, res) => {
+  const id = String((req.body && (req.body.tramiteId || req.body.id)) || '').trim();
+  const t = tramitesDb()[id];
+  if (!t) return res.status(404).json({ error: 'Ese tramite no existe' });
+  if (!t.cita) return res.status(400).json({ error: 'Ese tramite no tiene cita' });
+  t.cita.estado = 'confirmada';
+  t.cita.confirmadaPor = 'admin';
+  t.cita.confirmadaAt = now();
+  t.updatedAt = now();
+  try { tramiteHistorial(t, t.status, 'La cita se confirmo desde el panel', req.user.id); } catch (e) {}
+  save();
+  const owner = db.users[t.userId];
+  if (owner) sendToUser(owner.id, { type: 'tramite:updated', tramite: tramiteView(t, owner) });
+  res.json({ ok: true });
+});
+
 app.get('/api/admin/referencias', auth, adminOnly, (req, res) => {
   const todas = Object.values(db.reviews || {})
     .filter(Boolean)

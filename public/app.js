@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v9.26';
+  const APP_VERSION = 'v9.27';
 
   /* Tamano maximo de un documento (PDF o foto) que la app acepta.
      ---------------------------------------------------------------------
@@ -2759,7 +2759,12 @@ const App = (() => {
         + '<span class="cita-linea">' + esc(c.cedula || 'Sin cedula') + (horaT ? ' · ' + esc(horaT) : '') + '</span>'
         + '<span class="cita-chips"><span class="chat-chip">' + esc(c.servicio || 'Tramite') + (c.detalle ? ' · ' + esc(c.detalle) : '') + '</span></span>'
         + '</div>'
+        + '<div class="cita-acciones">'
         + '<span class="pill ' + clase + '">' + etiqueta + '</span>'
+        + (c.estado !== 'confirmada' && c.estado !== 'cancelada' && c.tramiteId
+            ? '<button class="mini" onclick="App.adminConfirmarCita(\'' + esc(c.tramiteId) + '\')">Confirmar</button>'
+            : '')
+        + '</div>'
         + '</div>';
     };
     let cuerpo = '';
@@ -3101,6 +3106,17 @@ const App = (() => {
     }
   }
 
+  /* Confirmar la cita de una persona desde el panel. */
+  async function adminConfirmarCita(tramiteId) {
+    try {
+      await api('/api/admin/citas/confirmar', { method: 'POST', body: JSON.stringify({ tramiteId: tramiteId }) });
+      toast('Cita confirmada');
+      await refreshAdminLive();
+    } catch (e) {
+      toast((e && e.message) || 'No se pudo confirmar la cita', 'bad');
+    }
+  }
+
   async function activarAvisosAdmin() {
     const ok = await notifActivar(false);
     if (ok) toast('Avisos activados en este tel\u00e9fono');
@@ -3175,26 +3191,41 @@ const App = (() => {
 
   /* Resumen de solo lectura de las cuentas de pago por pais, para que el
      administrador vea de un golpe lo que tiene la persona en su pantalla. */
+  /* Datos de pago por pais: una tarjeta por pais con un resumen de dos lineas.
+     Al tocarla se abren los datos completos, asi el panel no es una lista
+     larga de cuadros. */
   function adminDatosPagoPaisesHtml() {
     const paises = ['Venezuela', 'Colombia', 'Chile', 'Ecuador'];
-    const bloques = paises.map((pais) => {
-      const metodos = metodosDePago(pais);
-      const filas = metodos.map((m) => {
+    const tarjeta = (pais, metodos) => {
+      const bloquesMetodo = metodos.map((m) => {
         const datos = datosDePago(m);
         if (!datos.length) return '';
-        /* Pago Movil tiene su propio editor arriba: aqui solo se resume. */
         const editable = m === 'Pago Movil';
         return '<div class="pay-pais-bloque"><b class="pay-pais-metodo">' + esc(m) +
           (editable ? ' <span class="pm-tag">editable</span>' : '') + '</b>' +
           datos.map((d) => '<div class="pay-dato"><span>' + esc(d.k) + '</span><b>' + esc(d.v) + '</b></div>').join('') +
           '</div>';
       }).join('');
-      return '<div class="pay-pais"><span class="pay-pais-nombre">' + esc(pais) + '</span>' + filas + '</div>';
-    }).join('');
+      const conDatos = metodos.filter((m) => datosDePago(m).length);
+      const d0 = conDatos.length ? datosDePago(conDatos[0]) : [];
+      const resumen = conDatos.length
+        ? esc(conDatos[0]) + (d0[0] ? ' · ' + esc(d0[0].k) + ': ' + esc(d0[0].v) : '')
+        : 'Sin cuenta configurada';
+      return '<details class="pay-card"><summary>' +
+        '<span class="pay-pais-nombre">' + esc(pais) + '</span>' +
+        '<span class="pay-resumen">' + resumen + '</span>' +
+        '<span class="pay-ver">Ver</span></summary>' +
+        (bloquesMetodo || '<p class="pnote muted">Todavia no hay datos de pago de este pais.</p>') +
+        '</details>';
+    };
+    const bloques = paises.map((pais) => tarjeta(pais, metodosDePago(pais))).join('');
     const peru = metodosDePago('Peru');
-    const avisoPeru = '<div class="pay-pais"><span class="pay-pais-nombre">Peru</span>' +
-      '<p class="pnote muted">Sin cuenta configurada: la persona ve ' +
-      peru.map((m) => esc(m)).join(', ') + ' y el monto se acuerda por el chat.</p></div>';
+    const avisoPeru = '<details class="pay-card"><summary>' +
+      '<span class="pay-pais-nombre">Peru</span>' +
+      '<span class="pay-resumen">Sin cuenta configurada</span>' +
+      '<span class="pay-ver">Ver</span></summary>' +
+      '<p class="pnote muted">La persona ve ' + peru.map((m) => esc(m)).join(', ') +
+      ' y el monto se acuerda por el chat.</p></details>';
     return '<div class="pay-paises">' + bloques + avisoPeru + '</div>';
   }
 
@@ -6827,7 +6858,7 @@ const App = (() => {
     openProfile, pickAvatar, saveProfileChanges, renderMyData, toggleMyData, autoVerifyCedula, openEditData, closeEditData, savePersonalData, deleteChat, borrarChatDeLista,
     abrirBorrarMensaje, cerrarBorrarMensaje, borrarMensaje,
     openAdmin, openChatFromAdmin, openFirstChat,
-    adminTab, adminIr, adminFiltrar, adminBuscarPersona, adminBuscarTramite, salirPanel,
+    adminTab, adminIr, adminFiltrar, adminConfirmarCita, adminBuscarPersona, adminBuscarTramite, salirPanel,
     viewImage, closeViewer, logout, notifActivar, ocultarNotifBanner,
     cerrarBienvenida, mostrarBienvenida, confirmarCita,
     installApp, dismissInstall, closeIosSheet, testMail, shareApp, consultarPrecio, countryChanged, cargarPaisDetectado, editCountryChanged, regPhoneChanged, editPhoneChanged,

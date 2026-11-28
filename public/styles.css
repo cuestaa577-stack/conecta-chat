@@ -2024,3 +2024,38 @@ body::before { opacity: .11; }
 .cita-card .pill.warn { background: #fef3c7; color: #8a5a06; }
 .cita-card .pill.ok { background: #e7f6f0; color: #0f6b4f; }
 .cita-card .pill.bad { background: #fdeaea; color: #a32020; }
+
+/* ---------------- panel: citas con boton y pagos por pais ----------------
+   Cada cita lleva su estado y, si esta sin confirmar, el boton para
+   confirmarla ahi mismo. */
+.cita-acciones { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: 0 0 auto; }
+.cita-acciones .mini { font-size: 12px; padding: 5px 10px; }
+
+/* Datos de pago: una tarjeta por pais con resumen; se abre al tocarla. */
+.pay-paises { display: flex; flex-direction: column; gap: 10px; }
+.pay-card {
+  background: #fff; border: 1px solid var(--border); border-radius: 16px;
+  padding: 0 14px; box-shadow: 0 3px 10px rgba(11, 27, 58, .05);
+}
+.pay-card > summary {
+  list-style: none; cursor: pointer; padding: 13px 0;
+  display: flex; flex-direction: column; gap: 2px; position: relative;
+}
+.pay-card > summary::-webkit-details-marker { display: none; }
+.pay-card > summary .pay-ver {
+  position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+  font-size: 12px; font-weight: 800; color: var(--navy);
+  background: #eef4ff; border-radius: 999px; padding: 5px 10px;
+}
+.pay-card[open] > summary .pay-ver { background: #eef1f6; color: #5b6b80; }
+.pay-resumen { font-size: 12.5px; color: var(--muted); padding-right: 62px; }
+.pay-card .pay-pais-bloque:last-child { padding-bottom: 13px; }
+
+/* Mi perfil: botones agrupados y cerrar sesion separado. */
+.perfil-grupo { margin-top: 16px; }
+.perfil-titulo {
+  display: block; font-size: 12px; font-weight: 800; letter-spacing: .08em;
+  text-transform: uppercase; color: #7d8ea6; margin: 0 2px 8px;
+}
+.perfil-grupo .btn + .btn { margin-top: 8px; }
+.btn-salir { margin-top: 22px; color: #a32020; border-color: #f0c9c9; }
