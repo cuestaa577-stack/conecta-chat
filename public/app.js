@@ -1749,7 +1749,7 @@ const App = (() => {
       const chulo = (other && other.role === 'admin') ? '<span class="verified sm" title="Cuenta verificada"></span>' : '';
       const lm = c.lastMessage;
       const TIPO_TXT = { requisitos_entrega: 'Requisitos enviados', image: 'Foto', video: 'Video', file: 'Archivo', pdf: 'Documento', audio: 'Audio' };
-      const last = lm ? (lm.type === 'text' ? lm.text : (TIPO_TXT[lm.type] || '[' + lm.type + ']')) : 'Sin mensajes todavía';
+      const last = textoVistaPrevia(lm);
       const tramite = c.tramite ? `${c.tramite.serviceLabel || ''}${c.tramite.subtypeLabel ? ' · ' + c.tramite.subtypeLabel : ''}` : '';
       const cita = c.cita;
       const citaTxt = cita ? ('Cita: ' + textoCita(cita) + (cita.estado === 'cancelada' ? ' (cancelada)' : '')) : '';
@@ -5127,6 +5127,21 @@ const App = (() => {
   }
 
   /* --------------------------- instalar la app --------------------------- */
+  /* Texto legible para la bandeja de conversaciones. Nunca muestra corchetes
+     ni nombres tecnicos: si el tipo es nuevo, cae en algo entendible. */
+  function textoVistaPrevia(m) {
+    if (!m) return 'Sin mensajes todavía';
+    if (!m.type || m.type === 'text') return m.text || 'Mensaje';
+    const etiquetas = {
+      requisitos_entrega: 'Requisitos enviados',
+      requisitos: 'Requisitos del trámite',
+      image: 'Foto', video: 'Vídeo', audio: 'Audio',
+      file: 'Archivo', pdf: 'Documento', tramite: 'Trámite',
+      system: 'Aviso', cita: 'Cita',
+    };
+    return etiquetas[m.type] || (m.text ? m.text : 'Mensaje');
+  }
+
   function isStandalone() {
     return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
       window.navigator.standalone === true;
@@ -5272,11 +5287,30 @@ const App = (() => {
       return;
     }
 
-    // Otros navegadores: instrucciones manuales
-    const enChrome = /Chrome|Chromium|Edg|SamsungBrowser/i.test(window.navigator.userAgent || '');
-    toast(enChrome
-      ? 'Abre el menu del navegador y elige "Instalar aplicacion"'
-      : 'Abre el menu del navegador y elige "Agregar a pantalla de inicio"');
+    /* Sin aviso del navegador no hay instalacion de un toque: se abren los
+       pasos exactos en pantalla, con el dibujo de donde esta el menu. */
+    const sheet = $('#iosSheet');
+    if (sheet) {
+      const titulo = sheet.querySelector('.sheet-head span');
+      const pasos = sheet.querySelector('.ios-steps');
+      const ua = window.navigator.userAgent || '';
+      if (isIos()) {
+        if (titulo) titulo.textContent = 'Instalar en iPhone';
+        if (pasos) pasos.innerHTML = '<div class="ios-step"><b>1.</b> Toca el boton Compartir en Safari (el cuadro con la flecha hacia arriba).</div>'
+          + '<div class="ios-step"><b>2.</b> Baja y elige <b>Agregar a inicio</b>.</div>'
+          + '<div class="ios-step"><b>3.</b> Toca <b>Agregar</b> y listo: queda el icono en tu pantalla.</div>';
+      } else {
+        const esSamsung = /SamsungBrowser/i.test(ua);
+        if (titulo) titulo.textContent = 'Instalar en tu teléfono';
+        if (pasos) pasos.innerHTML = '<div class="ios-step"><b>1.</b> Toca los tres puntos <b>⋮</b> arriba a la derecha de '
+          + (esSamsung ? 'Samsung Internet' : 'Chrome') + '.</div>'
+          + '<div class="ios-step"><b>2.</b> Elige <b>Instalar aplicación</b> (o <b>Añadir a pantalla de inicio</b>).</div>'
+          + '<div class="ios-step"><b>3.</b> Confirma con <b>Instalar</b>: queda el ícono en tu pantalla, como cualquier app.</div>';
+      }
+      sheet.classList.remove('hidden');
+      return;
+    }
+    toast('Abre el menú del navegador y elige "Instalar aplicación"');
   }
 
   function closeIosSheet() {
