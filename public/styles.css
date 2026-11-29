@@ -2118,3 +2118,82 @@ body::before { opacity: .11; }
   line-height: 1.3;
 }
 .chat-row .chat-chip.sub { color: #2b5aa8; background: #eaf1ff; border-color: #cfe0ff; }
+
+/* ================= v9.35: los mensajes se ven completos =================
+   El problema: la vista previa del ultimo mensaje y el nombre de la persona
+   llevaban `white-space: nowrap` + `text-overflow: ellipsis`. Como la columna
+   de la hora ocupa su ancho a la derecha, el texto se cortaba contra ella y
+   aparecia recortado a media palabra, sin puntos suspensivos en la mayoria de
+   los casos. Ahora el texto fluye en varias lineas y la tarjeta crece con el
+   contenido: no se recorta nada, ni el texto ni la burbuja. */
+
+/* La tarjeta ya no esconde lo que sobresale: crece con su contenido. */
+.chat-row { overflow: visible; }
+
+/* El nombre puede ocupar varias lineas si es largo; nunca se corta. */
+.chat-row .t {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  word-break: break-word;
+  line-height: 1.3;
+  align-items: flex-start;
+}
+
+/* La vista previa del mensaje: completa, en varias lineas, sin recortes. */
+.chat-row .s {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+  display: block;
+}
+
+/* La columna de la hora no se estira ni empuja el texto fuera de la tarjeta. */
+.chat-row .right { flex: 0 0 auto; min-width: 0; }
+.chat-row .time { white-space: nowrap; }
+
+/* La columna central puede encogerse hasta cero sin desbordar la tarjeta. */
+.chat-row .grow { flex: 1 1 auto; min-width: 0; }
+
+/* Las etiquetas tampoco se recortan: si no caben, bajan de linea. */
+.chat-row .chat-chip {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  max-width: 100%;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+/* En pantallas muy angostas la hora pasa debajo del texto en vez de robarle
+   ancho a la vista previa. */
+@media (max-width: 360px) {
+  .chat-open { gap: 9px; padding: 11px 10px; }
+  .chat-row .right { align-items: flex-end; }
+  .chat-row .time { font-size: 11px; }
+}
+
+/* Las burbujas del chat abierto: el texto se parte por palabras y, si una
+   palabra es mas ancha que la burbuja, se parte igual en vez de desbordar. */
+.bubble {
+  max-width: 82%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  hyphens: auto;
+}
+.bubble .meta { flex-wrap: wrap; row-gap: 2px; }
+
+/* ================= v9.35: las burbujas no se encogen =================
+   Segunda causa del recorte. `.chat-body` es un flex en columna con scroll.
+   Por defecto un hijo flex tiene `flex-shrink: 1`, asi que cuando el contenido
+   pasa de la altura de la pantalla el navegador ENCOGE las filas para que
+   quepan, y la burbuja se ve cortada por abajo (el texto se sale del globo).
+   Con `flex-shrink: 0` cada fila conserva su altura real y el scroll hace su
+   trabajo. */
+.chat-body > * { flex-shrink: 0; }
+.msg-row { flex-shrink: 0; min-height: 0; }
+.msg-row .bubble { flex: 0 1 auto; min-width: 0; }
+.day-sep { flex-shrink: 0; }
