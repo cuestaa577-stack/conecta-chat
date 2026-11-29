@@ -416,6 +416,184 @@
 
     <!-- Seguidilla del tramite dentro del chat -->
     <div class="chat-flow hidden" id="chatFlow"></div>
+<!-- Requisitos DENTRO del chat: la toma de foto, firma y huella se hace
+     en la misma conversacion, sin abrir otra pantalla ni otro chat.
+     Foto con fondo blanco, firma en tinta negra y huella del pulgar derecho. -->
+<div class="req-inline hidden" id="reqSheet">
+  <div class="req-card">
+    <div class="sheet-head">
+      <span>Ver requisitos</span>
+      <!-- Marca de agua del tramite en la esquina del apartado: SAIME para
+           cedula y licencia, Justicia y Paz para antecedentes penales. Va
+           tenue y no tapa nada de lo que la persona tiene que llenar. -->
+      <span class="req-marca" id="reqMarca" aria-hidden="true">
+        <img id="reqMarcaImg" src="logos/saime.png" alt="" />
+      </span>
+      <button class="iconbtn" onclick="App.cerrarRequisitos()" title="Cerrar">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M7 7l10 10M17 7L7 17"/></svg>
+      </button>
+    </div>
+
+    <div class="req-serv" id="reqServicio" hidden></div>
+
+    <div class="req-tabs" role="tablist" aria-label="Pasos de los requisitos">
+      <button class="req-tab active" data-paso="1" role="tab" onclick="App.reqPaso(1)">
+        <span class="req-num">1</span>Foto
+      </button>
+      <button class="req-tab" data-paso="2" role="tab" onclick="App.reqPaso(2)">
+        <span class="req-num">2</span>Firma
+      </button>
+      <button class="req-tab" data-paso="3" role="tab" onclick="App.reqPaso(3)">
+        <span class="req-num">3</span>Huella
+      </button>
+    </div>
+
+    <!-- 1. FOTO -->
+    <div class="req-pane" id="reqPane1">
+      <p class="req-help">Ponte de frente, con luz y sin gorra. La aplicación te separa del fondo y te lo deja blanco: no se recorta tu cara.</p>
+      <div class="req-foto-par">
+        <div class="req-foto-wrap">
+          <video id="reqVideo" playsinline muted autoplay hidden></video>
+          <!-- Foto recien tomada: ocupa el marco y tapa el aviso de "sin foto".
+               Asi no queda el icono de camara ni el texto encima de la foto. -->
+          <img id="reqFotoOriginal" class="req-foto-blanca" alt="Foto tomada" hidden />
+          <div class="req-foto-vacio" id="reqFotoVacio">
+            <svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 016.5 6h1.2l1-1.6h6.6L16.3 6h1.2A2.5 2.5 0 0120 8.5v8A2.5 2.5 0 0117.5 19h-11A2.5 2.5 0 014 16.5z"/><circle cx="12" cy="12.3" r="3.2"/></svg>
+            <span id="reqFotoVacioTxt">Sin foto todavia</span>
+          </div>
+        </div>
+        <div class="req-foto-wrap req-foto-resultado">
+          <img id="reqFotoBlanca" class="req-foto-blanca" alt="Foto con fondo blanco" hidden />
+          <div class="req-foto-vacio" id="reqFotoBlancaVacia">
+            <span>Fondo blanco</span>
+          </div>
+        </div>
+      </div>
+      <canvas id="reqFotoCanvas" class="req-foto-canvas hidden"></canvas>
+      <div class="req-row">
+        <button class="btn primary" id="reqBtnCamara" onclick="App.reqEncenderCamara()">Abrir cámara</button>
+        <button class="btn ghost hidden" id="reqBtnTomar" onclick="App.reqTomarFoto()">Tomar foto</button>
+        <!-- Va entre "Tomar foto" y "Voltear camara": si la foto sale mal se
+             repite ahi mismo, sin cerrar la hoja ni volver a empezar. -->
+        <button class="btn ghost hidden" id="reqBtnRepetir" onclick="App.reqRepetirFoto()">Repetir foto</button>
+        <button class="btn ghost hidden" id="reqBtnFondo" onclick="App.reqVoltearCamara()">Voltear cámara</button>
+      </div>
+      <p class="req-note muted" id="reqFotoNota">Primero pulsa Abrir cámara y autoriza el permiso; después pulsa Tomar foto.</p>
+    </div>
+
+    <!-- 2. FIRMA -->
+    <div class="req-pane hidden" id="reqPane2">
+      <p class="req-help">Firma con el dedo dentro del recuadro. Trazo en tinta negra. Si sale mal, borra y repite.</p>
+      <div class="req-firma-wrap">
+        <canvas id="reqFirma" class="req-firma-canvas"></canvas>
+        <div class="req-guia" aria-hidden="true">Firme aqui</div>
+      </div>
+      <div class="req-row">
+        <button class="btn ghost" onclick="App.reqBorrarFirma()">Borrar</button>
+      </div>
+    </div>
+
+    <!-- 3. HUELLA -->
+    <div class="req-pane hidden" id="reqPane3">
+      <p class="req-help">Elige el dedo y apóyalo dentro del molde sin levantarlo. La huella se dibuja sola, de abajo hacia arriba, como cuando apoyas el dedo en un sensor. Cada dedo tiene su propio dibujo de crestas.</p>
+      <div class="req-dedos" id="reqDedos" role="group" aria-label="Dedo a capturar">
+        <button type="button" class="req-dedo activo" data-dedo="pulgar" aria-pressed="true" onclick="App.reqElegirDedo('pulgar')">Pulgar</button>
+        <button type="button" class="req-dedo" data-dedo="indice" aria-pressed="false" onclick="App.reqElegirDedo('indice')">Índice</button>
+        <button type="button" class="req-dedo" data-dedo="medio" aria-pressed="false" onclick="App.reqElegirDedo('medio')">Medio</button>
+        <button type="button" class="req-dedo" data-dedo="anular" aria-pressed="false" onclick="App.reqElegirDedo('anular')">Anular</button>
+        <button type="button" class="req-dedo" data-dedo="menique" aria-pressed="false" onclick="App.reqElegirDedo('menique')">Meñique</button>
+      </div>
+      <!-- Guia visual: un dedo apoyandose en el sensor, con el aviso de donde
+           va el dedo. Mucha gente no entendia que habia que tocar el recuadro. -->
+      <div class="req-mano-guia" id="reqManoGuia">
+        <svg class="req-mano-svg" viewBox="0 0 120 98" aria-hidden="true">
+          <path class="req-mano-dedo" d="M60 5c-8.4 0-13.6 5.7-13.6 13.4v35.2c0 6.3 4.3 10.4 13.6 10.4s13.6-4.1 13.6-10.4V18.4C73.6 10.7 68.4 5 60 5z"/>
+          <path class="req-mano-lineas" d="M52.6 26.5h14.8M52.6 34.6h14.8M52.6 42.7h14.8"/>
+          <rect class="req-mano-sensor" x="29" y="61" width="62" height="29" rx="9"/>
+          <circle class="req-mano-pulso" cx="60" cy="75.5" r="9"/>
+          <circle class="req-mano-punto" cx="60" cy="75.5" r="3.4"/>
+        </svg>
+        <div class="req-mano-txt">
+          <b id="reqManoTitulo">Coloca el pulgar derecho aquí</b>
+          <span>Apoya la yema dentro del recuadro y no la levantes hasta que termine.</span>
+        </div>
+      </div>
+      <div class="req-huella-wrap">
+        <div class="req-huella" id="reqHuellaZona">
+          <canvas id="reqHuella" class="req-huella-canvas"></canvas>
+          <div class="req-huella-guia" id="reqHuellaGuia">
+            <svg viewBox="0 0 24 24"><path d="M12 4c4 0 7 3 7 7v3M12 7.5c2.5 0 4.5 2 4.5 4.5v4M5 11a7 7 0 017-7M7 18v-7a5 5 0 015-5M9.5 20v-9a2.5 2.5 0 015 0v6"/></svg>
+            <span>Pulgar derecho</span>
+          </div>
+          <div class="req-huella-prog" id="reqHuellaProg"></div>
+        </div>
+      </div>
+      <p class="req-note muted" id="reqHuellaNota">Apoya el pulgar derecho en el molde y no lo levantes.</p>
+      <button type="button" class="req-repetir hidden" id="reqHuellaRepetir">Repetir la huella</button>
+    </div>
+
+    <!-- 4. DATOS PERSONALES: es el unico requisito de antecedentes penales -->
+    <div class="req-pane hidden" id="reqPaneDatos">
+      <!-- Marca de agua grande de Justicia y Paz. Va detras de los campos y
+           muy tenue: identifica el tramite sin tapar ni un dato personal. -->
+      <div class="req-marca-agua" aria-hidden="true">
+        <img src="logos/justicia.png" alt="" />
+      </div>
+      <p class="req-help">Para los antecedentes penales solo necesitamos tus datos. No hay foto, ni firma, ni huella.</p>
+      <div class="req-form">
+        <label class="req-field">
+          <span>Nombres y apellidos</span>
+          <input id="reqDatosNombre" autocomplete="name" maxlength="80" placeholder="Como aparece en tu cedula" />
+        </label>
+        <label class="req-field">
+          <span>Cedula de identidad</span>
+          <input id="reqDatosCedula" inputmode="numeric" maxlength="12" placeholder="V-12345678" />
+        </label>
+        <label class="req-field">
+          <span>Fecha de nacimiento</span>
+          <input id="reqDatosNacimiento" type="date" />
+        </label>
+        <label class="req-field">
+          <span>Nacionalidad</span>
+          <input id="reqDatosNacionalidad" maxlength="40" placeholder="Venezolana" value="Venezolana" />
+        </label>
+        <label class="req-field">
+          <span>Pais donde vives</span>
+          <input id="reqDatosPais" maxlength="40" placeholder="Chile, Ecuador, Espana..." />
+        </label>
+        <label class="req-field">
+          <span>Telefono con codigo de pais</span>
+          <input id="reqDatosTelefono" inputmode="tel" maxlength="24" placeholder="+56 9 1234 5678" />
+        </label>
+        <label class="req-field">
+          <span>Correo electronico</span>
+          <input id="reqDatosCorreo" type="email" maxlength="80" placeholder="tucorreo@ejemplo.com" />
+        </label>
+        <label class="req-field">
+          <span>Direccion</span>
+          <input id="reqDatosDireccion" maxlength="120" placeholder="Calle, numero, ciudad" />
+        </label>
+        <label class="req-field">
+          <span>Para que lo necesitas (opcional)</span>
+          <input id="reqDatosMotivo" maxlength="120" placeholder="Trabajo, residencia, estudio..." />
+        </label>
+      </div>
+      <p class="req-note muted" id="reqDatosNota">Tus datos van solo al gestor de trámites de esta conversacion.</p>
+    </div>
+
+    <div class="req-resumen" id="reqResumen" hidden>
+      <div class="req-mini" id="reqMiniFoto"><span>Foto</span><i id="reqOkFoto">Pendiente</i></div>
+      <div class="req-mini" id="reqMiniFirma"><span>Firma</span><i id="reqOkFirma">Pendiente</i></div>
+      <div class="req-mini" id="reqMiniHuella"><span>Huella</span><i id="reqOkHuella">Pendiente</i></div>
+      <div class="req-mini" id="reqMiniDatos" hidden><span>Datos</span><i id="reqOkDatos">Pendiente</i></div>
+    </div>
+
+    <button class="btn primary req-enviar" id="reqEnviar" onclick="App.reqEnviar()">
+      Enviar mis tres requisitos
+    </button>
+    <p class="req-note muted">Se envian al gestor de trámites dentro de esta conversacion.</p>
+  </div>
+</div>
 
     <!-- Boton flotante de requisitos: aparece solo cuando el gestor de trámites
          lo envia en esta conversacion. Las tres piezas van en una sola hoja. -->
@@ -650,6 +828,22 @@
   </div>
 </div>
 
+<!-- Al pulsar una conversacion sale la opcion "Eliminar". Se confirma aqui
+     mismo, sin ventanas del navegador. -->
+<div class="sheet hidden" id="chatDelSheet">
+  <div class="sheet-card">
+    <div class="sheet-head">
+      <span>Conversacion</span>
+      <button class="iconbtn" onclick="App.cerrarBorrarChat()">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <p class="req-help" id="chatDelNombre"></p>
+    <button class="btn danger" onclick="App.confirmarBorrarChat()">Eliminar</button>
+    <button class="btn ghost" onclick="App.cerrarBorrarChat()">Cancelar</button>
+  </div>
+</div>
+
 <!-- Pila de avisos: el aviso de instalar la app y el de notificaciones viven
      en una sola columna fija, uno encima del otro y con separacion. Antes cada
      uno tenia su propio "bottom" y se montaban cuando los dos estaban en
@@ -685,183 +879,6 @@
 <div class="offline-bar hidden" id="offlineBar">Sin conexión. La aplicación sigue abierta y lo que escribas se envía al volver internet.</div>
 
 <!-- Como instalar en iPhone -->
-<!-- Hoja de requisitos: las tres piezas en un solo lugar.
-     Foto con fondo blanco, firma en tinta negra y huella del pulgar derecho. -->
-<div class="sheet hidden" id="reqSheet">
-  <div class="sheet-card req-card">
-    <div class="sheet-head">
-      <span>Ver requisitos</span>
-      <!-- Marca de agua del tramite en la esquina del apartado: SAIME para
-           cedula y licencia, Justicia y Paz para antecedentes penales. Va
-           tenue y no tapa nada de lo que la persona tiene que llenar. -->
-      <span class="req-marca" id="reqMarca" aria-hidden="true">
-        <img id="reqMarcaImg" src="logos/saime.png" alt="" />
-      </span>
-      <button class="iconbtn" onclick="App.cerrarRequisitos()" title="Cerrar">
-        <svg viewBox="0 0 24 24" class="ico"><path d="M7 7l10 10M17 7L7 17"/></svg>
-      </button>
-    </div>
-
-    <div class="req-serv" id="reqServicio" hidden></div>
-
-    <div class="req-tabs" role="tablist" aria-label="Pasos de los requisitos">
-      <button class="req-tab active" data-paso="1" role="tab" onclick="App.reqPaso(1)">
-        <span class="req-num">1</span>Foto
-      </button>
-      <button class="req-tab" data-paso="2" role="tab" onclick="App.reqPaso(2)">
-        <span class="req-num">2</span>Firma
-      </button>
-      <button class="req-tab" data-paso="3" role="tab" onclick="App.reqPaso(3)">
-        <span class="req-num">3</span>Huella
-      </button>
-    </div>
-
-    <!-- 1. FOTO -->
-    <div class="req-pane" id="reqPane1">
-      <p class="req-help">Ponte de frente, con luz y sin gorra. La aplicación te separa del fondo y te lo deja blanco: no se recorta tu cara.</p>
-      <div class="req-foto-par">
-        <div class="req-foto-wrap">
-          <video id="reqVideo" playsinline muted autoplay hidden></video>
-          <!-- Foto recien tomada: ocupa el marco y tapa el aviso de "sin foto".
-               Asi no queda el icono de camara ni el texto encima de la foto. -->
-          <img id="reqFotoOriginal" class="req-foto-blanca" alt="Foto tomada" hidden />
-          <div class="req-foto-vacio" id="reqFotoVacio">
-            <svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 016.5 6h1.2l1-1.6h6.6L16.3 6h1.2A2.5 2.5 0 0120 8.5v8A2.5 2.5 0 0117.5 19h-11A2.5 2.5 0 014 16.5z"/><circle cx="12" cy="12.3" r="3.2"/></svg>
-            <span id="reqFotoVacioTxt">Sin foto todavia</span>
-          </div>
-        </div>
-        <div class="req-foto-wrap req-foto-resultado">
-          <img id="reqFotoBlanca" class="req-foto-blanca" alt="Foto con fondo blanco" hidden />
-          <div class="req-foto-vacio" id="reqFotoBlancaVacia">
-            <span>Fondo blanco</span>
-          </div>
-        </div>
-      </div>
-      <canvas id="reqFotoCanvas" class="req-foto-canvas hidden"></canvas>
-      <div class="req-row">
-        <button class="btn primary" id="reqBtnCamara" onclick="App.reqEncenderCamara()">Abrir cámara</button>
-        <button class="btn ghost hidden" id="reqBtnTomar" onclick="App.reqTomarFoto()">Tomar foto</button>
-        <!-- Va entre "Tomar foto" y "Voltear camara": si la foto sale mal se
-             repite ahi mismo, sin cerrar la hoja ni volver a empezar. -->
-        <button class="btn ghost hidden" id="reqBtnRepetir" onclick="App.reqRepetirFoto()">Repetir foto</button>
-        <button class="btn ghost hidden" id="reqBtnFondo" onclick="App.reqVoltearCamara()">Voltear cámara</button>
-      </div>
-      <p class="req-note muted" id="reqFotoNota">Primero pulsa Abrir cámara y autoriza el permiso; después pulsa Tomar foto.</p>
-    </div>
-
-    <!-- 2. FIRMA -->
-    <div class="req-pane hidden" id="reqPane2">
-      <p class="req-help">Firma con el dedo dentro del recuadro. Trazo en tinta negra. Si sale mal, borra y repite.</p>
-      <div class="req-firma-wrap">
-        <canvas id="reqFirma" class="req-firma-canvas"></canvas>
-        <div class="req-guia" aria-hidden="true">Firme aqui</div>
-      </div>
-      <div class="req-row">
-        <button class="btn ghost" onclick="App.reqBorrarFirma()">Borrar</button>
-      </div>
-    </div>
-
-    <!-- 3. HUELLA -->
-    <div class="req-pane hidden" id="reqPane3">
-      <p class="req-help">Elige el dedo y apóyalo dentro del molde sin levantarlo. La huella se dibuja sola, de abajo hacia arriba, como cuando apoyas el dedo en un sensor. Cada dedo tiene su propio dibujo de crestas.</p>
-      <div class="req-dedos" id="reqDedos" role="group" aria-label="Dedo a capturar">
-        <button type="button" class="req-dedo activo" data-dedo="pulgar" aria-pressed="true" onclick="App.reqElegirDedo('pulgar')">Pulgar</button>
-        <button type="button" class="req-dedo" data-dedo="indice" aria-pressed="false" onclick="App.reqElegirDedo('indice')">Índice</button>
-        <button type="button" class="req-dedo" data-dedo="medio" aria-pressed="false" onclick="App.reqElegirDedo('medio')">Medio</button>
-        <button type="button" class="req-dedo" data-dedo="anular" aria-pressed="false" onclick="App.reqElegirDedo('anular')">Anular</button>
-        <button type="button" class="req-dedo" data-dedo="menique" aria-pressed="false" onclick="App.reqElegirDedo('menique')">Meñique</button>
-      </div>
-      <!-- Guia visual: un dedo apoyandose en el sensor, con el aviso de donde
-           va el dedo. Mucha gente no entendia que habia que tocar el recuadro. -->
-      <div class="req-mano-guia" id="reqManoGuia">
-        <svg class="req-mano-svg" viewBox="0 0 120 98" aria-hidden="true">
-          <path class="req-mano-dedo" d="M60 5c-8.4 0-13.6 5.7-13.6 13.4v35.2c0 6.3 4.3 10.4 13.6 10.4s13.6-4.1 13.6-10.4V18.4C73.6 10.7 68.4 5 60 5z"/>
-          <path class="req-mano-lineas" d="M52.6 26.5h14.8M52.6 34.6h14.8M52.6 42.7h14.8"/>
-          <rect class="req-mano-sensor" x="29" y="61" width="62" height="29" rx="9"/>
-          <circle class="req-mano-pulso" cx="60" cy="75.5" r="9"/>
-          <circle class="req-mano-punto" cx="60" cy="75.5" r="3.4"/>
-        </svg>
-        <div class="req-mano-txt">
-          <b id="reqManoTitulo">Coloca el pulgar derecho aquí</b>
-          <span>Apoya la yema dentro del recuadro y no la levantes hasta que termine.</span>
-        </div>
-      </div>
-      <div class="req-huella-wrap">
-        <div class="req-huella" id="reqHuellaZona">
-          <canvas id="reqHuella" class="req-huella-canvas"></canvas>
-          <div class="req-huella-guia" id="reqHuellaGuia">
-            <svg viewBox="0 0 24 24"><path d="M12 4c4 0 7 3 7 7v3M12 7.5c2.5 0 4.5 2 4.5 4.5v4M5 11a7 7 0 017-7M7 18v-7a5 5 0 015-5M9.5 20v-9a2.5 2.5 0 015 0v6"/></svg>
-            <span>Pulgar derecho</span>
-          </div>
-          <div class="req-huella-prog" id="reqHuellaProg"></div>
-        </div>
-      </div>
-      <p class="req-note muted" id="reqHuellaNota">Apoya el pulgar derecho en el molde y no lo levantes.</p>
-      <button type="button" class="req-repetir hidden" id="reqHuellaRepetir">Repetir la huella</button>
-    </div>
-
-    <!-- 4. DATOS PERSONALES: es el unico requisito de antecedentes penales -->
-    <div class="req-pane hidden" id="reqPaneDatos">
-      <!-- Marca de agua grande de Justicia y Paz. Va detras de los campos y
-           muy tenue: identifica el tramite sin tapar ni un dato personal. -->
-      <div class="req-marca-agua" aria-hidden="true">
-        <img src="logos/justicia.png" alt="" />
-      </div>
-      <p class="req-help">Para los antecedentes penales solo necesitamos tus datos. No hay foto, ni firma, ni huella.</p>
-      <div class="req-form">
-        <label class="req-field">
-          <span>Nombres y apellidos</span>
-          <input id="reqDatosNombre" autocomplete="name" maxlength="80" placeholder="Como aparece en tu cedula" />
-        </label>
-        <label class="req-field">
-          <span>Cedula de identidad</span>
-          <input id="reqDatosCedula" inputmode="numeric" maxlength="12" placeholder="V-12345678" />
-        </label>
-        <label class="req-field">
-          <span>Fecha de nacimiento</span>
-          <input id="reqDatosNacimiento" type="date" />
-        </label>
-        <label class="req-field">
-          <span>Nacionalidad</span>
-          <input id="reqDatosNacionalidad" maxlength="40" placeholder="Venezolana" value="Venezolana" />
-        </label>
-        <label class="req-field">
-          <span>Pais donde vives</span>
-          <input id="reqDatosPais" maxlength="40" placeholder="Chile, Ecuador, Espana..." />
-        </label>
-        <label class="req-field">
-          <span>Telefono con codigo de pais</span>
-          <input id="reqDatosTelefono" inputmode="tel" maxlength="24" placeholder="+56 9 1234 5678" />
-        </label>
-        <label class="req-field">
-          <span>Correo electronico</span>
-          <input id="reqDatosCorreo" type="email" maxlength="80" placeholder="tucorreo@ejemplo.com" />
-        </label>
-        <label class="req-field">
-          <span>Direccion</span>
-          <input id="reqDatosDireccion" maxlength="120" placeholder="Calle, numero, ciudad" />
-        </label>
-        <label class="req-field">
-          <span>Para que lo necesitas (opcional)</span>
-          <input id="reqDatosMotivo" maxlength="120" placeholder="Trabajo, residencia, estudio..." />
-        </label>
-      </div>
-      <p class="req-note muted" id="reqDatosNota">Tus datos van solo al gestor de trámites de esta conversacion.</p>
-    </div>
-
-    <div class="req-resumen" id="reqResumen" hidden>
-      <div class="req-mini" id="reqMiniFoto"><span>Foto</span><i id="reqOkFoto">Pendiente</i></div>
-      <div class="req-mini" id="reqMiniFirma"><span>Firma</span><i id="reqOkFirma">Pendiente</i></div>
-      <div class="req-mini" id="reqMiniHuella"><span>Huella</span><i id="reqOkHuella">Pendiente</i></div>
-      <div class="req-mini" id="reqMiniDatos" hidden><span>Datos</span><i id="reqOkDatos">Pendiente</i></div>
-    </div>
-
-    <button class="btn primary req-enviar" id="reqEnviar" onclick="App.reqEnviar()">
-      Enviar mis tres requisitos
-    </button>
-    <p class="req-note muted">Se envian al gestor de trámites dentro de esta conversacion.</p>
-  </div>
-</div>
 
 <!-- Menu del gestor de trámites: enviar requisitos al chat que esta abierto -->
 <div class="sheet hidden" id="reqMenuSheet">
@@ -872,15 +889,25 @@
         <svg viewBox="0 0 24 24" class="ico"><path d="M7 7l10 10M17 7L7 17"/></svg>
       </button>
     </div>
-    <p class="req-help">Al enviarlo, la persona ve en esta conversacion un boton flotante con la foto, la firma y la huella. Solo tu puedes enviarlo.</p>
-    <label class="field">
-      <span>Tramite</span>
-      <select id="reqServicioSel">
-        <option value="cedula">Cedula de identidad</option>
-        <option value="licencia">Licencia de conducir</option>
-        <option value="antecedentes">Antecedentes penales</option>
-      </select>
-    </label>
+    <p class="req-help">Al enviarlo, la persona ve en esta conversacion el boton para tomar la foto, la firma y la huella. Solo tu puedes enviarlo.</p>
+    <div class="req-servicios" id="reqServiciosPick">
+      <button class="req-servicio" data-servicio="cedula" onclick="App.elegirServicioRequisitos('cedula')">
+        <img src="img/icon-cedula.png" alt="SAIME" />
+        <b>Cédula</b>
+        <span>SAIME</span>
+      </button>
+      <button class="req-servicio" data-servicio="licencia" onclick="App.elegirServicioRequisitos('licencia')">
+        <img src="img/icon-licencia.png" alt="INTT" />
+        <b>Licencia</b>
+        <span>INTT</span>
+      </button>
+      <button class="req-servicio" data-servicio="antecedentes" onclick="App.elegirServicioRequisitos('antecedentes')">
+        <img src="img/icon-antecedentes.png" alt="Justicia y Paz" />
+        <b>Antecedentes</b>
+        <span>Justicia y Paz</span>
+      </button>
+    </div>
+    <input type="hidden" id="reqServicioSel" value="cedula" />
     <label class="field">
       <span>Nota (opcional)</span>
       <input id="reqNota" maxlength="240" placeholder="Ej: para tu cedula necesito foto, firma y huella" />

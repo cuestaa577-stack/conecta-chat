@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v9.35';
+  const APP_VERSION = 'v9.36';
 
   /* Tamano maximo de un documento (PDF o foto) que la app acepta.
      ---------------------------------------------------------------------
@@ -603,6 +603,7 @@ const App = (() => {
     ['reqMenuSheet', cerrarMenuRequisitos],
     ['attachSheet', closeAttach],
     ['borrarMsgSheet', cerrarBorrarMensaje],
+    ['chatDelSheet', cerrarBorrarChat],
     ['editDataSheet', closeEditData],
     ['iosSheet', closeIosSheet],
     ['fileViewer', cerrarArchivo],
@@ -1099,6 +1100,16 @@ const App = (() => {
      se repinta el saludo en cuanto la pantalla vuelve a estar visible. */
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) { pintarSaludo(); refrescarPresencia(); }
+    /* Si la persona sale de la app con la foto, la firma o la huella ya tomadas,
+       al volver NO deben seguir ahi: son datos biometricos y no tienen por que
+       quedarse en pantalla. Se limpian al ocultarse y otra vez al entrar. */
+    else { try { reqLimpiarPiezas(); } catch (e) {} }
+  });
+
+  /* Al volver a entrar (recarga, bfcache del navegador, volver del fondo) la
+     toma de requisitos arranca vacia. */
+  window.addEventListener('pageshow', function () {
+    try { reqLimpiarPiezas(); } catch (e) {}
   });
 
   async function enterApp() {
@@ -1138,7 +1149,18 @@ const App = (() => {
     state.me = null;
     state.chats = [];
     state.messages = {};
+    state.currentChatId = null;
     localStorage.removeItem('tve_token');
+    /* Al cerrar sesion se borra TODO lo de la cuenta anterior: el chat abierto,
+       la vista y el cache. Si no, al entrar con otra cuenta se restauraba la
+       conversacion de la persona anterior y se veia un chat ajeno (y encima
+       borrado) con el aviso "Chat no encontrado". */
+    try {
+      localStorage.removeItem('tve_chat');
+      localStorage.removeItem('tve_vista');
+      localStorage.removeItem('tve_chat_uid');
+      localStorage.removeItem(CACHE_KEY);
+    } catch (e) {}
     if (state.ws) { try { state.ws.close(); } catch (e) {} state.ws = null; }
     $('#appScreen').classList.add('hidden');
     $('#authScreen').classList.remove('hidden');
@@ -1163,8 +1185,20 @@ const App = (() => {
     try {
       const vista = localStorage.getItem('tve_vista') || '';
       const chat = localStorage.getItem('tve_chat') || '';
-      if (vista === 'chat' && chat && (state.chats || []).some((c) => c && c.id === chat)) {
-        await openChat(chat, false);
+      /* Solo se restaura un chat que sea DE VERDAD de esta cuenta y que siga
+         existiendo. Antes se restauraba el id guardado aunque fuera de otra
+         cuenta o de una conversacion ya borrada: se abria con mensajes viejos
+         y saltaba "Chat no encontrado". */
+      if (vista === 'chat' && chat) {
+        const dueno = localStorage.getItem('tve_chat_uid') || '';
+        const mio = (state.chats || []).some((c) => c && c.id === chat);
+        /* Solo si el chat es de ESTA cuenta y sigue existiendo. */
+        if (mio && (!dueno || dueno === (state.me && state.me.id))) { await openChat(chat, false); return; }
+        try {
+          localStorage.removeItem('tve_chat');
+          localStorage.removeItem('tve_vista');
+          localStorage.removeItem('tve_chat_uid');
+        } catch (e) {}
         return;
       }
       if (!vista || vista === 'home' || vista === 'auth' || vista === 'chat') return;
@@ -1708,7 +1742,7 @@ const App = (() => {
   }
 
   /* Tiempo real desde que se desconecto: segundos, minutos, horas, dias,
-     meses o anios, con la hora del telefono. */
+     semanas, meses o anios, con la hora del telefono. */
   function haceCuanto(ts) {
     const seg = Math.floor((Date.now() - Number(ts || 0)) / 1000);
     if (!ts || seg < 0) return '';
@@ -1718,21 +1752,25 @@ const App = (() => {
     const hor = Math.floor(min / 60);
     if (hor < 24) return 'hace ' + hor + (hor === 1 ? ' hora' : ' horas');
     const dia = Math.floor(hor / 24);
-    if (dia < 30) return 'hace ' + dia + (dia === 1 ? ' dia' : ' dias');
+    /* Semanas: de 7 a 29 dias se cuenta en semanas, que es como lo pidio el
+       gestor (segundos, minutos, horas, semanas o meses). */
+    if (dia < 7) return 'hace ' + dia + (dia === 1 ? ' dia' : ' dias');
+    if (dia < 30) {
+      const sem = Math.floor(dia / 7);
+      return 'hace ' + sem + (sem === 1 ? ' semana' : ' semanas');
+    }
     const mes = Math.floor(dia / 30);
     if (mes < 12) return 'hace ' + mes + (mes === 1 ? ' mes' : ' meses');
     const anio = Math.floor(dia / 365);
     return 'hace ' + anio + (anio === 1 ? ' anio' : ' anios');
   }
 
-  /* Punto verde si esta en linea; si no, desde cuando no aparece. */
+  /* Punto verde si esta en linea; si no, punto ROJO y desde cuando no aparece. */
   function marcaPresencia(persona) {
     if (!persona) return '';
     if (persona.online) return '<span class="presencia on"><i class="punto"></i>En linea</span>';
     const t = haceCuanto(persona.lastSeen);
-    /* El tiempo sin conexion va en gris: el rojo se guardaba solo para los
-       mensajes sin leer y en la lista parecia un error. */
-    return '<span class="presencia off"><i class="punto gris"></i>' + (t ? esc(t) : 'Desconectado') + '</span>';
+    return '<span class="presencia off"><i class="punto rojo"></i>' + (t ? esc(t) : 'Desconectado') + '</span>';
   }
 
   /* La linea bajo el nombre en la cabecera del chat. */
@@ -1744,7 +1782,7 @@ const App = (() => {
     if (!other) { el.textContent = 'En linea'; return; }
     if (other.online) { el.innerHTML = '<i class="punto"></i>En linea'; return; }
     const t = haceCuanto(other.lastSeen);
-    el.innerHTML = '<i class="punto rojo"></i>' + (t ? 'Desconectado ' + esc(t) : 'Desconectado');
+    el.innerHTML = '<i class="punto rojo"></i>' + (t ? esc(t) : 'Desconectado');
   }
 
   /* Cada medio minuto se recalcula el "hace X" mientras se mira la lista. */
@@ -1818,9 +1856,10 @@ const App = (() => {
       const icoTramite = iconoTramite(c.tramite && c.tramite.service, 'chat-ic-badge');
       const sinLeer = sinLeerDe(c);
       /* La tarjeta queda con tres cosas: nombre y hora arriba, el ultimo mensaje
-         como vista previa y el servicio y la cita como etiquetas. El basurero ya
-         no va en cada fila: se borra manteniendo pulsada la conversacion. */
-      return `<div class="chat-row${sinLeer ? ' sin-leer' : ''}" oncontextmenu="App.borrarChatDeLista('${c.id}'); return false;">
+         como vista previa y el servicio y la cita como etiquetas. El boton de
+         eliminar va SIEMPRE visible a la derecha: al pulsarlo sale la opcion
+         "Eliminar" con su confirmacion. */
+      return `<div class="chat-row${sinLeer ? ' sin-leer' : ''}">
         <button class="chat-open" onclick="App.openChat('${c.id}')">
           <span class="avatar-wrap">
             <span class="avatar" data-avatar="${esc(other && other.avatar ? other.avatar : '')}" data-nombre="${esc(name)}" style="width:46px;height:46px;font-size:16px">${other && other.avatar ? '' : initials(name)}</span>
@@ -1835,6 +1874,9 @@ const App = (() => {
             <span class="time">${lm ? clock(lm.ts) : ''}</span>
             ${sinLeer ? `<span class="unread">${sinLeer > 9 ? '9+' : sinLeer}</span>` : ''}
           </span>
+        </button>
+        <button class="chat-del" onclick="event.stopPropagation(); App.borrarChatDeLista('${c.id}')" title="Eliminar conversacion" aria-label="Eliminar conversacion">
+          <svg viewBox="0 0 24 24" class="ico"><path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13"/></svg>
         </button>
       </div>`;
     }).join('');
@@ -1856,7 +1898,13 @@ const App = (() => {
   }
 
   async function openChat(chatId, remember = true) {
-    try { localStorage.setItem('tve_chat', chatId); localStorage.setItem('tve_vista', 'chat'); } catch (e) {}
+    try {
+      localStorage.setItem('tve_chat', chatId);
+      localStorage.setItem('tve_vista', 'chat');
+      /* Se guarda DE QUIEN es el chat abierto: si en este telefono entra otra
+         cuenta, no se le restaura la conversacion de la anterior. */
+      if (state.me && state.me.id) localStorage.setItem('tve_chat_uid', state.me.id);
+    } catch (e) {}
     state.currentChatId = chatId;
     /* Si el chat no esta en la lista en memoria (por ejemplo, se abrio desde
        el panel del gestor de trámites antes de que cargara la lista), se pide
@@ -1924,7 +1972,29 @@ const App = (() => {
         else state.chats.push(data.chat);
       }
       renderMessages();
-    } catch (e) { toast(e.message, 'bad'); }
+    } catch (e) {
+      /* La conversacion ya no existe (o no es de esta cuenta). Antes se dejaba
+         en pantalla lo que hubiera en memoria o en el cache: se veian mensajes
+         de un chat borrado y el aviso "Chat no encontrado". Ahora se limpia
+         todo y se sale de la conversacion. */
+      if (e && (e.status === 404 || e.status === 403)) {
+        delete state.messages[chatId];
+        state.chats = (state.chats || []).filter((c) => c && c.id !== chatId);
+        borrarCache('/api/chats');
+        borrarCache('/api/chats/' + chatId + '/messages');
+        try { localStorage.removeItem('tve_chat'); localStorage.removeItem('tve_vista'); } catch (err) {}
+        if (state.currentChatId === chatId) {
+          state.currentChatId = null;
+          const body = $('#chatBody');
+          if (body) body.innerHTML = '';
+          back();
+        }
+        renderChats();
+        toast('Esa conversacion ya no existe');
+        return;
+      }
+      toast(e.message, 'bad');
+    }
   }
 
   /* Mensajes con aspecto moderno: separador de dia, burbujas agrupadas,
@@ -2043,6 +2113,9 @@ const App = (() => {
       });
     }
     body.scrollTop = body.scrollHeight;
+    /* El color y los iconos de fondo dependen de si ya se entregaron los
+       requisitos: se repintan cada vez que se pintan los mensajes. */
+    pintarEstadoEntrega((state.chats || []).find((c) => c && c.id === state.currentChatId));
   }
 
   function viewImage(url) {
@@ -2067,6 +2140,38 @@ const App = (() => {
     if (hoja) hoja.classList.add('hidden');
   }
 
+  /* ---------------- borrar una conversacion ---------------- */
+  /* Al pulsar una conversacion (o su boton de basurero) sale la opcion
+     "Eliminar". Se confirma en la propia hoja, sin el confirm() del navegador,
+     que en el telefono se ve como un aviso del sistema y corta la app. */
+  let chatABorrar = null;
+
+  function abrirBorrarChat(chatId) {
+    if (!chatId) return;
+    chatABorrar = chatId;
+    const chat = (state.chats || []).find((c) => c && c.id === chatId);
+    const other = otherOf(chat);
+    const nombre = state.me && state.me.role === 'admin'
+      ? ((other && other.name) || 'esta persona')
+      : 'el gestor de trámites';
+    const p = $('#chatDelNombre');
+    if (p) p.textContent = 'Se eliminará la conversación con ' + nombre + ' y todos sus mensajes. No se puede deshacer.';
+    const hoja = $('#chatDelSheet');
+    if (hoja) hoja.classList.remove('hidden');
+  }
+
+  function cerrarBorrarChat() {
+    chatABorrar = null;
+    const hoja = $('#chatDelSheet');
+    if (hoja) hoja.classList.add('hidden');
+  }
+
+  async function confirmarBorrarChat() {
+    const id = chatABorrar;
+    cerrarBorrarChat();
+    if (id) await borrarChatDeLista(id, true);
+  }
+
   async function borrarMensaje(modo) {
     const msgId = msgABorrar;
     const chatId = state.currentChatId;
@@ -2080,6 +2185,8 @@ const App = (() => {
       const lista = state.messages[chatId] || [];
       const i = lista.findIndex((m) => m.id === msgId);
       if (i >= 0) lista.splice(i, 1);
+      /* Sin esto el cache devolvia el mensaje borrado al recargar sin red. */
+      borrarCache('/api/chats/' + chatId + '/messages');
       renderMessages();
       toast(modo === 'todos' ? 'Mensaje borrado para todos' : 'Mensaje borrado para ti');
     } catch (e) { toast(e.message, 'bad'); }
@@ -2588,34 +2695,28 @@ const App = (() => {
 
   async function deleteChat() {
     if (!state.currentChatId) return;
-    const ok = confirm('Se eliminara esta conversacion con todos sus mensajes. Continuar?');
-    if (!ok) return;
-    try {
-      await api('/api/chats/' + encodeURIComponent(state.currentChatId), { method: 'DELETE' });
-      /* Sin esto, el cache viejo devolvia la conversacion borrada al recargar. */
-      borrarCache('/api/chats');
-      try { localStorage.removeItem('tve_chat'); } catch (e) {}
-      state.messages[state.currentChatId] = [];
-      state.currentChatId = null;
-      await loadChats();
-      back();
-      toast('Conversacion eliminada');
-    } catch (e) { toast(e.message, 'bad'); }
+    /* Misma hoja con la opcion "Eliminar" que en la lista. */
+    abrirBorrarChat(state.currentChatId);
   }
 
   /* Borra una conversacion desde la lista, sin tener que abrirla. */
-  async function borrarChatDeLista(chatId) {
+  async function borrarChatDeLista(chatId, yaConfirmado) {
     if (!chatId) return;
-    const ok = confirm('Se eliminara esta conversacion con todos sus mensajes. Continuar?');
-    if (!ok) return;
+    /* Si viene del boton de la fila, se abre la hoja con la opcion "Eliminar".
+       Si ya se confirmo en la hoja, se borra directamente. */
+    if (!yaConfirmado) { abrirBorrarChat(chatId); return; }
     try {
       await api('/api/chats/' + encodeURIComponent(chatId), { method: 'DELETE' });
       borrarCache('/api/chats');
+      borrarCache('/api/chats/' + chatId + '/messages');
       if (state.currentChatId === chatId) {
         state.currentChatId = null;
-        try { localStorage.removeItem('tve_chat'); } catch (e) {}
+        try { localStorage.removeItem('tve_chat'); localStorage.removeItem('tve_vista'); } catch (e) {}
       }
-      state.messages[chatId] = [];
+      delete state.messages[chatId];
+      /* Se quita de la lista en memoria al instante: no se espera a la red. */
+      state.chats = (state.chats || []).filter((c) => c && c.id !== chatId);
+      renderChats();
       await loadChats();
       /* Si el borrado se hizo desde el panel del gestor, se repinta la bandeja
          para que la conversacion desaparezca al instante. */
@@ -5192,7 +5293,23 @@ const App = (() => {
           const lista = state.messages[m.chatId] || [];
           const i = lista.findIndex((x) => x && x.id === m.messageId);
           if (i >= 0) lista.splice(i, 1);
+          /* El cache guardaba la conversacion con el mensaje dentro: si no se
+             borra, al recargar sin red volvia a aparecer. */
+          borrarCache('/api/chats/' + m.chatId + '/messages');
           if (m.chatId === state.currentChatId) renderMessages();
+        } else if (m.type === 'chat:deleted') {
+          /* El otro lado borro la conversacion: desaparece de la lista y del
+             cache, para que no vuelva al recargar. */
+          state.chats = (state.chats || []).filter((c) => c && c.id !== m.chatId);
+          delete state.messages[m.chatId];
+          borrarCache('/api/chats');
+          borrarCache('/api/chats/' + m.chatId + '/messages');
+          if (state.currentChatId === m.chatId) {
+            state.currentChatId = null;
+            back();
+          }
+          renderChats();
+          pintarBadges();
         } else if (m.type === 'presence') {
           /* Se conecto o se desconecto: se actualiza la conversacion y la
              cabecera sin recargar nada. */
@@ -5779,6 +5896,10 @@ const App = (() => {
   function abrirRequisitos() {
     const s = document.getElementById('reqSheet');
     if (!s) return;
+    /* La toma vive DENTRO del chat: si la seguidilla del tramite esta abierta,
+       se cierra para que no queden los dos paneles a la vez. */
+    const flujo = document.getElementById('chatFlow');
+    if (flujo) { flujo.innerHTML = ''; flujo.classList.add('hidden'); }
     const serv = document.getElementById('reqServicio');
     if (serv) {
       const txt = REQ_SERVICIOS[REQ.servicio] || '';
@@ -5876,6 +5997,53 @@ const App = (() => {
     const s = document.getElementById('reqSheet');
     if (s) s.classList.add('hidden');
     reqApagarCamara();
+  }
+
+  /* Borra las piezas que la persona habia tomado (foto, firma y huella) y deja
+     la hoja como nueva. Se llama al salir de la app y al volver a entrar: si
+     alguien tomo su foto y su huella y cerro la aplicacion, al volver NO deben
+     seguir ahi (son datos biometricos y no tienen por que quedarse en pantalla).
+     Lo que ya se ENVIO al gestor no se toca: eso vive en el chat. */
+  function reqLimpiarPiezas() {
+    REQ.foto = '';
+    REQ.firma = '';
+    REQ.huella = '';
+    REQ.firmaDibujada = false;
+    REQ.firmaTrazo = false;
+    REQ.datos = null;
+    REQ.paso = 1;
+    /* Foto: los dos marcos vuelven al aviso de "sin foto". */
+    const blanca = document.getElementById('reqFotoBlanca');
+    if (blanca) { blanca.hidden = true; blanca.removeAttribute('src'); }
+    const orig = document.getElementById('reqFotoOriginal');
+    if (orig) { orig.hidden = true; orig.removeAttribute('src'); }
+    const vacia = document.getElementById('reqFotoBlancaVacia');
+    if (vacia) {
+      vacia.classList.remove('hidden');
+      const t = vacia.querySelector('span');
+      if (t) t.textContent = 'Fondo blanco';
+    }
+    const vacio = document.getElementById('reqFotoVacio');
+    if (vacio) vacio.classList.remove('hidden');
+    const txt = document.getElementById('reqFotoVacioTxt');
+    if (txt) txt.textContent = 'Sin foto todavia';
+    /* Firma: el lienzo en blanco. */
+    const firma = document.getElementById('reqFirma');
+    if (firma) {
+      try { firma.getContext('2d').clearRect(0, 0, firma.width, firma.height); } catch (e) {}
+    }
+    /* Huella: se reinicia el sensor y se oculta el boton de repetir. */
+    if (REQ.huellaSensor) { try { REQ.huellaSensor.reiniciar(); } catch (e) {} }
+    const rep = document.getElementById('reqHuellaRepetir');
+    if (rep) rep.classList.add('hidden');
+    const zona = document.getElementById('reqHuellaZona');
+    if (zona) zona.classList.remove('capturada', 'leyendo');
+    /* Datos personales: los campos vuelven vacios. */
+    REQ_DATOS_CAMPOS.forEach((p) => {
+      const el = document.getElementById(p[0]);
+      if (el) el.value = '';
+    });
+    reqActualizarResumen();
   }
 
   /* ---------------- 1. Foto: camara (frontal o trasera) ---------------- */
@@ -6818,6 +6986,9 @@ const App = (() => {
         }),
       });
       cerrarRequisitos();
+      /* Se recarga la conversacion para que el mensaje de entrega aparezca y el
+         chat cambie de color con los iconos del tramite de fondo. */
+      if (state.currentChatId) await loadMessages(state.currentChatId);
       toast(soloDatos ? 'Datos enviados' : (esLicencia ? 'Foto 3x4 enviada' : 'Requisitos enviados'));
     } catch (e) {
       toast(e.message, 'bad');
@@ -6837,7 +7008,23 @@ const App = (() => {
     const yaOn = !!(chat && chat.requisitos && chat.requisitos.habilitado);
     const q = document.getElementById('reqBtnQuitar');
     if (q) q.classList.toggle('hidden', !yaOn);
+    /* Se preselecciona el tramite de la conversacion, si lo tiene. */
+    const delChat = (chat && chat.tramite && chat.tramite.service) || 'cedula';
+    elegirServicioRequisitos(delChat);
     s.classList.remove('hidden');
+  }
+
+  /* Elige el tramite con los tres botones de iconos (SAIME / INTT / Justicia). */
+  function elegirServicioRequisitos(servicio) {
+    const val = ['cedula', 'licencia', 'antecedentes'].includes(servicio) ? servicio : 'cedula';
+    const sel = document.getElementById('reqServicioSel');
+    if (sel) sel.value = val;
+    const cont = document.getElementById('reqServiciosPick');
+    if (cont) {
+      cont.querySelectorAll('.req-servicio').forEach((b) => {
+        b.classList.toggle('on', b.getAttribute('data-servicio') === val);
+      });
+    }
   }
 
   function cerrarMenuRequisitos() {
@@ -6893,6 +7080,24 @@ const App = (() => {
     /* El boton de enviar requisitos es solo del gestor de trámites. */
     const bAdmin = document.getElementById('reqAdminBtn');
     if (bAdmin) bAdmin.classList.toggle('hidden', !soyAdmin);
+    /* El chat cambia de color y pone los iconos del tramite de fondo cuando la
+       persona ya entrego sus requisitos (v9.36). */
+    pintarEstadoEntrega(chat);
+  }
+
+  /* Color e iconos de fondo del chat segun si ya se entregaron los requisitos.
+     Se mira el ultimo mensaje de tipo requisitos_entrega de esta conversacion:
+     si existe, el chat queda marcado como entregado. */
+  function pintarEstadoEntrega(chat) {
+    const body = document.getElementById('chatBody');
+    if (!body) return;
+    const servicio = String((chat && chat.tramite && chat.tramite.service) || REQ.servicio || '').toLowerCase();
+    const msgs = state.messages[state.currentChatId] || [];
+    const entregado = msgs.some((m) => m && m.type === 'requisitos_entrega');
+    body.classList.toggle('entregado', entregado);
+    ['cedula', 'licencia', 'antecedentes'].forEach((s) => {
+      body.classList.toggle('tramite-' + s, entregado && servicio === s);
+    });
   }
 
   /* ---------------- Texto protegido ----------------
@@ -7046,6 +7251,7 @@ const App = (() => {
     pickOption, pickGrade, continuarPrecio, pickBlood, guardarDatosFlow, startChat,
     openChats, openChat, filtrarChats, sendText, onType, openAttach, closeAttach, pickFile,
     openProfile, pickAvatar, saveProfileChanges, renderMyData, toggleMyData, autoVerifyCedula, openEditData, closeEditData, savePersonalData, deleteChat, borrarChatDeLista,
+    abrirBorrarChat, cerrarBorrarChat, confirmarBorrarChat,
     abrirBorrarMensaje, cerrarBorrarMensaje, borrarMensaje,
     openAdmin, openChatFromAdmin, openFirstChat,
     adminTab, adminIr, adminFiltrar, adminConfirmarCita, adminBuscarPersona, adminBuscarTramite, salirPanel,
@@ -7062,11 +7268,11 @@ const App = (() => {
     actualizarApp, comprobarVersionPublicada,
     enviarReferencia, modAprobar, modBorrar, modDesmarcar, cargarModeracion,
     agregarFilaMetodo, guardarMetodoPago,
-    abrirRequisitos, cerrarRequisitos, reqPaso, reqEncenderCamara, reqTomarFoto,
+    abrirRequisitos, cerrarRequisitos, reqLimpiarPiezas, reqPaso, reqEncenderCamara, reqTomarFoto,
     reqAplicarFondo, reqBorrarFirma, reqEnviar, reqVoltearCamara, reqRepetirFoto, reqElegirDedo,
     reenviarPdfCorreo,
     adminResetVisitas, adminQuitarPersona,
-    abrirMenuRequisitos, cerrarMenuRequisitos, enviarRequisitosChat, quitarRequisitosChat,
+    abrirMenuRequisitos, cerrarMenuRequisitos, elegirServicioRequisitos, enviarRequisitosChat, quitarRequisitosChat,
   };
 })();
 window.App = App;

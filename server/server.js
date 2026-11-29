@@ -12,7 +12,11 @@ try { nodemailer = require('nodemailer'); } catch (e) { nodemailer = null; }
 
 /* Estado en memoria de la app. Se declara aqui para que cualquier funcion
    pueda usarlo desde el arranque, antes de que load() lo rellene. */
-let db = { users: {}, chats: {}, messages: {}, visits: [], files: {}, uploads: {}, tramites: {}, settings: {}, reviews: {} };
+/* tombstones = "lapidas": lo que la persona o el gestor borraron. Se guardan
+   para que un respaldo viejo (la fila unica de Supabase o el db.json local) no
+   devuelva a la vida un chat o un mensaje eliminado. Sin esto, al recargar o
+   al reconectarse lo borrado reaparecia. */
+let db = { users: {}, chats: {}, messages: {}, visits: [], files: {}, uploads: {}, tramites: {}, settings: {}, reviews: {}, tombstones: { chats: {}, messages: {} } };
 
 /* pdf-lib: repara la geometria de los PDF antes de servirlos (ver
    public/pdf-normalize.js). Es JavaScript puro, sin binarios nativos, asi que
@@ -360,7 +364,48 @@ function registrosDeDb() {
   if (db.settings !== undefined) push('settings', 'main', db.settings);
   if (db.secret !== undefined) push('secret', 'main', db.secret);
   if (Array.isArray(db.visits)) push('visits', 'all', db.visits);
+  /* Las lapidas viajan con el resto del estado: si no se guardaran, el
+     siguiente arranque no sabria que eso ya se borro. */
+  if (db.tombstones !== undefined) push('tombstones', 'main', db.tombstones);
   return out;
+}
+
+/* Quita de db todo lo que esta marcado como borrado. Se llama despues de
+   cargar (registros, fila unica o db.json) y antes de servir nada. */
+function aplicarTombstones() {
+  const t = (db.tombstones && typeof db.tombstones === 'object') ? db.tombstones : {};
+  const chatsBorrados = (t.chats && typeof t.chats === 'object') ? t.chats : {};
+  const msgsBorrados = (t.messages && typeof t.messages === 'object') ? t.messages : {};
+  let quitados = 0;
+  Object.keys(chatsBorrados).forEach((id) => {
+    if (db.chats && db.chats[id]) { delete db.chats[id]; quitados++; }
+    if (db.messages && db.messages[id]) { delete db.messages[id]; quitados++; }
+  });
+  const ids = Object.keys(msgsBorrados);
+  if (ids.length && db.messages) {
+    Object.keys(db.messages).forEach((chatId) => {
+      const lista = db.messages[chatId];
+      if (!Array.isArray(lista)) return;
+      const antes = lista.length;
+      db.messages[chatId] = lista.filter((m) => !(m && msgsBorrados[m.id]));
+      quitados += antes - db.messages[chatId].length;
+    });
+  }
+  return quitados;
+}
+
+/* Marca un chat como borrado. */
+function lapidaChat(chatId) {
+  if (!db.tombstones || typeof db.tombstones !== 'object') db.tombstones = { chats: {}, messages: {} };
+  if (!db.tombstones.chats) db.tombstones.chats = {};
+  db.tombstones.chats[chatId] = now();
+}
+
+/* Marca un mensaje como borrado para todos. */
+function lapidaMensaje(msgId) {
+  if (!db.tombstones || typeof db.tombstones !== 'object') db.tombstones = { chats: {}, messages: {} };
+  if (!db.tombstones.messages) db.tombstones.messages = {};
+  db.tombstones.messages[msgId] = now();
 }
 
 function esTablaFaltante(msg) {
@@ -443,7 +488,10 @@ async function guardarRegistros() {
 
 /* Reconstruye db a partir de las filas de conecta_records. */
 function aplicarRegistros(filas) {
-  db = { users: {}, chats: {}, messages: {}, visits: [], files: {}, uploads: {}, tramites: {}, settings: {}, reviews: {} };
+  /* Las lapidas se conservan: si se perdieran al reconstruir, un respaldo
+     viejo devolveria lo borrado. */
+  const lapidas = (db && db.tombstones) ? db.tombstones : { chats: {}, messages: {} };
+  db = { users: {}, chats: {}, messages: {}, visits: [], files: {}, uploads: {}, tramites: {}, settings: {}, reviews: {}, tombstones: lapidas };
   for (let i = 0; i < filas.length; i++) {
     const f = filas[i];
     const k = String(f.kind || '');
@@ -489,6 +537,21 @@ async function respaldarSnapshot(previo) {
 function fusionarEstado(origen) {
   if (!origen || typeof origen !== 'object') return 0;
   let recuperados = 0;
+  /* Las lapidas del respaldo se suman a las que ya hay: lo que se borro en
+     cualquier momento sigue borrado, venga de donde venga el respaldo. */
+  if (origen.tombstones && typeof origen.tombstones === 'object') {
+    if (!db.tombstones || typeof db.tombstones !== 'object') db.tombstones = { chats: {}, messages: {} };
+    ['chats', 'messages'].forEach((tipo) => {
+      const src = origen.tombstones[tipo];
+      if (!src || typeof src !== 'object') return;
+      if (!db.tombstones[tipo]) db.tombstones[tipo] = {};
+      Object.keys(src).forEach((id) => {
+        if (db.tombstones[tipo][id] === undefined) db.tombstones[tipo][id] = src[id];
+      });
+    });
+  }
+  const chatsMuertos = (db.tombstones && db.tombstones.chats) || {};
+  const msgsMuertos = (db.tombstones && db.tombstones.messages) || {};
   const mapas = ['users', 'chats', 'messages', 'tramites', 'files', 'uploads', 'reviews'];
   for (let i = 0; i < mapas.length; i++) {
     const k = mapas[i];
@@ -496,6 +559,17 @@ function fusionarEstado(origen) {
     if (!src || typeof src !== 'object' || Array.isArray(src)) continue;
     if (!db[k] || typeof db[k] !== 'object' || Array.isArray(db[k])) db[k] = {};
     Object.keys(src).forEach((id) => {
+      /* Un chat o un mensaje borrado NO se recupera del respaldo. */
+      if (k === 'chats' && chatsMuertos[id]) return;
+      if (k === 'messages') {
+        if (chatsMuertos[id]) return;
+        const lista = src[id];
+        if (Array.isArray(lista)) {
+          const limpia = lista.filter((m) => !(m && msgsMuertos[m.id]));
+          if (db[k][id] === undefined) { db[k][id] = limpia; recuperados++; }
+          return;
+        }
+      }
       if (db[k][id] === undefined) { db[k][id] = src[id]; recuperados++; }
     });
   }
@@ -628,6 +702,11 @@ async function load() {
   }
 
   // Clave de sesiones: variable de entorno, o la guardada, o una nueva.
+  /* Lo borrado se quita ANTES de servir nada: si un respaldo devolvio un chat
+     o un mensaje eliminado, aqui desaparece. */
+  const resucitados = aplicarTombstones();
+  if (resucitados) console.log('Quitados ' + resucitados + ' registros que ya estaban borrados (no reaparecen)');
+
   if (!SECRET) {
     if (db.secret && typeof db.secret === 'string') {
       SECRET = db.secret;
@@ -680,7 +759,7 @@ function programarReintentoNube() {
 
 /* Convierte las filas de conecta_records en un objeto de estado, sin tocar db. */
 function estadoDeFilas(filas) {
-  const out = { users: {}, chats: {}, messages: {}, visits: [], files: {}, uploads: {}, tramites: {}, settings: {}, reviews: {} };
+  const out = { users: {}, chats: {}, messages: {}, visits: [], files: {}, uploads: {}, tramites: {}, settings: {}, reviews: {}, tombstones: { chats: {}, messages: {} } };
   (filas || []).forEach((f) => {
     const k = String(f.kind || '');
     const key = String(f.key || '');
@@ -688,6 +767,7 @@ function estadoDeFilas(filas) {
     if (k === 'visits') { out.visits = Array.isArray(v) ? v : []; return; }
     if (k === 'settings') { out.settings = (v && typeof v === 'object') ? v : {}; return; }
     if (k === 'secret') { out.secret = v; return; }
+    if (k === 'tombstones') { out.tombstones = (v && typeof v === 'object') ? v : { chats: {}, messages: {} }; return; }
     if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {};
     out[k][key] = v;
   });
@@ -2165,9 +2245,14 @@ app.delete('/api/chats/:id', auth, (req, res) => {
   if (!chat || !Array.isArray(chat.members) || !chat.members.includes(req.user.id)) {
     return res.status(404).json({ error: 'Conversacion no encontrada' });
   }
+  /* La lapida se escribe ANTES de borrar: asi, si un respaldo viejo trae el
+     chat otra vez, al arrancar se vuelve a quitar y no reaparece. */
+  lapidaChat(chat.id);
   delete db.chats[chat.id];
   delete db.messages[chat.id];
   save();
+  /* El otro lado se entera en el acto: la conversacion desaparece de su lista. */
+  (chat.members || []).forEach((mem) => sendToUser(mem, { type: 'chat:deleted', chatId: chat.id }));
   res.json({ ok: true });
 });
 
@@ -2187,6 +2272,9 @@ app.post('/api/chats/:id/mensajes/:msgId/borrar', auth, (req, res) => {
   const i = lista.findIndex((m) => m.id === req.params.msgId);
   if (i < 0) return res.status(404).json({ error: 'Mensaje no encontrado' });
   if (modo === 'todos') {
+    /* Lapida antes de quitar: si un respaldo viejo trae el mensaje, al arrancar
+       se vuelve a quitar. Asi lo borrado no reaparece nunca. */
+    lapidaMensaje(req.params.msgId);
     lista.splice(i, 1);
     save();
     chat.members.forEach((mem) => sendToUser(mem, { type: 'message:deleted', chatId: chat.id, messageId: req.params.msgId, modo: 'todos' }));
@@ -2787,6 +2875,14 @@ function corregirCitasDeMensajes() {
   return cambio;
 }
 
+/* Texto del detalle de un tramite para el panel de citas.
+   Solo el subtipo ("Licencia por renovacion"). El GRADO no va aqui: en la
+   tarjeta de la cita se veia "Grado 4° anos" pegado al nombre del tramite y
+   el gestor pidio que no apareciera. El grado sigue en la ficha del chat. */
+function detalleTramite(subtypeLabel, grade) {
+  return subtypeLabel || '';
+}
+
 function citasDeTramites() {
   const out = [];
   const yaEsta = (chatId, userId) => out.some((c) => (chatId && c.chatId === chatId) || (!chatId && c.userId === userId));
@@ -2820,7 +2916,7 @@ function citasDeTramites() {
       userId: t.userId,
       chatId: t.chatId,
       servicio: t.serviceLabel || 'Tramite',
-      detalle: [t.subtypeLabel, t.grade ? t.grade + ' anos' : ''].filter(Boolean).join(' - '),
+      detalle: detalleTramite(t.subtypeLabel, t.grade),
       cita,
       tramiteId: t.id,
     });
@@ -2839,7 +2935,7 @@ function citasDeTramites() {
       userId: otro,
       chatId: ch.id,
       servicio: tr.serviceLabel || 'Tramite',
-      detalle: [tr.subtypeLabel, tr.grade ? tr.grade + ' anos' : ''].filter(Boolean).join(' - '),
+      detalle: detalleTramite(tr.subtypeLabel, tr.grade),
       cita,
     });
   });
