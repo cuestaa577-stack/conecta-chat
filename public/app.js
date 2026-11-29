@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v9.37';
+  const APP_VERSION = 'v9.39';
 
   /* Tamano maximo de un documento (PDF o foto) que la app acepta.
      ---------------------------------------------------------------------
@@ -539,6 +539,10 @@ const App = (() => {
     /* Se guarda donde esta la persona: al recargar o deslizar para actualizar
        vuelve al mismo sitio, no al inicio. */
     try { localStorage.setItem('tve_vista', name); } catch (e) {}
+    /* Si ya esta en esa pantalla no se vuelve a empujar historial: antes cada
+       repintado dejaba una entrada mas y el boton atras parecia saltar solo. */
+    const yaActiva = $('.view.active');
+    if (yaActiva && yaActiva.id === name + 'View') return;
     if (remember) {
       const current = $('.view.active');
       if (current && current.id !== name + 'View') state.viewStack.push(current.id);
@@ -1219,6 +1223,12 @@ const App = (() => {
           localStorage.removeItem('tve_chat_uid');
         } catch (e) {}
         return;
+      }
+      /* El tramite abierto se restaura con su id: antes al recargar se volvia a
+         la lista y parecia que la app habia saltado de pantalla sola. */
+      if (vista === 'tramite') {
+        const tid = localStorage.getItem('tve_tramite') || '';
+        if (tid && (state.tramites || []).some((t) => t && t.id === tid)) { await openTramite(tid, false); return; }
       }
       if (!vista || vista === 'home' || vista === 'auth' || vista === 'chat') return;
       if (!document.getElementById(vista + 'View')) return;
@@ -2327,6 +2337,9 @@ const App = (() => {
     if (!state.messages[state.currentChatId]) state.messages[state.currentChatId] = [];
     state.messages[state.currentChatId].push(local);
     renderMessages();
+    /* El mensaje propio ya esta en pantalla: si trae datos personales, el
+       aviso verde aparece de inmediato (no hay que esperar al servidor). */
+    reqRefrescarDesdeChat();
     if (state.ws && state.ws.readyState === 1) {
       state.ws.send(JSON.stringify({
         type: 'message:send',
@@ -3564,13 +3577,13 @@ const App = (() => {
     const total = Object.keys(conteo).reduce((sum, k) => sum + Number(conteo[k] || 0), 0);
     const defs = [
       { key: 'todos', txt: 'Todos', n: total },
-      { key: 'pago_en_revision', txt: 'Por confirmar', n: conteo.pago_en_revision || 0 },
+      { key: 'pago_en_revision', txt: 'Pago en revisi\u00f3n', n: conteo.pago_en_revision || 0 },
       { key: 'listo', txt: 'Documento listo', n: conteo.listo || 0 },
-      { key: 'aprobado', txt: 'Aprobados', n: conteo.aprobado || 0 },
-      { key: 'entregado', txt: 'Entregados', n: conteo.entregado || 0 },
+      { key: 'aprobado', txt: 'Pago confirmado', n: conteo.aprobado || 0 },
+      { key: 'entregado', txt: 'Documento entregado', n: conteo.entregado || 0 },
       { key: 'rechazado', txt: 'Rechazados', n: conteo.rechazado || 0 },
-      { key: 'en_proceso', txt: 'En proceso', n: conteo.en_proceso || 0 },
-      { key: 'recibido', txt: 'Recibidos', n: conteo.recibido || 0 },
+      { key: 'en_proceso', txt: 'Preparaci\u00f3n del documento', n: conteo.en_proceso || 0 },
+      { key: 'recibido', txt: 'Solicitud', n: conteo.recibido || 0 },
     ];
     const actual = state.adminFilter || 'todos';
     return defs.map((f) => '<button class="filter-chip' + (f.key === actual ? ' active' : '') + '" onclick="App.adminFiltrar(\'' + f.key + '\')">' + esc(f.txt) + ' ' + Number(f.n || 0) + '</button>').join('');
@@ -3657,18 +3670,31 @@ const App = (() => {
   /* ------------------------------ mis tramites ------------------------------ */
   /* Flujo: recibido -> en_proceso -> listo (vista previa) -> pago_en_revision
      -> aprobado (descarga habilitada) / rechazado (reenviar comprobante). */
+  /* Los seis estados del tramite, en el orden en que los ve la persona:
+       1 Solicitud -> 2 Preparacion del documento -> 3 Documento listo
+       -> 4 Pago en revision -> 5 Pago confirmado
+       -> 6 Documento disponible para descargarlo.
+     Para el administrador el ultimo se llama "Documento entregado". */
   const TRAMITE_ESTADOS = {
-    recibido: { txt: 'Recibido', cls: 'st-recibido', hint: 'Recibimos tu solicitud. Estamos revisando los requisitos.' },
-    en_proceso: { txt: 'En proceso', cls: 'st-proceso', hint: 'Estamos gestionando tu trámite ante el organismo.' },
+    recibido: { txt: 'Solicitud', cls: 'st-recibido', hint: 'Recibimos tu solicitud. Estamos revisando los requisitos.' },
+    en_proceso: { txt: 'Preparación del documento', cls: 'st-proceso', hint: 'Estamos preparando tu documento ante el organismo.' },
     listo: { txt: 'Documento listo', cls: 'st-listo', hint: 'Tu documento está listo: revísalo en vista previa y envía tu comprobante de pago para poder descargarlo.' },
     pago_en_revision: { txt: 'Pago en revisión', cls: 'st-revision', hint: 'Recibimos tu comprobante. El gestor de trámites lo está verificando y te confirma aquí mismo.' },
-    aprobado: { txt: 'Aprobado', cls: 'st-aprobado', hint: 'Pago confirmado. Ya puedes descargar tu documento en PDF.' },
+    aprobado: { txt: 'Pago confirmado', cls: 'st-aprobado', hint: 'Pago confirmado. Ya puedes descargar tu documento en PDF.' },
     rechazado: { txt: 'Comprobante rechazado', cls: 'st-rechazado', hint: 'El comprobante no se pudo validar. Lee la nota y envíalo otra vez.' },
-    entregado: { txt: 'Entregado', cls: 'st-aprobado', hint: 'Documento entregado en PDF. Puedes volver a descargarlo cuando lo necesites.' },
+    entregado: { txt: 'Documento disponible para descargarlo', cls: 'st-aprobado', hint: 'Documento entregado en PDF. Puedes volver a descargarlo cuando lo necesites.' },
   };
 
-  function estadoDe(t) {
-    return TRAMITE_ESTADOS[(t && t.status) || ''] || { txt: (t && t.status) || '', cls: '', hint: '' };
+  /* El ultimo estado cambia de nombre segun quien mira: la persona ve
+     "Documento disponible para descargarlo" y el gestor "Documento entregado". */
+  function estadoDe(t, esAdmin) {
+    const clave = (t && t.status) || '';
+    const def = TRAMITE_ESTADOS[clave];
+    if (!def) return { txt: clave, cls: '', hint: '' };
+    if (clave === 'entregado' && esAdmin) {
+      return { txt: 'Documento entregado', cls: def.cls, hint: def.hint };
+    }
+    return def;
   }
 
   function archivoUrl(id, kind) {
@@ -3850,6 +3876,7 @@ const App = (() => {
 
   async function openTramite(id, remember = true) {
     state.currentTramiteId = id;
+    try { localStorage.setItem('tve_tramite', id); } catch (e) {}
     if (remember) showView('tramite');
     else {
       $$('.view').forEach((v) => v.classList.remove('active'));
@@ -3873,26 +3900,29 @@ const App = (() => {
     const box = $('#tramiteDetail');
     if (!box) return;
     const esAdmin = !!(state.me && state.me.role === 'admin');
-    const st = estadoDe(t);
+    const st = estadoDe(t, esAdmin);
     const titleEl = $('#tramiteTitle');
     const subEl = $('#tramiteSub');
     if (titleEl) titleEl.textContent = t.title || 'Trámite';
     if (subEl) subEl.textContent = st.txt;
 
-    const pasos = ['Solicitud', 'Documento listo', 'Pago en revisión', 'Descarga'];
-    const orden = { recibido: 1, en_proceso: 1, listo: 2, pago_en_revision: 3, rechazado: 3, aprobado: 4, entregado: 4 };
-    /* Con el pago confirmado, la cuarta casilla (Descarga) tambien queda
-       marcada como completada: el administrador ya habilito la descarga. */
-    const actual = (t.status === 'aprobado' || t.status === 'entregado')
-      ? pasos.length + 1
-      : (orden[t.status] || 1);
+    /* Los seis pasos, en orden. El ultimo cambia de nombre para el gestor. */
+    const pasos = [
+      'Solicitud',
+      'Preparación del documento',
+      'Documento listo',
+      'Pago en revisión',
+      'Pago confirmado',
+      esAdmin ? 'Documento entregado' : 'Documento disponible para descargarlo',
+    ];
+    const orden = { recibido: 1, en_proceso: 2, listo: 3, pago_en_revision: 4, rechazado: 4, aprobado: 5, entregado: 6 };
+    const actual = orden[t.status] || 1;
     const pasosHtml = pasos.map((txt, i) => {
       const n = i + 1;
       return `<div class="step${actual > n ? ' done' : ''}${actual === n ? ' now' : ''}">
         <span class="dot">${actual > n ? '\u2713' : n}</span><span class="stxt">${esc(txt)}</span>
       </div>`;
     }).join('');
-
     /* El documento se abre aqui mismo, en "Tu documento": la persona lo lee
        con zoom (hasta 4x, nitido) y desde esta pantalla manda su comprobante.
        Lleva la marca de agua del servicio (SAIME, INTT o Justicia y Paz) y no
@@ -3993,10 +4023,12 @@ const App = (() => {
        muestra el hito mas reciente de cada etapa; al hacer una solicitud nueva
        el tramite se reinicia y la lista se actualiza sola. */
     const HITOS = [
-      { txt: 'Solicitud', estados: ['recibido', 'en_proceso'] },
+      { txt: 'Solicitud', estados: ['recibido'] },
+      { txt: 'Preparación del documento', estados: ['en_proceso'] },
       { txt: 'Documento listo', estados: ['listo'] },
-      { txt: 'En revisión', estados: ['pago_en_revision', 'rechazado'] },
-      { txt: 'Descarga', estados: ['aprobado', 'entregado'] },
+      { txt: 'Pago en revisión', estados: ['pago_en_revision', 'rechazado'] },
+      { txt: 'Pago confirmado', estados: ['aprobado'] },
+      { txt: esAdmin ? 'Documento entregado' : 'Documento disponible para descargarlo', estados: ['entregado'] },
     ];
     const movimientos = (t.history || []).slice().reverse();
     const historial = HITOS.map((hito) => {
@@ -4052,7 +4084,7 @@ const App = (() => {
         <p>${esc(st.hint)}</p>
         ${t.status === 'rechazado' && t.note ? '<p class="rechazo-nota">' + esc(t.note) + '</p>' : ''}
       </div>
-      <div class="steps">${pasosHtml}</div>
+      <div class="steps seis">${pasosHtml}</div>
       ${citaHtml}
       ${adminDocHtml}
       ${previewHtml}
@@ -4943,7 +4975,7 @@ const App = (() => {
 
   function adminTramiteFilasHtml(lista) {
     return (lista || []).map((t) => {
-      const st = estadoDe(t);
+      const st = estadoDe(t, true);
       return `<div class="admin-tramite">
         <div class="at-top">
           <div class="who">
@@ -5401,6 +5433,16 @@ const App = (() => {
           if (state.currentChatId === m.chatId) reqRefrescarDesdeChat();
           return;
         }
+        /* Aviso de descarga: el gestor se entera al instante de que la persona
+           ya bajo su documento, y la persona recibe la confirmacion. */
+        if (m.type === 'document:downloaded') {
+          const soyAdmin = !!(state.me && state.me.role === 'admin');
+          toast(soyAdmin
+            ? 'Documento descargado: ' + (m.quien || 'una persona') + ' ya bajo su ' + (m.title || 'documento')
+            : 'Documento descargado. Tu descarga quedo registrada en el historial.');
+          if (soyAdmin) { try { loadAdminTramites(); } catch (e) {} }
+          return;
+        }
         if (m.type === 'message:new') {
           const msg = m.message;
           if (!msg) return;
@@ -5413,6 +5455,10 @@ const App = (() => {
           if (idx >= 0) list[idx] = msg;
           else list.push(msg);
           if (msg.chatId === state.currentChatId) { renderMessages(); markRead(msg.chatId); }
+          /* Si el mensaje trae datos personales (cedula, correo o telefono), el
+             aviso verde de foto, firma y huella tiene que aparecer en el acto,
+             sin esperar a que se vuelva a abrir la conversacion. */
+          if (msg.chatId === state.currentChatId) reqRefrescarDesdeChat();
           if (msg.senderId !== (state.me && state.me.id) && !document.hidden) pitido();
           /* El contador del icono se actualiza al instante, sin esperar a que
              termine la recarga de la lista. */
@@ -5999,6 +6045,11 @@ const App = (() => {
   function reqVisible(si) {
     const b = document.getElementById('reqFab');
     if (!b) return;
+    /* Mientras la hoja de foto, firma y huella esta abierta el aviso verde no
+       se muestra: ya se esta en esa pantalla y el boton tapaba los controles.
+       Esto cubre tambien el caso de un mensaje que llega con la hoja abierta. */
+    const hoja = document.getElementById('reqSheet');
+    if (hoja && !hoja.classList.contains('hidden')) si = false;
     REQ.habilitado = !!si;
     const etiqueta = b.querySelector('span');
     if (etiqueta) etiqueta.textContent = reqTextoBoton(REQ.servicio);
@@ -6094,6 +6145,11 @@ const App = (() => {
       serv.hidden = !txt;
     }
     s.classList.remove('hidden');
+    /* Dentro de la toma de foto, firma y huella el aviso verde NO va: ya se
+       esta en esa pantalla y el boton tapaba los controles. Se oculta al
+       abrir la hoja y vuelve al cerrarla. */
+    const fabReq = document.getElementById('reqFab');
+    if (fabReq) fabReq.classList.add('hidden');
     /* El marco se ajusta al servicio (3x4 licencia / cuadrado el resto) en
        cuanto se abre la hoja, sin esperar a que se cambie de paso. */
     reqAjustarMarcoFoto();
@@ -6184,6 +6240,8 @@ const App = (() => {
     const s = document.getElementById('reqSheet');
     if (s) s.classList.add('hidden');
     reqApagarCamara();
+    /* Al cerrar la hoja el aviso verde vuelve a su sitio (si corresponde). */
+    reqRefrescarDesdeChat();
   }
 
   /* Borra las piezas que la persona habia tomado (foto, firma y huella) y deja
@@ -6381,8 +6439,8 @@ const App = (() => {
        camara, lente tapada), no se acepta la foto: se avisa y se deja la camara
        abierta para intentarlo otra vez. Antes se enviaba una foto en negro. */
     if (reqFotoOscura(ctx, ancho, alto)) {
-      if (nota) nota.textContent = 'La camara no esta captando imagen. Revisa el permiso o pulsa Voltear camara e intentalo otra vez.';
-      toast('La camara no esta captando imagen', 'bad');
+      if (nota) nota.textContent = 'Foto no aceptada, debes volver a tomartela. Revisa la luz o pulsa Voltear camara e intentalo otra vez.';
+      toast('Foto no aceptada, debes volver a tomartela', 'bad');
       return;
     }
     reqApagarCamara();
@@ -7139,7 +7197,7 @@ const App = (() => {
         return toast('Completa nombre, cedula, nacimiento, pais y telefono', 'info');
       }
     } else {
-      if (!REQ.foto) return toast('Falta la foto', 'info');
+      if (!REQ.foto) return toast('Foto no aceptada, debes volver a tomartela', 'bad');
       if (!esLicencia) {
         if (!REQ.firma) return toast('Falta tu firma', 'info');
         if (!REQ.huella) return toast('Falta la huella del pulgar', 'info');
@@ -7176,9 +7234,18 @@ const App = (() => {
       /* Se recarga la conversacion para que el mensaje de entrega aparezca y el
          chat cambie de color con los iconos del tramite de fondo. */
       if (state.currentChatId) await loadMessages(state.currentChatId);
-      toast(soloDatos ? 'Datos enviados' : (esLicencia ? 'Foto 3x4 enviada' : 'Requisitos enviados'));
+      /* Ya entrego: el aviso verde deja de tener sentido en esta conversacion. */
+      const fabOk = document.getElementById('reqFab');
+      if (fabOk) fabOk.classList.add('hidden');
+      /* Confirmacion con chulo: el aviso verde de la app ya dibuja el chulo
+         dentro del circulo, asi que el texto solo tiene que confirmar. */
+      toast('Solicitud de confirmacion satisfactoriamente');
     } catch (e) {
-      toast(e.message, 'bad');
+      /* Si el servidor rechaza la foto (o llega vacia), se le dice a la persona
+         con el mismo texto claro en vez de un error tecnico. */
+      const msg = String((e && e.message) || '');
+      if (/foto/i.test(msg)) toast('Foto no aceptada, debes volver a tomartela', 'bad');
+      else toast(msg, 'bad');
     } finally {
       if (btn) {
         btn.disabled = false;
@@ -7247,6 +7314,30 @@ const App = (() => {
     }
   }
 
+  /* Detecta si en la conversacion ya estan los datos personales de la persona.
+     ---------------------------------------------------------------------
+     El aviso verde de foto, firma y huella NO debe salir por el simple hecho
+     de que el chat tenga un tramite abierto: sale cuando la app comprueba que
+     en el chat ya se escribieron los datos personales (cedula, correo o
+     telefono). Asi el aviso aparece en el momento justo y no antes. */
+  function chatTieneDatosPersonales() {
+    const msgs = state.messages[state.currentChatId] || [];
+    const reCedula = /\b[VEve]-?\s?\d{6,9}\b/;
+    const reCorreo = /[^@\s]+@[^@\s]+\.[^@\s]+/;
+    const reTelefono = /(?:\+?\d[\d\s().-]{8,}\d)/;
+    for (let i = 0; i < msgs.length; i++) {
+      const m = msgs[i];
+      if (!m) continue;
+      const texto = String(m.text || '');
+      if (!texto) continue;
+      if (reCedula.test(texto) || reCorreo.test(texto) || reTelefono.test(texto)) return true;
+    }
+    /* Los datos del formulario de antecedentes tambien cuentan como datos
+       personales ya presentes en el tramite. */
+    if (REQ.datos && reqDatosCompletos()) return true;
+    return false;
+  }
+
   /* Refleja en la conversacion lo que llega del servidor. */
   function reqRefrescarDesdeChat() {
     const chat = (state.chats || []).find((c) => c && c.id === state.currentChatId);
@@ -7263,7 +7354,13 @@ const App = (() => {
        poder continuar aunque el gestor no haya pulsado "Enviar requisitos".
        Antes solo aparecia con el envio del gestor y la persona se quedaba sin
        forma de avanzar. */
-    reqVisible((on || !!delTramite) && !soyAdmin);
+    /* El aviso verde solo aparece cuando la app detecta que en el chat ya
+       estan los datos personales. Antes salia con solo tener un tramite
+       abierto, aunque la persona no hubiera dado ningun dato. Y si ya entrego
+       foto, firma y huella, el aviso ya no tiene nada que pedir. */
+    const yaEntrego = (state.messages[state.currentChatId] || [])
+      .some((m) => m && m.type === 'requisitos_entrega');
+    reqVisible(chatTieneDatosPersonales() && !yaEntrego && !soyAdmin);
     /* El boton de enviar requisitos es solo del gestor de trámites. */
     const bAdmin = document.getElementById('reqAdminBtn');
     if (bAdmin) bAdmin.classList.toggle('hidden', !soyAdmin);
@@ -7309,6 +7406,25 @@ const App = (() => {
       if (!enChat(e.target)) e.preventDefault();
     }, true);
   }
+
+  /* ------------------- errores del sistema -------------------
+     Ningun fallo de JavaScript debe dejar la app en blanco ni hacer que salte
+     sola de pantalla: se registra, se avisa una vez y la app sigue donde esta. */
+  let ultimoErrorAvisado = 0;
+  function avisarErrorSistema(detalle) {
+    const ahora = Date.now();
+    if (ahora - ultimoErrorAvisado < 4000) return;
+    ultimoErrorAvisado = ahora;
+    try { console.error('[app] error del sistema:', detalle); } catch (e) {}
+    try { toast('Algo fallo en la app. Puedes seguir usandola.', 'bad'); } catch (e) {}
+  }
+  window.addEventListener('error', (ev) => {
+    avisarErrorSistema((ev && ev.message) || 'error');
+  });
+  window.addEventListener('unhandledrejection', (ev) => {
+    const r = ev && ev.reason;
+    avisarErrorSistema((r && (r.message || r)) || 'promesa rechazada');
+  });
 
   function boot() {
     bindAuthKeys();
@@ -7373,6 +7489,12 @@ const App = (() => {
       let recargado = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (recargado) return;
+        /* Si la persona esta escribiendo o mirando un documento, no se recarga
+           debajo de ella: antes la app se recargaba sola y parecia que
+           "saltaba" a otra pantalla. Se aplica cuando cierre la hoja. */
+        if (document.querySelector('.sheet:not(.hidden)')
+          || document.querySelector('#fileViewer:not(.hidden)')
+          || document.querySelector('#viewer:not(.hidden)')) return;
         recargado = true;
         /* Misma guardia: si ya se recargo dos veces en esta sesion, no se
            vuelve a recargar para no entrar en un bucle. */
@@ -7455,7 +7577,7 @@ const App = (() => {
     agregarFilaPagoMovil, quitarFilaPagoMovil, guardarPagoMovil,
     activarAvisosAdmin, probarAvisoRegistro,
     entendidoCaptura, salirBloqueo, guardarCapturaConfig, adminDesbloquear, zoomDoc,
-    actualizarApp, comprobarVersionPublicada,
+    actualizarApp, comprobarVersionPublicada, showView, aplicarCambioEnVivo,
     enviarReferencia, modAprobar, modBorrar, modDesmarcar, cargarModeracion,
     agregarFilaMetodo, guardarMetodoPago,
     abrirRequisitos, cerrarRequisitos, reqLimpiarPiezas, reqPaso, reqEncenderCamara, reqTomarFoto,

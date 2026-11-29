@@ -3251,14 +3251,17 @@ app.get('/api/admin/overview', auth, adminOnly, (req, res) => {
    solo se guarda la referencia.
    ===================================================================== */
 const TRAMITE_ESTADOS = ['recibido', 'en_proceso', 'listo', 'pago_en_revision', 'aprobado', 'entregado', 'rechazado'];
+/* Los seis estados, en el orden del tramite. El ultimo se llama distinto para
+   el gestor ("Documento entregado") que para la persona ("Documento disponible
+   para descargarlo"); aqui se usa el nombre neutro para los avisos. */
 const TRAMITE_ESTADO_TXT = {
-  recibido: 'Recibido',
-  en_proceso: 'En proceso',
+  recibido: 'Solicitud',
+  en_proceso: 'Preparacion del documento',
   listo: 'Documento listo',
   pago_en_revision: 'Pago en revision',
-  aprobado: 'Aprobado',
+  aprobado: 'Pago confirmado',
   rechazado: 'Comprobante rechazado',
-  entregado: 'Entregado',
+  entregado: 'Documento disponible para descargarlo',
 };
 
 /* Nombre legible de cada servicio, para cuando el panel no lo manda. */
@@ -4169,6 +4172,29 @@ app.get('/api/tramites/:id/download', auth, async (req, res) => {
     tramiteHistorial(t, 'entregado', 'Documento entregado a la persona', req.user.id);
   }
   save();
+  /* Aviso de descarga: el gestor se entera al instante de que la persona ya
+     bajo su documento, y la persona recibe la confirmacion en la app. */
+  try {
+    const gestor = Object.values(db.users).find((u) => u && u.role === 'admin');
+    const dueno = db.users[t.userId] || {};
+    const aviso = {
+      type: 'document:downloaded',
+      tramiteId: t.id,
+      title: t.title || 'Tramite',
+      quien: dueno.name || '',
+      ts: now(),
+    };
+    if (gestor) {
+      sendToUser(gestor.id, aviso);
+      enviarPush(gestor.id, {
+        title: 'Documento descargado',
+        body: (aviso.quien || 'Una persona') + ' descargo su documento: ' + aviso.title,
+        url: './?panel=admin',
+        tag: 'descarga:' + t.id,
+      });
+    }
+    sendToUser(t.userId, aviso);
+  } catch (e) { /* un aviso nunca rompe la descarga */ }
   await servirArchivoTramite(t.doc, res, 'attachment', nombreDocumentoDe(t));
 });
 

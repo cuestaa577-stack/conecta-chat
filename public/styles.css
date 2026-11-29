@@ -1167,7 +1167,24 @@ body.has-notif #chatMessages { padding-bottom: calc(var(--stack-h, 0px) + 24px);
   width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   font-size: 12.5px; font-weight: 800; background: #eef1f6; color: #98a2b3; border: 1.5px solid transparent;
 }
-.step .stxt { font-size: 12px; line-height: 1.2; color: var(--muted); font-weight: 600; }
+.step .stxt { font-size: 12px; line-height: 1.2; color: var(--muted); font-weight: 600; overflow-wrap: anywhere; word-break: break-word; hyphens: auto; }
+/* Con seis pasos el ancho de cada uno es menor: el texto se parte en varias
+   lineas en vez de desbordarse encima del paso vecino. */
+.steps.seis { gap: 2px; padding: 12px 6px; }
+.steps.seis .step .stxt { font-size: 10.5px; line-height: 1.15; }
+/* En el telefono seis columnas no caben legibles: la barra pasa a lista
+   vertical, un paso por fila, con el numero a la izquierda y el texto entero. */
+@media (max-width: 520px) {
+  .steps.seis { flex-direction: column; gap: 0; padding: 6px 12px; }
+  .steps.seis .step {
+    flex-direction: row; align-items: center; justify-content: flex-start;
+    gap: 10px; text-align: left; padding: 7px 0; min-height: 34px;
+    border-bottom: 1px solid var(--border);
+  }
+  .steps.seis .step:last-child { border-bottom: 0; }
+  .steps.seis .step .dot { flex: 0 0 auto; }
+  .steps.seis .step .stxt { font-size: 13px; line-height: 1.25; }
+}
 .step.done .dot { background: var(--navy); color: #fff; }
 .step.done .stxt { color: var(--navy); }
 .step.now .dot { background: #fff; color: var(--navy); border-color: var(--navy); box-shadow: 0 0 0 3px var(--blue-soft); }
@@ -1837,6 +1854,7 @@ body.con-actualizacion .view.active { padding-top: 54px; }
 .trust { font-size: 11px; }
 .trust svg { width: 12px; height: 12px; }
 .step .stxt { font-size: 13px; }
+.steps.seis .step .stxt { font-size: 10.5px; }
 .brand-sub { font-size: clamp(10px, 2.9vw, 12.5px); }
 
 /* Textos de apoyo cortos (horas, pildoras, notas al pie de cada panel). */
