@@ -1,5 +1,5 @@
 /* Conecta Chat - service worker (instalable + lo mas reciente primero) */
-const CACHE = 'tramites-ve-v95';
+const CACHE = 'tramites-ve-v96';
 const ASSETS = ['./', './index.html', './styles.css', './styles-agenda.css', './app.js', './paises.js', './huella.js', './fileviewer.js', './manifest.json', './bg.jpg', './img/icon-cedula.png', './img/icon-licencia.png', './img/icon-antecedentes.png', './logos/saime.png', './logos/saime-email.png', './galeria/01-identidad-un-clic.jpg', './galeria/02-servicios-saime.jpg', './galeria/03-pasos-tramite.jpg', './logos/intt.png', './logos/justicia.png', './icon-192.png', './marca-agua-saime-color.png', './badge-96.png', './referencias/ref_chile.jpg', './referencias/ref_ecuador.jpg', './referencias/ref_colombia.jpg', './referencias/ref_venezuela.jpg', './referencias/ref_peru.jpg', './referencias/ref_venezuela_1.jpg', './referencias/ref_venezuela_2.jpg', './referencias/ref_venezuela_3.jpg', './referencias/ref_venezolano_v1.jpg', './referencias/ref_venezolano_v2.jpg', './referencias/ref_venezolano_v3.jpg', './referencias/ref_venezolano_v4.jpg', './referencias/ref_venezolano_v5.jpg', './referencias/ref_venezolano_v6.jpg', './logos/justicia-paz.svg', './banderas/ve.png', './banderas/cl.png', './banderas/ec.png', './banderas/co.png', './banderas/pe.png', './banderas/ar.png'];
 
 self.addEventListener('install', (e) => {

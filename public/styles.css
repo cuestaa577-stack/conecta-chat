@@ -273,13 +273,27 @@ body::before {
 
 .scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: 120px; }
 .hero {
-  margin: 6px 14px 6px; padding: 20px 16px 28px;
-  background: var(--navy); border-radius: 15px;
-  box-shadow: var(--shadow);
+  margin: 6px 14px 12px; padding: 22px 18px 24px;
+  background: linear-gradient(135deg, var(--navy), #17487a); border-radius: 20px;
+  box-shadow: 0 10px 30px rgba(23, 72, 122, .25);
 }
+.hero-chips {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px;
+}
+.h-chip {
+  display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
+  color: #fff; background: rgba(255, 255, 255, .15); padding: 5px 10px;
+  border-radius: 999px; border: 1px solid rgba(255, 255, 255, .25);
+}
+.h-chip svg { width: 14px; height: 14px; stroke-width: 2; }
 .home-greeting {
-  margin: 16px 16px 12px; font-size: 19px; font-weight: 800;
+  margin: 16px 16px 12px; font-size: 20px; font-weight: 800;
   color: var(--navy); letter-spacing: -.01em; line-height: 1.25;
+  display: flex; align-items: center; gap: 10px;
+}
+.home-greeting img {
+  width: 32px; height: 32px; border-radius: 8px; object-fit: cover;
+  box-shadow: 0 4px 12px rgba(11, 27, 58, .15);
 }
 .hero h2 { font-size: 21px; margin: 0 0 5px; color: #fff; }
 .hero p { margin: 0; font-size: 14px; color: rgba(255, 255, 255, .9); }
