@@ -5,3 +5,6 @@ data/
 __pycache__/
 *.log
 data-test/
+
+# Variables privadas del VPS
+.env.vps
