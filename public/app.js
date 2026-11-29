@@ -1887,7 +1887,7 @@ const App = (() => {
           <span class="grow">
             <span class="t">${esc(name)}${chulo}${marcaPresencia(other)}</span>
             <span class="s">${esc(last)}</span>
-            ${(tramite || subtramite || citaTxt) ? `<span class="chips-linea">${tramite ? `<span class="chat-chip">${esc(tramite)}</span>` : ''}${subtramite ? `<span class="chat-chip sub">${esc(subtramite)}</span>` : ''}${citaTxt ? `<span class="chat-chip cita">${esc(citaTxt)}</span>` : ''}</span>` : ''}
+            <span class="chips-linea">${tramite ? `<span class="chat-chip">${esc(tramite)}</span>` : ''}${subtramite ? `<span class="chat-chip sub">${esc(subtramite)}</span>` : ''}${citaTxt ? `<span class="chat-chip cita">${esc(citaTxt)}</span>` : ''}</span>
           </span>
           <span class="right">
             <span class="time">${lm ? clock(lm.ts) : ''}</span>
