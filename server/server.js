@@ -3068,7 +3068,7 @@ function textoCuando(ms) {
 }
 
 /* Mete un mensaje en el chat entre el gestor y la persona. */
-function mensajeDeAviso(chatId, autorId, texto) {
+function mensajeDeAviso(chatId, autorId, texto, titulo) {
   const chat = db.chats[chatId];
   if (!chat) return false;
   if (!db.messages[chat.id]) db.messages[chat.id] = [];
@@ -3077,7 +3077,7 @@ function mensajeDeAviso(chatId, autorId, texto) {
   chat.updatedAt = now();
   chat.members.forEach((mem) => sendToUser(mem, { type: 'message:new', message: m, chatId: chat.id }));
   chat.members.filter((mem) => mem !== autorId).forEach((mem) => {
-    enviarPush(mem, { title: 'Recordatorio de cita', body: texto, url: './?chat=' + chat.id, tag: 'cita:' + chat.id });
+    enviarPush(mem, { title: titulo || 'Recordatorio de cita', body: texto, url: './?chat=' + chat.id, tag: 'cita:' + chat.id });
   });
   return true;
 }
@@ -3100,7 +3100,7 @@ function avisarCitaAgendada(t) {
     + ' quedo confirmada para el ' + cuando + '. Es virtual, por esta misma aplicacion:'
     + ' a tu hora entra y confirma. Si no confirmas en los 10 minutos siguientes, la cita se libera.'
     + ' Te avisaremos otra vez un dia antes y el mismo dia.';
-  const enviado = mensajeDeAviso(t.chatId, autorId, texto);
+  const enviado = mensajeDeAviso(t.chatId, autorId, texto, 'Cita agendada');
   if (enviado) {
     c.avisoAgenda = now();
     t.updatedAt = now();
@@ -4638,10 +4638,11 @@ function pushListo() {
 
 async function enviarPush(userId, datos) {
   try {
-    if (!pushListo()) return;
+    if (!pushListo()) return 0;
     const p = pushAjustes();
-    const subs = p.subs[userId];
-    if (!Array.isArray(subs) || !subs.length) return;
+    const subs = Array.isArray(p.subs[userId]) ? p.subs[userId].slice() : [];
+    const destinos = datos.endpoint ? subs.filter((sub) => sub.endpoint === datos.endpoint) : subs;
+    if (!destinos.length) return 0;
     const cuerpo = JSON.stringify({
       title: String(datos.title || 'Tramites en Linea').slice(0, 80),
       body: String(datos.body || '').slice(0, 180),
@@ -4654,18 +4655,21 @@ async function enviarPush(userId, datos) {
       icon: datos.icon || 'icon-192.png?v=69',
       badge: datos.badge || 'badge-96.png?v=69'
     });
-    const vivas = [];
-    for (let i = 0; i < subs.length; i++) {
-      try { await webpush.sendNotification(subs[i], cuerpo); vivas.push(subs[i]); }
+    let enviadas = 0;
+    const caducadas = [];
+    for (const sub of destinos) {
+      try { await webpush.sendNotification(sub, cuerpo); enviadas++; }
       catch (e) {
-        /* 404 / 410: la suscripcion ya no existe en ese telefono. */
-        if (e && (e.statusCode === 404 || e.statusCode === 410)) continue;
-        vivas.push(subs[i]);
+        if (e && (e.statusCode === 404 || e.statusCode === 410)) caducadas.push(sub.endpoint);
+        else console.warn('[push] No se pudo enviar una notificacion:', e && e.statusCode || 'error de conexion');
       }
     }
-    p.subs[userId] = vivas;
-    save();
-  } catch (e) { /* una notificacion nunca rompe el chat */ }
+    if (caducadas.length && Array.isArray(p.subs[userId])) {
+      p.subs[userId] = p.subs[userId].filter((sub) => !caducadas.includes(sub.endpoint));
+      save();
+    }
+    return enviadas;
+  } catch (e) { return 0; /* una notificacion nunca rompe el chat */ }
 }
 
 /* Aviso al administrador cuando una persona REAL se registra.
@@ -4982,6 +4986,7 @@ app.post('/api/admin/citas/confirmar', auth, adminOnly, (req, res) => {
   const t = tramitesDb()[id];
   if (!t) return res.status(404).json({ error: 'Ese tramite no existe' });
   if (!t.cita) return res.status(400).json({ error: 'Ese tramite no tiene cita' });
+  const yaConfirmada = t.cita.estado === 'confirmada';
   t.cita.estado = 'confirmada';
   t.cita.confirmadaPor = 'admin';
   t.cita.confirmadaAt = now();
@@ -4989,7 +4994,10 @@ app.post('/api/admin/citas/confirmar', auth, adminOnly, (req, res) => {
   try { tramiteHistorial(t, t.status, 'La cita se confirmo desde el panel', req.user.id); } catch (e) {}
   save();
   const owner = db.users[t.userId];
-  if (owner) sendToUser(owner.id, { type: 'tramite:updated', tramite: tramiteView(t, owner) });
+  if (owner) {
+    sendToUser(owner.id, { type: 'tramite:updated', tramite: tramiteView(t, owner) });
+    if (!yaConfirmada) enviarPush(owner.id, { title: 'Cita confirmada', body: 'Tu cita para el ' + textoCuando(citaMomento(t.cita)) + ' ha sido confirmada.', url: './?panel=tramites', tag: 'cita-confirmada:' + t.id });
+  }
   res.json({ ok: true });
 });
 
@@ -5085,6 +5093,11 @@ app.post('/api/push/subscribe', auth, (req, res) => {
   const s = req.body && req.body.subscription;
   if (!s || !s.endpoint) return res.status(400).json({ error: 'Suscripcion no valida' });
   const p = pushAjustes();
+  Object.keys(p.subs).forEach((userId) => {
+    if (userId !== req.user.id && Array.isArray(p.subs[userId])) {
+      p.subs[userId] = p.subs[userId].filter((x) => x.endpoint !== s.endpoint);
+    }
+  });
   const lista = Array.isArray(p.subs[req.user.id]) ? p.subs[req.user.id] : [];
   p.subs[req.user.id] = lista.filter((x) => x.endpoint !== s.endpoint).concat([s]).slice(-4);
   save();
@@ -5115,26 +5128,35 @@ app.get('/api/push/status', auth, adminOnly, (req, res) => {
   });
 });
 
-/* Manda un aviso de prueba al telefono del administrador que lo pide, con el
-   mismo formato que el aviso real de registro. Sirve para comprobar que el
-   telefono lo recibe con la app cerrada. */
-app.post('/api/push/test', auth, adminOnly, async (req, res) => {
+/* Comprueba el dispositivo desde el que se solicita la prueba. */
+app.post('/api/push/device-test', auth, async (req, res) => {
+  const endpoint = req.body && req.body.endpoint;
   const p = pushAjustes();
   const subs = Array.isArray(p.subs[req.user.id]) ? p.subs[req.user.id] : [];
-  if (!subs.length) {
-    return res.status(400).json({
-      error: 'Este telefono no tiene los avisos activados. Pulsa "Activar avisos" primero.',
-      code: 'no_subscription',
-    });
+  if (!endpoint || !subs.some((sub) => sub.endpoint === endpoint)) {
+    return res.status(400).json({ error: 'Activa las notificaciones en este dispositivo primero.' });
   }
   if (!pushListo()) return res.status(503).json({ error: 'El servidor no tiene las notificaciones listas' });
-  await enviarPush(req.user.id, {
-    title: 'Nuevo registro - Chile',
-    body: 'Ejemplo de aviso: Maria Gonzalez - +56 9 1234 5678',
-    url: './?panel=1',
-    tag: 'prueba-registro',
+  const enviadas = await enviarPush(req.user.id, {
+    title: 'Notificación de prueba',
+    body: 'Las notificaciones de citas y mensajes están activadas.',
+    url: './', tag: 'prueba', endpoint,
   });
-  res.json({ ok: true, enviado: subs.length });
+  if (!enviadas) return res.status(502).json({ error: 'No se pudo enviar el aviso. Intenta activar las notificaciones de nuevo.' });
+  res.json({ ok: true, enviado: enviadas });
+});
+
+/* El aviso de registro sigue disponible solo para el administrador. */
+app.post('/api/push/test', auth, adminOnly, async (req, res) => {
+  const subs = pushAjustes().subs[req.user.id];
+  if (!Array.isArray(subs) || !subs.length) return res.status(400).json({ error: 'Activa los avisos primero.', code: 'no_subscription' });
+  if (!pushListo()) return res.status(503).json({ error: 'El servidor no tiene las notificaciones listas' });
+  const enviadas = await enviarPush(req.user.id, {
+    title: 'Nuevo registro - Chile', body: 'Ejemplo de aviso: Maria Gonzalez - +56 9 1234 5678',
+    url: './?panel=1', tag: 'prueba-registro',
+  });
+  if (!enviadas) return res.status(502).json({ error: 'No se pudo enviar el aviso de prueba.' });
+  res.json({ ok: true, enviado: enviadas });
 });
 
 /* Marca como recibidos todos los mensajes que le escribieron a esta persona y

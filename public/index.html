@@ -685,6 +685,8 @@
           <button class="btn ghost" onclick="App.openEditData()">Editar datos personales</button>
           <button class="btn ghost" onclick="App.shareApp()">Compartir la aplicación</button>
           <button class="btn ghost" onclick="App.installApp()">Instalar la aplicación en mi celular</button>
+          <button class="btn ghost" onclick="App.notifActivar()">Activar notificaciones en este dispositivo</button>
+          <button class="btn ghost" onclick="App.probarNotificacion()">Enviar notificación de prueba</button>
         </div>
 
         <button class="btn ghost btn-salir" onclick="App.logout()">Cerrar sesion</button>
@@ -874,7 +876,7 @@
 <div class="notif-banner hidden" id="notifBanner">
   <div class="notif-txt">
     <b>Activa las notificaciones</b>
-    <small>Te avisamos con sonido cuando te escriban o cambie tu trámite.</small>
+    <small>Recibe avisos de citas, mensajes y cambios en tus trámites.</small>
   </div>
   <button class="btn primary notif-go" onclick="App.notifActivar()">Activar</button>
   <button class="iconbtn notif-x" onclick="App.ocultarNotifBanner(true)" title="Ahora no">
@@ -974,7 +976,7 @@
 <script src="pdf-normalize.js"></script>
 <script src="huella.js"></script>
 <script src="paises.js"></script>
-<script src="app.js?v=89"></script>
+<script src="app.js?v=90"></script>
 <script src="fileviewer.js"></script>
 <script>
   (function(){

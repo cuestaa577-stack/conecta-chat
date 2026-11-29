@@ -417,10 +417,16 @@ en `sw.js`, para que el icono nuevo llegue a los telefonos que ya tienen la app 
 
 ## Notificaciones y uso sin conexión
 
-- **Notificaciones reales:** al entrar, la app ofrece activarlas. Usan Web Push con claves VAPID
-  que se generan solas en el primer arranque y quedan guardadas en los ajustes, así que no hay que
-  configurar nada en Render. Avisan cuando alguien escribe y cuando un trámite cambia de estado.
-  El sonido y la vibración los pone el teléfono.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:4338f9110a7c9859b438504b78d17d5cd57c6bd571a670d128e6091adc44c2f0 -->
+
+- **Notificaciones reales:** inicia sesión y pulsa *Activar notificaciones* en el aviso o en *Mi perfil*. La opción *Enviar notificación de prueba* comprueba el dispositivo actual. Llegan avisos de citas, mensajes y cambios del trámite mediante Web Push; el sistema del dispositivo controla su presentación, sonido y vibración. En iPhone o iPad, instala la aplicación en la pantalla de inicio y actívalos desde allí con un navegador compatible. Se necesita HTTPS (localhost sirve para pruebas), permiso de notificaciones y conexión a internet.
+- Las claves VAPID y suscripciones se guardan en los ajustes del servidor: configura persistencia de Supabase para conservarlas entre reinicios en Render. Los recordatorios se revisan mientras el servidor está funcionando; si está suspendido, pueden llegar tarde o perderse. La entrega depende también del servicio push y del dispositivo.
+
+
+<!-- /coderabbit-ai-generated:v1 -->
+
 - **Sin conexión:** el service worker guarda la app completa, así que abre y se navega sin datos.
   Los mensajes que se escriban sin red quedan en una cola en el teléfono y salen solos al volver
   internet. Lo que no puede pasar es que el mensaje llegue a la otra persona mientras el teléfono

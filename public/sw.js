@@ -1,6 +1,6 @@
 /* Conecta Chat - service worker (instalable + lo mas reciente primero) */
-const CACHE = 'tramites-ve-v97';
-const ASSETS = ['./', './index.html', './styles.css', './styles-agenda.css', './app.js', './paises.js', './huella.js', './fileviewer.js', './manifest.json', './bg.jpg', './img/icon-cedula.png', './img/icon-licencia.png', './img/icon-antecedentes.png', './logos/saime.png', './logos/saime-email.png', './galeria/01-identidad-un-clic.jpg', './galeria/02-servicios-saime.jpg', './galeria/03-pasos-tramite.jpg', './logos/intt.png', './logos/justicia.png', './icon-192.png', './marca-agua-saime-color.png', './badge-96.png', './referencias/ref_chile.jpg', './referencias/ref_ecuador.jpg', './referencias/ref_colombia.jpg', './referencias/ref_venezuela.jpg', './referencias/ref_peru.jpg', './referencias/ref_venezuela_1.jpg', './referencias/ref_venezuela_2.jpg', './referencias/ref_venezuela_3.jpg', './referencias/ref_venezolano_v1.jpg', './referencias/ref_venezolano_v2.jpg', './referencias/ref_venezolano_v3.jpg', './referencias/ref_venezolano_v4.jpg', './referencias/ref_venezolano_v5.jpg', './referencias/ref_venezolano_v6.jpg', './logos/justicia-paz.svg', './banderas/ve.png', './banderas/cl.png', './banderas/ec.png', './banderas/co.png', './banderas/pe.png', './banderas/ar.png'];
+const CACHE = 'tramites-ve-v98';
+const ASSETS = ['./', './index.html', './styles.css', './styles-agenda.css', './app.js', './paises.js', './huella.js', './fileviewer.js', './manifest.json', './bg.jpg', './img/icon-cedula.png', './img/icon-licencia.png', './img/icon-antecedentes.png', './logos/saime.png', './logos/saime-email.png', './galeria/01-identidad-un-clic.jpg', './galeria/02-servicios-saime.jpg', './galeria/03-pasos-tramite.jpg', './logos/intt.png', './logos/justicia.png', './icon-192.png', './marca-agua-saime-color.png', './badge-96.png', './referencias/ref_chile.jpg', './referencias/ref_ecuador.jpg', './referencias/ref_colombia.jpg', './referencias/ref_venezuela.jpg', './referencias/ref_peru.jpg', './referencias/ref_venezuela_1.jpg', './referencias/ref_venezuela_2.jpg', './referencias/ref_venezuela_3.jpg', './referencias/ref_venezolano_v2.jpg', './referencias/ref_venezolano_v3.jpg', './referencias/ref_venezolano_v4.jpg', './referencias/ref_venezolano_v5.jpg', './referencias/ref_venezolano_v6.jpg', './logos/justicia-paz.svg', './banderas/ve.png', './banderas/cl.png', './banderas/ec.png', './banderas/co.png', './banderas/pe.png', './banderas/ar.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -85,12 +85,20 @@ self.addEventListener('push', (e) => {
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const destino = (e.notification.data && e.notification.data.url) || './';
+  const base = new URL(self.registration.scope);
+  let destino;
+  try { destino = new URL((e.notification.data && e.notification.data.url) || './', base); }
+  catch (err) { destino = base; }
+  if (destino.origin !== base.origin || !destino.pathname.startsWith(base.pathname)) destino = base;
   e.waitUntil((async () => {
     const lista = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const c of lista) {
-      if ('focus' in c) { try { await c.focus(); } catch (err) {} return; }
+      if (new URL(c.url).origin !== base.origin) continue;
+      try {
+        const ventana = await c.navigate(destino.href);
+        if (ventana) return ventana.focus();
+      } catch (err) { /* Si no se puede navegar, abrir otra ventana. */ }
     }
-    if (self.clients.openWindow) return self.clients.openWindow(destino);
+    if (self.clients.openWindow) return self.clients.openWindow(destino.href);
   })());
 });

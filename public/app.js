@@ -1,7 +1,9 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v9.40';
+  const APP_VERSION = 'v9.41';
+  let destinoNotificacion = new URL(location.href);
+  let desvinculacionPendiente = Promise.resolve();
 
   /* Tamano maximo de un documento (PDF o foto) que la app acepta.
      ---------------------------------------------------------------------
@@ -758,6 +760,7 @@ const App = (() => {
     state.me = data.user;
     localStorage.setItem('tve_token', data.token);
     await enterApp();
+    await abrirDestinoNotificacion();
     // La persona entra a la portada; la conversaci\u00f3n la inicia ella al elegir un tr\u00e1mite.
     if (isNew) { state.viewStack = []; }
   }
@@ -1164,10 +1167,16 @@ const App = (() => {
     /* El gestor entra a la portada, donde tiene su tarjeta arriba de Mis
        trámites. Antes caia directo en el panel y por eso no veia la tarjeta. */
     if (state.me && state.me.role === 'admin') pintarBadgeCitas();
+    if (notifSoportada()) {
+      if (Notification.permission === 'granted') notifActivar(true);
+      else if (Notification.permission === 'default') setTimeout(mostrarNotifBanner, 2500);
+    }
   }
 
   function logout(silent) {
     stopAdminLive();
+    if (!silent && state.token) desvinculacionPendiente = desvincularNotif(state.token);
+    ocultarNotifBanner(false);
     state.token = '';
     state.me = null;
     state.chats = [];
@@ -1197,10 +1206,34 @@ const App = (() => {
       const data = await api('/api/me');
       state.me = data.user;
       await enterApp();
-      restaurarVista();
+      if (!await abrirDestinoNotificacion()) await restaurarVista();
     } catch (e) {
       logout(true);
     }
+  }
+
+  /* El enlace se procesa despues de cargar la sesion y sus conversaciones. */
+  async function abrirDestinoNotificacion() {
+    const url = destinoNotificacion;
+    const chat = url.searchParams.get('chat');
+    const panel = url.searchParams.get('panel');
+    if (!chat && !panel) return false;
+    url.searchParams.delete('chat');
+    url.searchParams.delete('panel');
+    destinoNotificacion = new URL(location.href);
+    destinoNotificacion.searchParams.delete('chat');
+    destinoNotificacion.searchParams.delete('panel');
+    history.replaceState(history.state, '', destinoNotificacion.pathname + destinoNotificacion.search + destinoNotificacion.hash);
+    if (chat && state.chats.some((c) => c && c.id === chat)) {
+      await openChat(chat);
+      return true;
+    }
+    if (panel === 'tramites') { await openTramites(); return true; }
+    if ((panel === '1' || panel === 'admin') && state.me.role === 'admin') {
+      await openAdmin();
+      return true;
+    }
+    return false;
   }
 
   /* Vuelve a dejar a la persona donde estaba antes de recargar. */
@@ -3389,9 +3422,9 @@ const App = (() => {
         return;
       }
       if (d.activo) {
-        el.textContent = 'Avisos activos en este tel\u00e9fono (' + d.suscripciones + '). Recibir\u00e1s un aviso por cada registro.';
+        el.textContent = 'Hay ' + d.suscripciones + ' dispositivo(s) registrado(s) para esta cuenta.';
       } else {
-        el.textContent = 'Este tel\u00e9fono NO tiene los avisos activados. Pulsa el bot\u00f3n de abajo.';
+        el.textContent = 'Esta cuenta no tiene dispositivos registrados. Pulsa el bot\u00f3n de abajo.';
       }
     } catch (e) {
       el.textContent = 'No se pudo comprobar el estado de los avisos.';
@@ -3418,10 +3451,8 @@ const App = (() => {
   async function probarAvisoRegistro() {
     try {
       const d = await api('/api/push/test', { method: 'POST', body: '{}' });
-      toast(d && d.enviado ? 'Aviso de prueba enviado' : 'No se pudo enviar el aviso', d && d.enviado ? 'info' : 'bad');
-    } catch (e) {
-      toast((e && e.message) || 'No se pudo enviar el aviso de prueba', 'bad');
-    }
+      toast(d.enviado ? 'Aviso de prueba enviado' : 'No se pudo enviar el aviso', d.enviado ? 'info' : 'bad');
+    } catch (e) { toast((e && e.message) || 'No se pudo enviar el aviso de prueba', 'bad'); }
   }
 
   /* Editor de los datos de Pago Movil. Solo el administrador lo ve: puede
@@ -5192,13 +5223,20 @@ const App = (() => {
         if (!silencioso) toast('Este navegador no permite notificaciones');
         return false;
       }
-      const permiso = await Notification.requestPermission();
+      if (!state.token || !state.me) {
+        if (!silencioso) toast('Inicia sesión para activar las notificaciones');
+        return false;
+      }
+      const token = state.token;
+      const permiso = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
       if (permiso !== 'granted') {
         if (!silencioso) toast('No se pudieron activar las notificaciones', 'bad');
         ocultarNotifBanner(true);
         return false;
       }
-      const reg = await navigator.serviceWorker.ready;
+      await desvinculacionPendiente;
+      if (state.token !== token) return false;
+      const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, reject) => setTimeout(() => reject(new Error('No se pudo iniciar el servicio de notificaciones')), 12000))]);
       const r = await fetch('/api/push/key');
       if (!r.ok) {
         if (!silencioso) toast('El servidor todavía no tiene las notificaciones listas');
@@ -5206,12 +5244,21 @@ const App = (() => {
       }
       const datos = await r.json();
       let sub = await reg.pushManager.getSubscription();
+      if (sub && sub.options && sub.options.applicationServerKey) {
+        const actual = new Uint8Array(sub.options.applicationServerKey);
+        const esperada = base64aBytes(datos.publicKey);
+        if (actual.length !== esperada.length || actual.some((b, i) => b !== esperada[i])) {
+          await sub.unsubscribe();
+          sub = null;
+        }
+      }
       if (!sub) {
         sub = await reg.pushManager.subscribe({
           userVisibleOnly: true,
           applicationServerKey: base64aBytes(datos.publicKey),
         });
       }
+      if (state.token !== token) return false;
       await api('/api/push/subscribe', {
         method: 'POST',
         body: JSON.stringify({ subscription: sub.toJSON ? sub.toJSON() : sub }),
@@ -5226,10 +5273,36 @@ const App = (() => {
     }
   }
 
+  async function desvincularNotif(token) {
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = reg && await reg.pushManager.getSubscription();
+      if (!sub) return;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 5000);
+      try {
+        await fetch('/api/push/unsubscribe', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+          body: JSON.stringify({ endpoint: sub.endpoint }), signal: ctrl.signal,
+        });
+      } finally { clearTimeout(timer); }
+    } catch (e) { /* Se vuelve a vincular al iniciar sesion. */ }
+  }
+
+  async function probarNotificacion() {
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = reg && await reg.pushManager.getSubscription();
+      if (!sub) return toast('Activa las notificaciones en este dispositivo primero', 'bad');
+      const d = await api('/api/push/device-test', { method: 'POST', body: JSON.stringify({ endpoint: sub.endpoint }) });
+      toast(d.enviado ? 'Aviso de prueba enviado' : 'No se pudo enviar el aviso', d.enviado ? 'info' : 'bad');
+    } catch (e) { toast((e && e.message) || 'No se pudo enviar el aviso de prueba', 'bad'); }
+  }
+
   function mostrarNotifBanner() {
     const el = $('#notifBanner');
     if (!el) return;
-    if (!notifSoportada()) return;
+    if (!state.token || !state.me || !notifSoportada()) return;
     if (typeof Notification !== 'undefined' && Notification.permission === 'granted') return;
     try { if (localStorage.getItem('tve_notif_no') === '1') return; } catch (e) {}
     el.classList.remove('hidden');
@@ -7455,10 +7528,6 @@ const App = (() => {
     });
     window.addEventListener('offline', pintarOffline);
     pintarOffline();
-    if (notifSoportada()) {
-      if (Notification.permission === 'granted') notifActivar(true);
-      else setTimeout(mostrarNotifBanner, 2500);
-    }
     // Si ya la tiene instalada y aun no tiene cuenta, empieza en el registro
     authTab(isStandalone() && !state.token ? 'register' : 'login');
     logVisit();
@@ -7567,7 +7636,7 @@ const App = (() => {
     pedirConfirmacion, cerrarConfirmar, confirmarSi, borrarTramite, bloquearPersona, borrarCita,
     openAdmin, openChatFromAdmin, openFirstChat,
     adminTab, adminIr, adminFiltrar, adminConfirmarCita, adminBuscarPersona, adminBuscarTramite, salirPanel,
-    viewImage, closeViewer, logout, notifActivar, ocultarNotifBanner,
+    viewImage, closeViewer, logout, notifActivar, ocultarNotifBanner, probarNotificacion,
     cerrarBienvenida, mostrarBienvenida, confirmarCita, openGestion,
     installApp, dismissInstall, closeIosSheet, testMail, shareApp, consultarPrecio, countryChanged, cargarPaisDetectado, editCountryChanged, regPhoneChanged, editPhoneChanged,
     openTramites, loadTramites, openTramite, openTramiteChat, subirComprobante, avisoDescarga,
