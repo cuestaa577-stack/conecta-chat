@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v9.33';
+  const APP_VERSION = 'v9.34';
 
   /* Tamano maximo de un documento (PDF o foto) que la app acepta.
      ---------------------------------------------------------------------
@@ -1811,7 +1811,8 @@ const App = (() => {
       const lm = c.lastMessage;
       const TIPO_TXT = { requisitos_entrega: 'Requisitos enviados', image: 'Foto', video: 'Video', file: 'Archivo', pdf: 'Documento', audio: 'Audio' };
       const last = textoVistaPrevia(lm);
-      const tramite = c.tramite ? `${c.tramite.serviceLabel || ''}${c.tramite.subtypeLabel ? ' · ' + c.tramite.subtypeLabel : ''}` : '';
+      const tramite = c.tramite ? (c.tramite.serviceLabel || '') : '';
+      const subtramite = c.tramite ? (c.tramite.subtypeLabel || '') : '';
       const cita = c.cita;
       const citaTxt = cita ? ('Cita: ' + textoCita(cita) + (cita.estado === 'cancelada' ? ' (cancelada)' : '')) : '';
       const icoTramite = iconoTramite(c.tramite && c.tramite.service, 'chat-ic-badge');
@@ -1828,7 +1829,7 @@ const App = (() => {
           <span class="grow">
             <span class="t">${esc(name)}${chulo}${marcaPresencia(other)}</span>
             <span class="s">${esc(last)}</span>
-            ${(tramite || citaTxt) ? `<span class="chips-linea">${tramite ? `<span class="chat-chip">${esc(tramite)}</span>` : ''}${citaTxt ? `<span class="chat-chip cita">${esc(citaTxt)}</span>` : ''}</span>` : ''}
+            ${(tramite || subtramite || citaTxt) ? `<span class="chips-linea">${tramite ? `<span class="chat-chip">${esc(tramite)}</span>` : ''}${subtramite ? `<span class="chat-chip sub">${esc(subtramite)}</span>` : ''}${citaTxt ? `<span class="chat-chip cita">${esc(citaTxt)}</span>` : ''}</span>` : ''}
           </span>
           <span class="right">
             <span class="time">${lm ? clock(lm.ts) : ''}</span>

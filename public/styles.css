@@ -2105,3 +2105,16 @@ body::before { opacity: .11; }
   align-items: flex-start;
   gap: 4px;
 }
+
+/* Todas las conversaciones se ven igual: el servicio en una etiqueta, el tipo
+   del tramite en otra debajo y, si hay cita, la cita al final. Ninguna etiqueta
+   se recorta con puntos suspensivos. */
+.chat-row .chat-chip {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  max-width: 100%;
+  word-break: break-word;
+  line-height: 1.3;
+}
+.chat-row .chat-chip.sub { color: #2b5aa8; background: #eaf1ff; border-color: #cfe0ff; }
