@@ -2198,13 +2198,11 @@ const App = (() => {
       el.innerHTML = '';
     }
     /* El boton de bloquear solo lo ve el gestor, y cambia a "quitar bloqueo". */
-    const btn = $('#chatBlockBtn');
-    if (btn) {
-      const soyAdmin = !!(state.me && state.me.role === 'admin');
-      btn.classList.toggle('hidden', !soyAdmin);
-      btn.title = b ? 'Quitar el bloqueo' : 'Bloquear a esta persona';
-      btn.classList.toggle('activo', !!b);
-    }
+    const btn1 = $('#chatBlockBtn');
+    const btn2 = $('#chatUnblockBtn');
+    const soyAdmin = !!(state.me && state.me.role === 'admin');
+    if (btn1) btn1.classList.toggle('hidden', !soyAdmin || b);
+    if (btn2) btn2.classList.toggle('hidden', !soyAdmin || !b);
     /* La persona no puede escribir mientras dure el bloqueo. */
     const caja = $('#chatText');
     const enviar = $('#chatSend');
@@ -7590,3 +7588,17 @@ const App = (() => {
   };
 })();
 window.App = App;
+  async function desbloquearPersona() {
+    const chatId = state.currentChatId;
+    if (!chatId) return;
+    const chat = (state.chats || []).find((c) => c && c.id === chatId);
+    pedirConfirmacion('Quitar el bloqueo', 'La persona podrá volver a escribir en este chat.', async () => {
+      const r = await api('/api/chats/' + encodeURIComponent(chatId) + '/bloquear', {
+        method: 'POST', body: JSON.stringify({ quitar: true }),
+      });
+      if (chat) chat.bloqueoChat = r.bloqueoChat || null;
+      pintarBloqueoChat(chat);
+      toast('Bloqueo retirado');
+    });
+  }
+  window.App.desbloquearPersona = desbloquearPersona;
