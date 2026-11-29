@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v9.36';
+  const APP_VERSION = 'v9.37';
 
   /* Tamano maximo de un documento (PDF o foto) que la app acepta.
      ---------------------------------------------------------------------
@@ -1112,6 +1112,25 @@ const App = (() => {
     try { reqLimpiarPiezas(); } catch (e) {}
   });
 
+  /* ------------------- solo primer plano -------------------
+     La app trabaja en primer plano: al pasar a segundo plano se paran los
+     temporizadores (saludo, presencia, carrusel de referencias, panel en vivo)
+     para no gastar bateria ni datos, y al volver se reanudan y se refresca lo
+     justo. Asi la app es rapida y no se queda trabajando de fondo. */
+  function pararTemporizadores() {
+    if (saludoTimer) { clearInterval(saludoTimer); saludoTimer = null; }
+    if (presenciaTimer) { clearInterval(presenciaTimer); presenciaTimer = null; }
+    if (adminLiveTimer) { clearInterval(adminLiveTimer); adminLiveTimer = null; }
+    if (REFS && REFS.timer) { clearInterval(REFS.timer); REFS.timer = null; }
+  }
+
+  function reanudarTemporizadores() {
+    if (!state.token) return;
+    if (!saludoTimer) saludoTimer = setInterval(pintarSaludo, 60000);
+    if (!presenciaTimer) presenciaTimer = setInterval(refrescarPresencia, 30000);
+    if (REFS && !REFS.timer) refArrancarAuto();
+  }
+
   async function enterApp() {
     $('#authScreen').classList.add('hidden');
     $('#appScreen').classList.remove('hidden');
@@ -1797,9 +1816,9 @@ const App = (() => {
      (SAIME para cedula, INTT para licencia, Justicia y Paz para antecedentes);
      aqui solo se recortaron al emblema para que se lean a tamano pequeno. */
   const ICONO_TRAMITE = {
-    cedula: 'img/icon-cedula.png',
-    licencia: 'img/icon-licencia.png',
-    antecedentes: 'img/icon-antecedentes.png'
+    cedula: 'logos/saime.png',
+    licencia: 'logos/intt.png',
+    antecedentes: 'logos/justicia-paz.svg'
   };
   const NOMBRE_TRAMITE = {
     cedula: 'Cedula de identidad',
@@ -1952,6 +1971,7 @@ const App = (() => {
       $('#chatView').classList.add('active');
     }
 
+    pintarBloqueoChat(chat);
     await loadMessages(chatId);
     markRead(chatId);
     reqRefrescarDesdeChat();
@@ -2101,17 +2121,15 @@ const App = (() => {
     body.querySelectorAll('.b-avatar[data-avatar]').forEach((el) => {
       pintarAvatar(el, el.getAttribute('data-avatar'), el.getAttribute('data-nombre'));
     });
-    /* El gestor de tramites puede borrar un mensaje: se toca la burbuja y sale
-       la hoja con "Borrar para mi" y "Borrar para todos". La persona no la ve. */
-    if (soyAdmin) {
-      body.querySelectorAll('.bubble[data-msg]').forEach((el) => {
-        el.classList.add('borrable');
-        el.addEventListener('click', (ev) => {
-          if (ev.target.closest('a, img, video')) return;
-          abrirBorrarMensaje(el.getAttribute('data-msg'));
-        });
+    /* Cualquiera puede borrar un mensaje al tocarlo: el gestor con "para mi" y
+       "para todos"; la persona con "para mi" y "para todos" en los suyos. */
+    body.querySelectorAll('.bubble[data-msg]').forEach((el) => {
+      el.classList.add('borrable');
+      el.addEventListener('click', (ev) => {
+        if (ev.target.closest('a, img, video')) return;
+        abrirBorrarMensaje(el.getAttribute('data-msg'));
       });
-    }
+    });
     body.scrollTop = body.scrollHeight;
     /* El color y los iconos de fondo dependen de si ya se entregaron los
        requisitos: se repintan cada vez que se pintan los mensajes. */
@@ -2123,6 +2141,94 @@ const App = (() => {
     $('#viewer').classList.remove('hidden');
   }
   function closeViewer() { $('#viewer').classList.add('hidden'); }
+
+  /* ------------------- aviso nativo de confirmacion -------------------
+     Un solo aviso para todo lo que se puede borrar al tocarlo: mensajes,
+     conversaciones, citas, tramites y notificaciones. Siempre con las dos
+     opciones "Eliminar" y "Cancelar", como un aviso del sistema. */
+  let confirmarAccion = null;
+
+  function pedirConfirmacion(titulo, texto, accion) {
+    confirmarAccion = typeof accion === 'function' ? accion : null;
+    const t = $('#confirmarTitulo');
+    const p = $('#confirmarTexto');
+    if (t) t.textContent = titulo || 'Eliminar';
+    if (p) p.textContent = texto || '';
+    const hoja = $('#confirmarSheet');
+    if (hoja) hoja.classList.remove('hidden');
+  }
+
+  function cerrarConfirmar() {
+    confirmarAccion = null;
+    const hoja = $('#confirmarSheet');
+    if (hoja) hoja.classList.add('hidden');
+  }
+
+  async function confirmarSi() {
+    const accion = confirmarAccion;
+    cerrarConfirmar();
+    if (accion) { try { await accion(); } catch (e) { toast(e.message, 'bad'); } }
+  }
+
+  /* ------------------- bloquear a una persona (solo el gestor) -------------------
+     El gestor inhabilita a la persona durante una hora. A ella le sale el aviso
+     "Usuario inhabilitado, intente nuevamente en una hora" y no puede escribir. */
+  function pintarBloqueoChat(chat) {
+    const el = $('#chatBloqueo');
+    if (!el) return;
+    const b = chat && chat.bloqueoChat;
+    if (b) {
+      el.innerHTML = '<svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="12" r="8.5"/><path d="M6.2 6.2l11.6 11.6"/></svg>' +
+        '<span>Usuario inhabilitado, intente nuevamente en una hora. Te quedan ' + esc(String(b.restanteMin || 60)) + ' min.</span>';
+      el.classList.remove('hidden');
+    } else {
+      el.classList.add('hidden');
+      el.innerHTML = '';
+    }
+    /* El boton de bloquear solo lo ve el gestor, y cambia a "quitar bloqueo". */
+    const btn = $('#chatBlockBtn');
+    if (btn) {
+      const soyAdmin = !!(state.me && state.me.role === 'admin');
+      btn.classList.toggle('hidden', !soyAdmin);
+      btn.title = b ? 'Quitar el bloqueo' : 'Bloquear a esta persona';
+      btn.classList.toggle('activo', !!b);
+    }
+    /* La persona no puede escribir mientras dure el bloqueo. */
+    const caja = $('#chatText');
+    const enviar = $('#chatSend');
+    if (caja) caja.disabled = !!b;
+    if (enviar) enviar.disabled = !!b;
+  }
+
+  async function bloquearPersona() {
+    const chatId = state.currentChatId;
+    if (!chatId) return;
+    const chat = (state.chats || []).find((c) => c && c.id === chatId);
+    const yaBloqueada = !!(chat && chat.bloqueoChat);
+    if (yaBloqueada) {
+      pedirConfirmacion('Quitar el bloqueo', 'La persona podr\u00e1 volver a escribir en este chat.', async () => {
+        const r = await api('/api/chats/' + encodeURIComponent(chatId) + '/bloquear', {
+          method: 'POST', body: JSON.stringify({ quitar: true }),
+        });
+        if (chat) chat.bloqueoChat = r.bloqueoChat || null;
+        pintarBloqueoChat(chat);
+        toast('Bloqueo retirado');
+      });
+      return;
+    }
+    const other = otherOf(chat);
+    pedirConfirmacion('Bloquear a esta persona',
+      'Se inhabilitar\u00e1 a ' + ((other && other.name) || 'esta persona') +
+      ' durante una hora. No podr\u00e1 escribirte en el chat hasta que pase ese tiempo.',
+      async () => {
+        const r = await api('/api/chats/' + encodeURIComponent(chatId) + '/bloquear', {
+          method: 'POST', body: JSON.stringify({}),
+        });
+        if (chat) chat.bloqueoChat = r.bloqueoChat || null;
+        pintarBloqueoChat(chat);
+        toast('Persona inhabilitada por una hora');
+      });
+  }
 
   /* ------------------- borrar un mensaje (solo el gestor) ------------------- */
   let msgABorrar = null;
@@ -2202,6 +2308,12 @@ const App = (() => {
 
   function sendMessage(payload) {
     if (!state.currentChatId) return;
+    /* Si el gestor inhabilita a la persona, no se envia nada y se le dice. */
+    const chatActual = (state.chats || []).find((c) => c && c.id === state.currentChatId);
+    if (chatActual && chatActual.bloqueoChat) {
+      toast('Usuario inhabilitado, intente nuevamente en una hora.', 'bad');
+      return;
+    }
     const local = {
       id: 'local_' + Math.random().toString(36).slice(2, 8),
       chatId: state.currentChatId,
@@ -2242,8 +2354,12 @@ const App = (() => {
     if (state.ws && state.ws.readyState === 1) {
       state.ws.send(JSON.stringify({ type: 'chat:read', chatId }));
     }
+    /* Al abrir el mensaje, el numero rojo desaparece en el acto: se pone a cero
+       en la conversacion, se repinta la lista y se recalcula el contador. */
     const chat = (state.chats || []).find((c) => c && c.id === chatId);
-    if (chat && chat.unread) { chat.unread = 0; pintarBadges(); }
+    if (chat) chat.unread = 0;
+    pintarBadges();
+    renderChats();
   }
 
   function onType() {
@@ -3675,19 +3791,61 @@ const App = (() => {
     }
     list.innerHTML = items.map((t) => {
       const st = estadoDe(t);
-      return `<button class="tramite-card" onclick="App.openTramite('${t.id}')">
+      const quien = (t.owner && t.owner.name) || '';
+      const detalles = [t.serviceLabel, t.subtypeLabel, t.grade].filter(Boolean).join(' \u00b7 ') || 'Tr\u00e1mite';
+      return `<div class="tramite-card-wrap">
+        <button class="tramite-card" onclick="App.openTramite('${t.id}')">
         <div class="tc-top">
           <span class="tc-title">${esc(t.title)}</span>
           <span class="chip ${st.cls}">${esc(st.txt)}</span>
         </div>
+        ${quien ? `<div class="tc-quien">${esc(quien)}${t.owner && t.owner.cedula ? ' \u00b7 ' + esc(t.owner.cedula) : ''}</div>` : ''}
         <div class="tc-sub">${esc([t.serviceLabel, t.subtypeLabel, t.grade].filter(Boolean).join(' \u00b7 ') || 'Trámite')}</div>
         <div class="tc-meta">
           <span class="tc-doc${t.doc ? '' : ' off'}">${t.doc ? 'Documento cargado' : 'Documento en preparación'}</span>
           ${t.canDownload ? '<span class="tc-doc ok">Descarga habilitada</span>' : ''}
           <span class="tc-date">${esc(fechaCorta(t.updatedAt || t.createdAt))}</span>
         </div>
-      </button>`;
+        </button>
+        <button class="tramite-del" onclick="event.stopPropagation(); App.borrarTramite('${t.id}')" title="Eliminar tr\u00e1mite" aria-label="Eliminar tr\u00e1mite">
+          <svg viewBox="0 0 24 24" class="ico"><path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13"/></svg>
+        </button>
+      </div>`;
     }).join('');
+  }
+
+  /* Borra un tramite al tocarlo, con el aviso nativo. Muestra el nombre de la
+     persona y los detalles para que se sepa exactamente que se va a borrar. */
+  function borrarTramite(id) {
+    const t = (state.tramites || []).find((x) => x && x.id === id);
+    if (!t) return;
+    const quien = (t.owner && t.owner.name) || '';
+    const detalles = [t.serviceLabel, t.subtypeLabel, t.grade].filter(Boolean).join(' \u00b7 ');
+    const texto = 'Se eliminar\u00e1 el tr\u00e1mite "' + (t.title || 'Tr\u00e1mite') + '"' +
+      (quien ? ' de ' + quien : '') + (detalles ? ' (' + detalles + ')' : '') +
+      '. No se puede deshacer.';
+    pedirConfirmacion('Eliminar tr\u00e1mite', texto, async () => {
+      await api('/api/tramites/' + encodeURIComponent(id), { method: 'DELETE' });
+      state.tramites = (state.tramites || []).filter((x) => x && x.id !== id);
+      if (state.currentTramiteId === id) { state.currentTramiteId = null; back(); }
+      renderTramites();
+      updateTramitesCard();
+      toast('Tr\u00e1mite eliminado');
+    });
+  }
+
+  /* Elimina la cita de un tramite al tocarla, con el aviso nativo. */
+  function borrarCita(id) {
+    const t = (state.tramites || []).find((x) => x && x.id === id) ||
+      (state.currentTramiteId === id ? { id: id, cita: true } : null);
+    pedirConfirmacion('Eliminar cita',
+      'Se eliminar\u00e1 la cita de este tr\u00e1mite. El tr\u00e1mite sigue su curso y puedes agendar otra desde la portada.',
+      async () => {
+        await api('/api/tramites/' + encodeURIComponent(id) + '/cita', { method: 'DELETE' });
+        if (t) t.cita = null;
+        await openTramite(id, false);
+        toast('Cita eliminada');
+      });
   }
 
   async function openTramite(id, remember = true) {
@@ -3864,16 +4022,18 @@ const App = (() => {
       const c = t.cita;
       const cuando = fechaLegible(c.fecha) + ' a las ' + horaLegible(c.hora);
       if (c.estado === 'confirmada') {
-        citaHtml = `<div class="panel cita-panel ok">
+        citaHtml = `<div class="panel cita-panel ok" onclick="App.borrarCita('${esc(t.id)}')" role="button" tabindex="0">
           <h3>Tu cita virtual</h3>
           <p class="cita-cuando">${esc(cuando)}</p>
           <p class="pnote muted">Cita confirmada. A tu hora entra a la aplicación y te atendemos por aqui, sin salir de casa.</p>
+          <p class="pnote muted">Toca la cita para eliminarla.</p>
         </div>`;
       } else if (c.estado === 'cancelada') {
-        citaHtml = `<div class="panel cita-panel cancelada">
+        citaHtml = `<div class="panel cita-panel cancelada" onclick="App.borrarCita('${esc(t.id)}')" role="button" tabindex="0">
           <h3>Tu cita virtual</h3>
           <p class="cita-cuando">${esc(cuando)}</p>
           <p class="pnote muted">La cita se libero porque no se confirmo a tiempo. Puedes agendar otra desde la portada.</p>
+          <p class="pnote muted">Toca la cita para eliminarla.</p>
         </div>`;
       } else {
         citaHtml = `<div class="panel cita-panel pendiente">
@@ -3881,6 +4041,7 @@ const App = (() => {
           <p class="cita-cuando">${esc(cuando)}</p>
           <p class="pnote muted">Confirma tu cita desde aqui. Si no la confirmas, se libera sola 10 minutos despues de la hora.</p>
           <button class="btn primary" onclick="App.confirmarCita('${esc(t.id)}')">Confirmar mi cita</button>
+          <button class="btn ghost" onclick="App.borrarCita('${esc(t.id)}')">Eliminar cita</button>
         </div>`;
       }
     }
@@ -5297,6 +5458,13 @@ const App = (() => {
              borra, al recargar sin red volvia a aparecer. */
           borrarCache('/api/chats/' + m.chatId + '/messages');
           if (m.chatId === state.currentChatId) renderMessages();
+        } else if (m.type === 'chat:bloqueo') {
+          /* El gestor inhabilito (o habilito) a la persona: el aviso sale en el
+             acto, sin esperar a recargar la conversacion. */
+          const c = (state.chats || []).find((x) => x && x.id === m.chatId);
+          if (c) c.bloqueoChat = m.bloqueoChat || null;
+          if (state.currentChatId === m.chatId) pintarBloqueoChat(c);
+          if (m.bloqueoChat) toast('Usuario inhabilitado, intente nuevamente en una hora.', 'bad');
         } else if (m.type === 'chat:deleted') {
           /* El otro lado borro la conversacion: desaparece de la lista y del
              cache, para que no vuelva al recargar. */
@@ -5565,6 +5733,25 @@ const App = (() => {
     return '<span class="' + (clase || 'ref-stars') + '">' + out + '</span>';
   }
 
+  /* Bandera real de cada pais (imagenes oficiales, no un emoji ni un dibujo
+     generico). La app es de tramites profesionales y la bandera dice de donde
+     es la persona que opina. */
+  const BANDERA_PAIS = {
+    venezuela: 'banderas/ve.png',
+    chile: 'banderas/cl.png',
+    ecuador: 'banderas/ec.png',
+    colombia: 'banderas/co.png',
+    peru: 'banderas/pe.png',
+    'per\u00fa': 'banderas/pe.png',
+    argentina: 'banderas/ar.png'
+  };
+
+  function banderaDe(pais) {
+    const src = BANDERA_PAIS[String(pais || '').toLowerCase().trim()];
+    if (!src) return '';
+    return `<img class="ref-bandera" src="${src}" alt="${esc(pais)}" title="${esc(pais)}" loading="lazy" />`;
+  }
+
   function refCardHtml(r) {
     const esEquipo = r.origen === 'equipo';
     const iniciales = String(r.nombre || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase();
@@ -5576,7 +5763,7 @@ const App = (() => {
         ${foto}
         <span class="ref-who">
           <b>${esc(r.nombre || 'Persona')}</b>
-          <small>${esc(quien || 'Tr\u00e1mite realizado')}</small>
+          <small>${banderaDe(r.pais)}${esc(quien || 'Tr\u00e1mite realizado')}</small>
         </span>
         <span class="ref-mark"><svg viewBox="0 0 24 24"><path d="M9.6 14.5c-2.6-.6-4.4-2.7-4.4-5.2C5.2 6.8 7.4 5 10 5c2.2 0 4 1.4 4.6 3.4"/><path d="M19.4 14.5c-2.6-.6-4.4-2.7-4.4-5.2C15 6.8 17.2 5 19.8 5"/></svg></span>
       </div>
@@ -7142,7 +7329,9 @@ const App = (() => {
     /* Al volver a la app se refresca en el sitio: se ven los cambios (mensajes
        borrados, chats cerrados) sin recargar y sin salir a la pantalla inicial. */
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden || !state.token) return;
+      if (document.hidden) { pararTemporizadores(); return; }
+      if (!state.token) return;
+      reanudarTemporizadores();
       try {
         loadChats();
         if (state.currentChatId) openChat(state.currentChatId, false);
@@ -7253,6 +7442,7 @@ const App = (() => {
     openProfile, pickAvatar, saveProfileChanges, renderMyData, toggleMyData, autoVerifyCedula, openEditData, closeEditData, savePersonalData, deleteChat, borrarChatDeLista,
     abrirBorrarChat, cerrarBorrarChat, confirmarBorrarChat,
     abrirBorrarMensaje, cerrarBorrarMensaje, borrarMensaje,
+    pedirConfirmacion, cerrarConfirmar, confirmarSi, borrarTramite, bloquearPersona, borrarCita,
     openAdmin, openChatFromAdmin, openFirstChat,
     adminTab, adminIr, adminFiltrar, adminConfirmarCita, adminBuscarPersona, adminBuscarTramite, salirPanel,
     viewImage, closeViewer, logout, notifActivar, ocultarNotifBanner,

@@ -2286,3 +2286,40 @@ body::before { opacity: .11; }
   box-shadow: 0 0 0 3px rgba(31, 95, 158, .14);
   background: #f4f9ff;
 }
+
+/* ---------------- v9.37: borrado al tocar, bloqueo e iconos ------------- */
+
+/* Tarjeta de tramite con su boton de eliminar al lado. */
+.tramite-card-wrap { position: relative; display: flex; align-items: stretch; gap: 8px; }
+.tramite-card-wrap .tramite-card { flex: 1; min-width: 0; }
+.tramite-del {
+  flex: 0 0 auto; width: 44px; border-radius: 15px; border: 1px solid var(--border);
+  background: var(--card); color: #b42318; display: flex; align-items: center;
+  justify-content: center; cursor: pointer; box-shadow: 0 3px 12px rgba(11, 27, 58, .06);
+}
+.tramite-del:active { background: #fdeaea; }
+.tramite-del .ico { width: 19px; height: 19px; }
+.tc-quien { font-size: 13px; font-weight: 700; color: var(--navy); margin-top: 4px; }
+
+/* Aviso de persona inhabilitada, dentro del chat. */
+.chat-bloqueo {
+  display: flex; align-items: center; gap: 8px;
+  background: #fdeaea; color: #b42318; font-size: 13px; font-weight: 700;
+  padding: 9px 14px; border-bottom: 1px solid rgba(180, 35, 24, .18); line-height: 1.35;
+}
+.chat-bloqueo .ico { width: 17px; height: 17px; flex: 0 0 auto; stroke: currentColor; fill: none; stroke-width: 1.9; }
+.chat-bloqueo span { min-width: 0; }
+
+/* El boton de bloquear, cuando la persona ya esta inhabilitada. */
+#chatBlockBtn.activo { color: #b42318; background: #fdeaea; }
+
+/* Iconos del tramite: notables y elegantes, sin tapar el chat. */
+.chat-tramite .chat-ic-tramite.sm { width: 26px; height: 26px; }
+.chat-ic-badge { width: 22px; height: 22px; }
+
+/* Bandera real del pais, junto al nombre en las referencias. */
+.ref-bandera {
+  width: 18px; height: 12px; object-fit: cover; border-radius: 2px;
+  margin-right: 5px; vertical-align: -1px;
+  box-shadow: 0 0 0 1px rgba(16, 24, 40, .12);
+}

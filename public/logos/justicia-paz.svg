@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Justicia y Paz">
+  <defs>
+    <linearGradient id="jpAzul" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b4f8a"/>
+      <stop offset="1" stop-color="#0d2f57"/>
+    </linearGradient>
+    <linearGradient id="jpOro" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f7d774"/>
+      <stop offset="1" stop-color="#c9a227"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Escudo -->
+  <path d="M64 4 L116 20 V64 C116 96 92 116 64 124 C36 116 12 96 12 64 V20 Z"
+        fill="url(#jpAzul)" stroke="#0a2444" stroke-width="2.5"/>
+
+  <!-- Franja tricolor venezolana en la base del escudo -->
+  <path d="M14.5 88 H113.5 C110 104 90 116 64 123 C38 116 18 104 14.5 88 Z" fill="#f4d03f"/>
+  <path d="M16.5 96 H111.5 C106 108 88 117 64 122.5 C40 117 22 108 16.5 96 Z" fill="#1b4f8a"/>
+  <path d="M20 104 H108 C100 113 84 119 64 122.5 C44 119 28 113 20 104 Z" fill="#c8102e"/>
+
+  <!-- Balanza de la justicia -->
+  <g stroke="url(#jpOro)" stroke-width="4.2" stroke-linecap="round" fill="none">
+    <path d="M64 26 V74"/>
+    <path d="M34 40 H94"/>
+    <path d="M34 40 L24 62 M34 40 L44 62"/>
+    <path d="M94 40 L84 62 M94 40 L104 62"/>
+    <path d="M20 62 A14 14 0 0 0 48 62 Z" fill="url(#jpOro)" stroke="none"/>
+    <path d="M80 62 A14 14 0 0 0 108 62 Z" fill="url(#jpOro)" stroke="none"/>
+    <path d="M52 74 H76"/>
+  </g>
+
+  <!-- Estrella central -->
+  <path d="M64 12.5 l2.1 4.3 4.7.7 -3.4 3.3 .8 4.7 -4.2-2.2 -4.2 2.2 .8-4.7 -3.4-3.3 4.7-.7 Z"
+        fill="#ffffff" opacity=".95"/>
+</svg>

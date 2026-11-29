@@ -406,10 +406,14 @@
         <svg viewBox="0 0 24 24" class="ico"><path d="M4 8.5A2.5 2.5 0 016.5 6h1.2l1-1.6h6.6L16.3 6h1.2A2.5 2.5 0 0120 8.5v8A2.5 2.5 0 0117.5 19h-11A2.5 2.5 0 014 16.5z"/><circle cx="12" cy="12.3" r="3.2"/></svg>
         <span>Requisitos</span>
       </button>
+      <button class="iconbtn hidden" id="chatBlockBtn" onclick="App.bloquearPersona()" title="Bloquear a esta persona">
+        <svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="12" r="8.5"/><path d="M6.2 6.2l11.6 11.6"/></svg>
+      </button>
       <button class="iconbtn" onclick="App.deleteChat()" title="Eliminar conversacion">
         <svg viewBox="0 0 24 24" class="ico"><path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13"/></svg>
       </button>
     </header>
+    <div class="chat-bloqueo hidden" id="chatBloqueo"></div>
     <div class="chat-tramite hidden" id="chatTramite"></div>
     <div class="chat-cita hidden" id="chatCita"></div>
     <div class="chat-body" id="chatBody"></div>
@@ -607,7 +611,7 @@
         <svg viewBox="0 0 24 24" class="ico"><path d="M21 11.5l-8.5 8.5a5.5 5.5 0 01-7.8-7.8l9-9a3.7 3.7 0 015.2 5.2l-9 9a1.9 1.9 0 01-2.6-2.6l8.2-8.2"/></svg>
       </button>
       <textarea id="chatText" rows="1" placeholder="Escribe un mensaje" oninput="App.onType()"></textarea>
-      <button class="iconbtn send" onclick="App.sendText()" title="Enviar">
+      <button class="iconbtn send" id="chatSend" onclick="App.sendText()" title="Enviar">
         <svg viewBox="0 0 24 24" class="ico"><path d="M4 11.5l16-7-7 16-2.2-6.8z"/></svg>
       </button>
     </div>
@@ -841,6 +845,23 @@
     <p class="req-help" id="chatDelNombre"></p>
     <button class="btn danger" onclick="App.confirmarBorrarChat()">Eliminar</button>
     <button class="btn ghost" onclick="App.cerrarBorrarChat()">Cancelar</button>
+  </div>
+</div>
+
+<!-- Aviso nativo de confirmacion: Eliminar / Cancelar. Lo usa TODO lo que se
+     puede borrar al tocarlo (mensajes, conversaciones, citas, tramites y
+     notificaciones), para que el aviso sea siempre el mismo. -->
+<div class="sheet hidden" id="confirmarSheet">
+  <div class="sheet-card">
+    <div class="sheet-head">
+      <span id="confirmarTitulo">Eliminar</span>
+      <button class="iconbtn" onclick="App.cerrarConfirmar()">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <p class="req-help" id="confirmarTexto"></p>
+    <button class="btn danger" id="confirmarSi" onclick="App.confirmarSi()">Eliminar</button>
+    <button class="btn ghost" onclick="App.cerrarConfirmar()">Cancelar</button>
   </div>
 </div>
 

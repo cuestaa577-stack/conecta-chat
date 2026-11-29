@@ -822,7 +822,12 @@ function save() {
   saveTimer = setTimeout(async () => {
     saveTimer = null;
     try {
-      fs.writeFileSync(DB_FILE, JSON.stringify(db));
+      /* Escritura atomica: se escribe a un temporal y se renombra. Si el
+         proceso muere a mitad, la base anterior sigue intacta en vez de quedar
+         un JSON truncado. */
+      const tmp = DB_FILE + '.tmp';
+      fs.writeFileSync(tmp, JSON.stringify(db));
+      fs.renameSync(tmp, DB_FILE);
     } catch (e) {
       console.error('No se pudo guardar local:', e.message);
     }
@@ -1339,6 +1344,27 @@ function adminOnly(req, res, next) {
 
 /* ------------------------------------------------------------------ app */
 const app = express();
+
+/* Red de seguridad del proceso: un error no capturado en cualquier handler
+   async ya no apaga la app entera. Se registra y se sigue atendiendo. */
+process.on('uncaughtException', (e) => {
+  console.error('uncaughtException:', (e && e.stack) || e);
+});
+process.on('unhandledRejection', (e) => {
+  console.error('unhandledRejection:', (e && e.stack) || e);
+});
+
+/* Cabeceras de seguridad basicas, sin dependencias externas. */
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-XSS-Protection', '0');
+  if (req.secure || String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=15552000; includeSubDomains');
+  }
+  next();
+});
 app.disable('x-powered-by');
 app.use(express.json({ limit: '25mb' }));
 
@@ -1761,11 +1787,52 @@ app.post('/api/admin/login', (req, res) => {
 });
 
 /* Entrar con cedula y contrasena */
+/* Limite de intentos de acceso: frena la fuerza bruta contra la cedula y la
+   contrasena. Se cuenta por identificador y por IP; al pasarse, se responde 429
+   durante unos minutos. */
+const LOGIN_MAX = 8;
+const LOGIN_VENTANA_MS = 15 * 60 * 1000;
+const loginIntentos = new Map();
+
+function loginClave(req, raw) {
+  return String(raw || '').toLowerCase().trim() + '|' + clientIp(req);
+}
+
+function loginBloqueado(req, raw) {
+  const k = loginClave(req, raw);
+  const e = loginIntentos.get(k);
+  if (!e) return 0;
+  if (now() - e.desde > LOGIN_VENTANA_MS) { loginIntentos.delete(k); return 0; }
+  if (e.n < LOGIN_MAX) return 0;
+  return Math.max(1, Math.ceil((e.desde + LOGIN_VENTANA_MS - now()) / 60000));
+}
+
+function loginFallo(req, raw) {
+  const k = loginClave(req, raw);
+  const e = loginIntentos.get(k);
+  if (!e || now() - e.desde > LOGIN_VENTANA_MS) loginIntentos.set(k, { n: 1, desde: now() });
+  else e.n += 1;
+  /* Limpieza: la tabla no puede crecer sin fin. */
+  if (loginIntentos.size > 5000) {
+    const corte = now() - LOGIN_VENTANA_MS;
+    loginIntentos.forEach((v, kk) => { if (v.desde < corte) loginIntentos.delete(kk); });
+  }
+}
+
+function loginOk(req, raw) {
+  loginIntentos.delete(loginClave(req, raw));
+}
+
 app.post('/api/login', async (req, res) => {
   const body = req.body || {};
   const raw = String(body.cedula || body.identifier || body.phone || body.email || '').trim();
   const password = String(body.password || '');
   if (!raw || !password) return res.status(400).json({ error: 'Escribe tu cedula y tu contrasena' });
+
+  const espera = loginBloqueado(req, raw);
+  if (espera) {
+    return res.status(429).json({ error: 'Demasiados intentos. Espera ' + espera + ' minuto' + (espera === 1 ? '' : 's') + ' y vuelve a intentar.' });
+  }
 
   const ced = normalizeCedula(raw);
   const digits = raw.replace(/\D/g, '');
@@ -1776,8 +1843,10 @@ app.post('/api/login', async (req, res) => {
     (mail.indexOf('@') > 0 && u.email && u.email === mail));
 
   if (!user || user.passHash !== hashPassword(password, user.salt)) {
+    loginFallo(req, raw);
     return res.status(401).json({ error: 'Cedula o contrasena incorrecta' });
   }
+  loginOk(req, raw);
 
   // Cuenta sin correo confirmado: si el correo es obligatorio (REQUIRE_EMAIL_VERIFY=on)
   // no entra hasta validar el código de 6 dígitos. Por defecto el correo es
@@ -2059,6 +2128,9 @@ function chatView(chat, forUserId) {
     requisitos: chat.requisitos || { habilitado: false },
     lastMessage: last,
     unread,
+    /* Si el gestor inhabilito a esta persona, el chat se lo dice y no la deja
+       escribir hasta que pase la hora. */
+    bloqueoChat: bloqueoChatView(db.users[forUserId]),
     updatedAt: chat.updatedAt || chat.createdAt
   };
 }
@@ -2117,6 +2189,14 @@ function limpiarChatsVacios(userId) {
 app.post('/api/chats/:id/mensaje', auth, (req, res) => {
   const chat = db.chats[req.params.id];
   if (!chat || !chat.members.includes(req.user.id)) return res.status(404).json({ error: 'Conversacion no encontrada' });
+  /* Persona inhabilitada por el gestor: no puede escribir hasta que pase la hora. */
+  const bloqueoChat = bloqueoChatView(req.user);
+  if (bloqueoChat) {
+    return res.status(403).json({
+      error: bloqueoChatMensaje(bloqueoChat),
+      bloqueoChat: bloqueoChat,
+    });
+  }
   const texto = String((req.body && req.body.text) || '').slice(0, 4000);
   if (!texto.trim()) return res.status(400).json({ error: 'El mensaje esta vacio' });
   const m = {
@@ -2264,13 +2344,15 @@ app.post('/api/chats/:id/mensajes/:msgId/borrar', auth, (req, res) => {
   if (!chat || !Array.isArray(chat.members) || !chat.members.includes(req.user.id)) {
     return res.status(404).json({ error: 'Conversacion no encontrada' });
   }
-  if (req.user.role !== 'admin') {
-    return res.status(403).json({ error: 'Solo el gestor de tramites puede borrar mensajes' });
-  }
+  /* Cualquiera puede borrar un mensaje: el suyo para todos, y cualquiera para
+     si mismo. El gestor conserva el alcance "todos" sobre cualquier mensaje. */
   const modo = (req.body && req.body.modo) === 'todos' ? 'todos' : 'mi';
   const lista = db.messages[chat.id] || [];
   const i = lista.findIndex((m) => m.id === req.params.msgId);
   if (i < 0) return res.status(404).json({ error: 'Mensaje no encontrado' });
+  if (modo === 'todos' && req.user.role !== 'admin' && lista[i].senderId !== req.user.id) {
+    return res.status(403).json({ error: 'Solo puedes borrar para todos los mensajes que tu enviaste' });
+  }
   if (modo === 'todos') {
     /* Lapida antes de quitar: si un respaldo viejo trae el mensaje, al arrancar
        se vuelve a quitar. Asi lo borrado no reaparece nunca. */
@@ -3179,6 +3261,13 @@ const TRAMITE_ESTADO_TXT = {
   entregado: 'Entregado',
 };
 
+/* Nombre legible de cada servicio, para cuando el panel no lo manda. */
+const TRAMITE_SERVICIO_TXT = {
+  cedula: 'Cedula de identidad',
+  licencia: 'Licencia de conducir',
+  antecedentes: 'Antecedentes penales',
+};
+
 function tramitesDb() {
   if (!db.tramites || typeof db.tramites !== 'object' || Array.isArray(db.tramites)) db.tramites = {};
   return db.tramites;
@@ -3297,6 +3386,27 @@ function intentosCaptura(user) {
   const lista = Array.isArray(user && user.captureAttempts) ? user.captureAttempts : [];
   const desde = now() - CAPTURA_VENTANA_MS;
   return lista.filter((a) => Number(a && a.at) > desde);
+}
+
+/* Bloqueo de CHAT: el gestor de tramites puede inhabilitar a una persona
+   durante una hora. No es el bloqueo de la cuenta (ese ya no existe): solo
+   impide escribir en el chat mientras dura. */
+const BLOQUEO_CHAT_MS = 60 * 60 * 1000;
+
+function bloqueoChatView(u) {
+  if (!u || !u.bloqueoChat) return null;
+  const hasta = Number(u.bloqueoChat.hasta) || 0;
+  if (!hasta || hasta <= now()) return null;
+  return {
+    hasta: hasta,
+    restanteMin: Math.max(1, Math.ceil((hasta - now()) / 60000)),
+    motivo: u.bloqueoChat.motivo || '',
+  };
+}
+
+function bloqueoChatMensaje(b) {
+  const min = (b && b.restanteMin) || 60;
+  return 'Usuario inhabilitado, intente nuevamente en una hora. Te quedan ' + min + ' minuto' + (min === 1 ? '' : 's') + '.';
 }
 
 function bloqueoMensaje(b) {
@@ -3429,7 +3539,19 @@ function tramiteTitulo(serviceLabel, subtypeLabel, grade) {
 
 function archivoValido(url) {
   const u = String(url || '');
-  return /^\/uploads\/[A-Za-z0-9_.-]+$/.test(u) || /^https?:\/\//i.test(u);
+  if (/^\/uploads\/[A-Za-z0-9_.-]+$/.test(u)) return true;
+  /* Solo se aceptan direcciones de NUESTRO almacenamiento. Antes valia
+     cualquier http(s) y el servidor hacia fetch de esa direccion: con eso se
+     podia pedir direcciones internas (169.254.169.254, localhost...). */
+  if (!/^https?:\/\//i.test(u)) return false;
+  let host = '';
+  try { host = new URL(u).hostname.toLowerCase(); } catch (e) { return false; }
+  const permitidos = [];
+  try { if (SUPABASE_URL) permitidos.push(new URL(SUPABASE_URL).hostname.toLowerCase()); } catch (e) {}
+  permitidos.push('supabase.co', 'supabase.in', 'becdn.net', 'teamily.ai');
+  if (!host) return false;
+  if (/^(localhost|127\.|0\.0\.0\.0|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) return false;
+  return permitidos.some((p) => host === p || host.endsWith('.' + p));
 }
 
 /* Tipo real del archivo a partir de sus primeros bytes.
@@ -3942,6 +4064,22 @@ app.get('/api/tramites/:id', auth, (req, res) => {
   res.json({ tramite: tramiteView(t, req.user), pagoInfo: pagoInfo(), payDetails: payDetails(), captura: capturaConfig() });
 });
 
+/* La persona (o el gestor) elimina la cita de un tramite al tocarla. La cita
+   se quita del tramite; el tramite sigue su curso. */
+app.delete('/api/tramites/:id/cita', auth, (req, res) => {
+  const t = tramiteDe(req);
+  if (!t) return res.status(404).json({ error: 'Tramite no encontrado' });
+  if (req.user.role !== 'admin' && t.userId !== req.user.id) {
+    return res.status(403).json({ error: 'Ese tramite no es tuyo' });
+  }
+  if (!t.cita) return res.status(404).json({ error: 'Este tramite no tiene cita' });
+  t.cita = null;
+  t.updatedAt = now();
+  tramiteHistorial(t, t.status, 'La cita se elimino', req.user.id);
+  save();
+  res.json({ ok: true });
+});
+
 /* La persona confirma su cita virtual. Sin esta confirmacion la cita se
    cancela sola diez minutos despues de la hora. */
 app.post('/api/tramites/:id/confirmar-cita', auth, (req, res) => {
@@ -4118,7 +4256,9 @@ app.post('/api/admin/tramites', auth, adminOnly, (req, res) => {
     id: uid('t_'),
     userId: user.id,
     service: String(b.service || '').slice(0, 40),
-    serviceLabel: String(b.serviceLabel || '').slice(0, 80),
+    /* Si el panel no manda la etiqueta, se deduce del servicio: asi la tarjeta
+       de "Mis tramites" siempre muestra de que es el tramite. */
+    serviceLabel: String(b.serviceLabel || '').slice(0, 80) || TRAMITE_SERVICIO_TXT[String(b.service || '').toLowerCase()] || '',
     subtype: String(b.subtype || '').slice(0, 40),
     subtypeLabel: String(b.subtypeLabel || '').slice(0, 80),
     grade: String(b.grade || '').slice(0, 20),
@@ -4365,6 +4505,19 @@ app.post('/api/admin/captura-config', auth, adminOnly, (req, res) => {
 app.delete('/api/admin/tramites/:id', auth, adminOnly, (req, res) => {
   const t = tramiteDe(req);
   if (!t) return res.status(404).json({ error: 'Tramite no encontrado' });
+  delete tramitesDb()[t.id];
+  save();
+  res.json({ ok: true });
+});
+
+/* La persona borra un tramite suyo al tocarlo. Se borra de verdad (no se
+   oculta): el tramite y su historial desaparecen de su cuenta. */
+app.delete('/api/tramites/:id', auth, (req, res) => {
+  const t = tramiteDe(req);
+  if (!t) return res.status(404).json({ error: 'Tramite no encontrado' });
+  if (req.user.role !== 'admin' && t.userId !== req.user.id) {
+    return res.status(403).json({ error: 'Ese tramite no es tuyo' });
+  }
   delete tramitesDb()[t.id];
   save();
   res.json({ ok: true });
@@ -4678,7 +4831,7 @@ function sembrarReferencias() {
    que tambien aparezcan en las instalaciones que ya tenian las de texto. */
 function sembrarReferenciasConFoto() {
   if (!db.reviews || typeof db.reviews !== 'object') db.reviews = {};
-  if (db.settings && Number(db.settings.referenciasFotoSembradas) >= 8) return 0;
+  if (db.settings && Number(db.settings.referenciasFotoSembradas) >= 14) return 0;
   const base = [
     ['Jose Gregorio', 'Chile', 'Cedula de identidad', 5, 'Llegue a Santiago hace tres anos y tenia la cedula vencida. Me la renovaron sin viajar a Venezuela y me llego en PDF al correo. Todo claro desde el principio.', 'referencias/ref_chile.jpg', 3],
     ['Yorbelis', 'Ecuador', 'Antecedentes penales', 5, 'En Quito me pidieron antecedentes para un trabajo y no sabia como hacerlo. Me explicaron paso a paso y en dos dias tenia el documento apostillado.', 'referencias/ref_ecuador.jpg', 2],
@@ -4689,6 +4842,13 @@ function sembrarReferenciasConFoto() {
     ['Marisela', 'Venezuela', 'Cedula de identidad', 5, 'Soy de Caracas y tenia la cedula vencida desde hace un ano. Por el chat me pidieron mis datos, me guiaron con la foto y en el mismo dia tenia mi documento listo. Muy amables y claros.', 'referencias/ref_venezuela_1.jpg', 4],
     ['Rafael', 'Venezuela', 'Licencia de conducir', 5, 'Trabajo en Maracaibo manejando y necesitaba la licencia ya. Me explicaron el grado que me tocaba, el costo y cada paso. Nunca me senti solo en el tramite.', 'referencias/ref_venezuela_2.jpg', 4],
     ['Andres', 'Venezuela', 'Antecedentes penales', 5, 'Pedi mis antecedentes para un trabajo en Valencia. Me atendieron rapido, me avisaron por el chat cuando estaba listo y el precio fue el que me dijeron al principio.', 'referencias/ref_venezuela_3.jpg', 4],
+    /* Mas personas venezolanas, hombres y mujeres, con foto real. */
+    ['Yulimar', 'Venezuela', 'Cedula de identidad', 5, 'Vivo en Petare y llevaba dos anos con la cedula vencida. Me guiaron con la foto y la huella desde el telefono y en tres dias la tenia lista. Nunca tuve que hacer una cola.', 'referencias/ref_venezolano.jpg', 6],
+    ['Jhonny', 'Venezuela', 'Licencia de conducir', 5, 'Soy chofer en Barquisimeto y necesitaba renovar el 4to grado para seguir trabajando. Me explicaron el arancel del INTT y el tramite salio en el tiempo que me dijeron.', 'referencias/ref_venezolano_v2.jpg', 5],
+    ['Domingo', 'Venezuela', 'Antecedentes penales', 5, 'Pedi los antecedentes para un contrato en Puerto La Cruz. Todo por el chat, sin salir de mi casa, y me llego el PDF al correo el mismo dia.', 'referencias/ref_venezolano_v3.jpg', 5],
+    ['Genesis', 'Venezuela', 'Cedula de identidad', 5, 'Tenia miedo de mandar mis datos por internet, pero me explicaron cada paso y me avisaron por la aplicacion cuando estuvo listo. Muy claro todo.', 'referencias/ref_venezolano_v4.jpg', 3],
+    ['Daniela', 'Venezuela', 'Antecedentes penales', 5, 'Necesitaba los antecedentes apostillados para una beca. Me acompanaron en el proceso completo y me avisaron cuando salio. El precio fue el mismo del inicio.', 'referencias/ref_venezolano_v5.jpg', 2],
+    ['Oswaldo', 'Venezuela', 'Licencia de conducir', 4, 'Renove mi licencia desde Maracay sin hacer colas. Lo unico que le pondria es un poco mas de detalle en los tiempos de espera, pero el resultado fue bueno.', 'referencias/ref_venezolano_v6.jpg', 1],
   ];
   let n = 0;
   const ahora = now();
@@ -4711,7 +4871,7 @@ function sembrarReferenciasConFoto() {
     n++;
   });
   if (!db.settings || typeof db.settings !== 'object') db.settings = {};
-  db.settings.referenciasFotoSembradas = 8;
+  db.settings.referenciasFotoSembradas = 14;
   return n;
 }
 
@@ -4843,6 +5003,31 @@ app.delete('/api/admin/referencias/:id', auth, adminOnly, (req, res) => {
 });
 
 /* Desmarca una cuenta para que sus opiniones vuelvan a publicarse. */
+/* El gestor de tramites inhabilita a una persona en el chat durante una hora.
+   Se puede levantar antes con { quitar: true }. */
+app.post('/api/chats/:id/bloquear', auth, adminOnly, (req, res) => {
+  const chat = db.chats[req.params.id];
+  if (!chat || !Array.isArray(chat.members) || !chat.members.includes(req.user.id)) {
+    return res.status(404).json({ error: 'Conversacion no encontrada' });
+  }
+  const otroId = chat.members.find((m) => m !== req.user.id);
+  const u = otroId ? db.users[otroId] : null;
+  if (!u) return res.status(404).json({ error: 'Persona no encontrada' });
+  if (req.body && req.body.quitar) {
+    u.bloqueoChat = null;
+    save();
+    sendToUser(u.id, { type: 'chat:bloqueo', chatId: chat.id, bloqueoChat: null });
+    return res.json({ ok: true, bloqueoChat: null });
+  }
+  const motivo = String((req.body && req.body.motivo) || '').slice(0, 200);
+  u.bloqueoChat = { hasta: now() + BLOQUEO_CHAT_MS, desde: now(), motivo: motivo, por: req.user.id };
+  save();
+  const vista = bloqueoChatView(u);
+  /* La persona se entera en el acto: su chat muestra el aviso y no la deja escribir. */
+  sendToUser(u.id, { type: 'chat:bloqueo', chatId: chat.id, bloqueoChat: vista });
+  res.json({ ok: true, bloqueoChat: vista });
+});
+
 app.post('/api/admin/usuarios/:id/moderacion', auth, adminOnly, (req, res) => {
   const u = db.users[String((req.params && req.params.id) || '')];
   if (!u) return res.status(404).json({ error: 'Persona no encontrada' });
