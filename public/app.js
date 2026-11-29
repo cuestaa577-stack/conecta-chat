@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v9.39';
+  const APP_VERSION = 'v9.40';
 
   /* Tamano maximo de un documento (PDF o foto) que la app acepta.
      ---------------------------------------------------------------------
@@ -1270,8 +1270,10 @@ const App = (() => {
     renderFlow();
     try {
       const data = await api('/api/chats/start', { method: 'POST', body: JSON.stringify({}) });
-      await loadChats();
+      /* Se abre primero el chat y luego se refresca la lista: al reves, la
+         lista podia limpiar el chat vacio recien creado. */
       await openChat(data.chat.id, false);
+      loadChats();
     } catch (e) {
       /* Si no se puede abrir el chat, se usa la pantalla de siempre. */
       state.flowInChat = false;

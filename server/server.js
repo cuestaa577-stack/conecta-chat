@@ -2175,6 +2175,12 @@ function limpiarChatsVacios(userId) {
     if (c.tramite) return;
     const msgs = db.messages[c.id];
     if (Array.isArray(msgs) && msgs.length) return;
+    /* Un chat vacio recien abierto es el de la seguidilla en curso: la persona
+       esta confirmando el tramite. Si se borraba aqui, la app mostraba
+       "Esa conversacion ya no existe". Solo se limpian los vacios con mas de
+       30 minutos. */
+    const edad = now() - Number(c.updatedAt || c.createdAt || 0);
+    if (edad < 30 * 60 * 1000) return;
     delete db.chats[c.id];
     delete db.messages[c.id];
     cambio = true;
