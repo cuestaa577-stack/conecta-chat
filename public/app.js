@@ -829,6 +829,10 @@ const App = (() => {
   /* Pais declarado en el selector. Con "Otro pais" devuelve lo que se escribio
      en el campo de al lado. */
   function paisElegido() {
+    /* El pais lo dice la conexion. Solo si la deteccion falla se usa lo que
+       haya en el selector, para no dejar a nadie sin poder registrarse. */
+    const detectado = String(paisDetectado || '').trim();
+    if (detectado) return detectado;
     const sel = $('#authCountry');
     if (!sel) return '';
     if (sel.value === 'Otro') {
@@ -852,24 +856,29 @@ const App = (() => {
     return '';
   }
 
-  /* El pais elegido y el prefijo del numero tienen que ser el mismo: asi nadie
-     entra con un numero inventado ni con el de otro pais. */
+  /* El numero se escribe como se marca en el pais (sin prefijo) y tiene que
+     ser un numero real de ESE pais. El pais no se elige: lo dice la conexion. */
   function revisarPaisTelefono() {
-    const elegidoCrudo = paisElegido();
     const el = $('#regPhone');
     const valor = el ? String(el.value || '').trim() : '';
     if (!valor) return { ok: false, sinNumero: true };
-    const tel = PaisesTel.detectar(valor, elegidoCrudo || paisDetectado);
-    if (!tel.ok) return { ok: false, tel, error: tel.error };
-    if (!elegidoCrudo) return { ok: false, sinPais: true, tel };
-    const elegido = paisCanonico(elegidoCrudo);
-    if (!elegido) {
-      return { ok: false, tel, error: 'No reconocemos "' + elegidoCrudo + '" como un pais. Escribelo como se llama, por ejemplo Argentina.' };
+    const pais = String(paisElegido() || '').trim();
+    if (!pais) return { ok: false, sinPais: true };
+    const tel = PaisesTel.detectarEn(valor, pais);
+    if (!tel.ok) {
+      const posibles = PaisesTel.paisesPosibles(valor);
+      const esperadoIso = (PaisesTel.porPais(pais) || {}).iso;
+      const otro = posibles.filter((p) => p.iso !== esperadoIso);
+      if (otro.length >= 1) {
+        return { ok: false, tel, error: 'Ese numero es de ' + otro[0].pais + ' pero te registras desde ' + pais + '. Escribe tu numero de ' + pais + '.' };
+      }
+      return { ok: false, tel, error: tel.error };
     }
-    if (paisCanonico(tel.pais) !== elegido) {
-      return { ok: false, tel, error: 'Ese numero es de ' + tel.pais + ' pero elegiste ' + elegido + '. Corrige el numero o cambia el pais.' };
+    const esperado = paisCanonico(pais);
+    if (esperado && paisCanonico(tel.pais) !== esperado) {
+      return { ok: false, tel, error: 'Ese numero es de ' + tel.pais + ' pero te registras desde ' + pais + '. Escribe tu numero de ' + pais + '.' };
     }
-    return { ok: true, tel, pais: elegido };
+    return { ok: true, tel, pais: esperado || tel.pais };
   }
 
   function mostrarGeo(texto, tipo) {
@@ -896,22 +905,31 @@ const App = (() => {
     const hint = $('#geoHint');
     if (hint) {
       hint.innerHTML = paisDetectado
-        ? 'Detectamos que te conectas desde <b>' + esc(paisDetectado) + '</b>.'
+        ? 'Te registras desde <b>' + esc(paisDetectado) + '</b>. Ese sera el pais de tu cuenta.'
         : '';
     }
-    /* Preselecciona el pais de la conexion SOLO si la persona todavia no
-       eligio uno: nunca se le pisa lo que ya selecciono. */
+    /* El pais de la conexion queda fijo en el selector: la persona no puede
+       poner otro. Si la deteccion falla, se deja elegir para no bloquear a
+       nadie (el servidor vuelve a comprobarlo). */
     const sel = $('#authCountry');
-    if (sel && paisDetectado && !sel.value) {
-      const canon = paisCanonico(paisDetectado);
-      const opciones = Array.from(sel.options).map((o) => o.value);
-      if (canon && opciones.includes(canon)) sel.value = canon;
-      else {
-        sel.value = 'Otro';
-        const otro = $('#authCountryOther');
-        if (otro && !otro.value) otro.value = paisDetectado;
-        const wrap = $('#authCountryOtherWrap');
-        if (wrap) wrap.classList.remove('hidden');
+    if (sel) {
+      if (paisDetectado) {
+        const canon = paisCanonico(paisDetectado);
+        const opciones = Array.from(sel.options).map((o) => o.value);
+        if (canon && opciones.includes(canon)) sel.value = canon;
+        else {
+          sel.value = 'Otro';
+          const otro = $('#authCountryOther');
+          if (otro) otro.value = paisDetectado;
+          const wrap = $('#authCountryOtherWrap');
+          if (wrap) wrap.classList.remove('hidden');
+        }
+        sel.disabled = true;
+        const otro2 = $('#authCountryOther');
+        if (otro2) otro2.readOnly = true;
+      } else {
+        sel.disabled = false;
+        if (sel.options[0]) sel.options[0].textContent = 'Selecciona tu pais';
       }
       regPhoneChanged();
     }
@@ -947,7 +965,7 @@ const App = (() => {
     if (!el || !hint) return;
     const valor = String(el.value || '').trim();
     if (!valor) {
-      hint.textContent = 'Escribe tu numero con el prefijo del pais que elegiste, por ejemplo +58 412 555 0134.';
+      hint.textContent = 'Escribe tu numero tal como lo marcas en tu pais, sin prefijo.';
       hint.classList.remove('bad');
       return;
     }
@@ -958,8 +976,8 @@ const App = (() => {
       return;
     }
     if (r.sinPais) {
-      hint.textContent = 'Tu numero es de ' + r.tel.pais + ' \u00b7 formato ' + r.tel.ayuda + '. Elige tu pais arriba.';
-      hint.classList.remove('bad');
+      hint.textContent = 'No pudimos detectar tu pais. Revisa tu conexion e intenta de nuevo.';
+      hint.classList.add('bad');
       return;
     }
     hint.textContent = r.error;
@@ -982,9 +1000,10 @@ const App = (() => {
     if (!cedulaOk(cedula)) return toast('La cedula debe tener al menos 8 digitos');
     if (!birthDate) return toast('Escribe tu fecha de nacimiento');
     if (password.length < 8) return toast('La contrasena debe tener al menos 8 caracteres');
-    /* El pais se elige en el selector y el numero tiene que ser de ese pais:
-       si no coincide, no se crea la cuenta. Asi no entra un numero inventado. */
-    if (!paisElegido()) return toast('Elige tu pais', 'bad');
+    /* El pais lo dice la conexion, no la persona: se vuelve a pedir antes de
+       crear la cuenta para no registrar a nadie en el pais equivocado. */
+    await cargarPaisDetectado();
+    if (!paisElegido()) return toast('No pudimos detectar tu pais. Revisa tu conexion e intenta de nuevo.', 'bad');
     const revision = revisarPaisTelefono();
     if (!revision.ok) return toast(revision.error || 'Revisa tu numero de celular', 'bad');
     const country = revision.pais;
@@ -2981,7 +3000,7 @@ const App = (() => {
     const valor = (el.value || '').trim();
     if (!valor) {
       if (fijo) fijo.value = (state.me && state.me.country) || '';
-      if (hint) { hint.textContent = 'El pais se toma del prefijo de tu numero y no se puede cambiar.'; hint.classList.remove('bad'); }
+      if (hint) { hint.textContent = 'El pais de tu cuenta no se puede cambiar.'; hint.classList.remove('bad'); }
       return;
     }
     const tel = PaisesTel.detectar(valor, (state.me && state.me.country) || '');

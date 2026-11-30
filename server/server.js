@@ -896,6 +896,10 @@ function normalizarPais(valor) {
 const PaisesTel = require('../public/paises.js');
 
 async function paisPorIp(ip) {
+  /* Gancho de pruebas: GEO_FAKE_COUNTRY fuerza el pais de la conexion. En
+     produccion no se define y se usa la IP real. */
+  const falso = String(process.env.GEO_FAKE_COUNTRY || '').trim();
+  if (falso) return { country: normalizarPais(falso), code: '' };
   if (ipPrivada(ip)) return null;
   const cacheado = geoCache.get(ip);
   if (cacheado && cacheado.exp > now()) return cacheado.dato;
@@ -1650,45 +1654,53 @@ app.post('/api/register', async (req, res) => {
 
   if (name.length < 2) return res.status(400).json({ error: 'Escribe tu nombre y apellido' });
 
-  /* El pais se elige en el selector del formulario y el numero se valida contra
-     el formato real de ESE pais: si el prefijo no corresponde, no se crea la
-     cuenta. Asi no entra un numero inventado ni el de otro pais. Si no llega
-     ningun pais (llamadas antiguas a la API), se usa el del telefono. */
-  const tel = PaisesTel.detectar(phoneCrudo, country);
+  /* El pais NO lo elige la persona: lo dice la conexion (IP). El numero se
+     valida contra el formato real de ESE pais, asi que quien esta en Chile no
+     puede registrarse como si estuviera en Colombia. Si la deteccion por IP no
+     es concluyente se usa el pais del numero, para no bloquear a nadie. */
+  const geo = await paisPorIp(clientIp(req));
+  const paisConexion = geo ? normalizarPais(geo.country) : '';
+  const paisDeclarado = normalizarPais(country);
+  const paisReferencia = paisConexion || paisDeclarado;
+  const fichaConexionTmp = PaisesTel.porPais(paisConexion);
+
+  const tel = PaisesTel.detectarEn(phoneCrudo, paisReferencia);
   if (!tel.ok) {
+    /* Si el numero encaja con OTRO pais, se dice cual: es mas util que un
+       "puede ser de varios paises". */
+    const posibles = PaisesTel.paisesPosibles(phoneCrudo);
+    const otro = posibles.filter((p) => !fichaConexionTmp || p.iso !== fichaConexionTmp.iso);
+    if (otro.length >= 1) {
+      /* Se nombra el pais declarado si esta entre los posibles; si no, el
+         primero que encaje. */
+      const declaradoFicha = PaisesTel.porPais(paisDeclarado);
+      const cual = (declaradoFicha && otro.some((p) => p.iso === declaradoFicha.iso))
+        ? declaradoFicha : otro[0];
+      return res.status(403).json({
+        error: 'Ese numero es de ' + cual.pais + ' pero te conectas desde ' + (paisConexion || 'otro pais') +
+          '. Debes registrarte con el pais donde vives actualmente.',
+        code: 'country_mismatch',
+        detected: paisConexion || '',
+        declared: cual.pais
+      });
+    }
     return res.status(400).json({ error: tel.error, code: 'phone_invalid' });
   }
-  const paisElegido = normalizarPais(country);
-  /* Si el pais elegido es uno de los de la tabla, el numero tiene que ser de
-     ESE pais: no vale el numero de otro. Con "Otro pais" se guarda el pais
-     declarado y el numero tiene que ser un numero real (no inventado). */
-  const fichaElegida = PaisesTel.porPais(paisElegido);
-  if (fichaElegida && PaisesTel.porPais(tel.pais) &&
-      PaisesTel.porPais(tel.pais).iso !== fichaElegida.iso) {
-    return res.status(400).json({
-      error: 'Ese numero es de ' + PaisesTel.porPais(tel.pais).pais + ' pero elegiste ' + fichaElegida.pais +
-        '. Corrige el numero o cambia el pais.',
-      code: 'phone_country_mismatch',
-      declared: fichaElegida.pais,
-      phoneCountry: PaisesTel.porPais(tel.pais).pais
-    });
-  }
-  const paisTelefono = tel.pais;
 
-  /* El pais declarado debe coincidir con el pais real de la conexion (IP).
-     Si la deteccion no es concluyente se deja pasar para no bloquear a nadie. */
-  const geo = await paisPorIp(clientIp(req));
-  const paisDeclarado = normalizarPais(paisTelefono);
-  const paisReal = geo ? normalizarPais(geo.country) : '';
-  if (process.env.COUNTRY_IP_CHECK !== 'off' && paisReal && paisDeclarado && paisReal !== paisDeclarado) {
+  /* El numero tiene que ser del pais desde donde se conecta. */
+  const fichaConexion = PaisesTel.porPais(paisConexion);
+  const fichaTel = PaisesTel.porPais(tel.pais);
+  if (fichaConexion && fichaTel && fichaTel.iso !== fichaConexion.iso) {
     return res.status(403).json({
-      error: 'Tu numero es de ' + paisTelefono + ' pero te conectas desde ' + paisReal +
+      error: 'Ese numero es de ' + fichaTel.pais + ' pero te conectas desde ' + fichaConexion.pais +
         '. Debes registrarte con el pais donde vives actualmente.',
       code: 'country_mismatch',
-      detected: paisReal,
-      declared: paisDeclarado
+      detected: fichaConexion.pais,
+      declared: fichaTel.pais
     });
   }
+  /* El pais de la cuenta es el de la conexion: no se puede poner otro. */
+  const paisTelefono = paisConexion || tel.pais;
   if (!cedula) return res.status(400).json({ error: 'Cedula no valida. Escribe por ejemplo V-12345678' });
   if (!isValidBirth(birthDate)) return res.status(400).json({ error: 'Fecha de nacimiento no valida' });
   /* El correo ya no forma parte del registro: no se valida ni se exige. */

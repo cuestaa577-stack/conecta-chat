@@ -37,7 +37,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Tramites" />
   <meta name="application-name" content="Tramites en Linea" />
-  <link rel="stylesheet" href="styles.css?v=93" />
+  <link rel="stylesheet" href="styles.css?v=94" />
   <link rel="stylesheet" href="styles-agenda.css?v=77" />
   <style>
     /* Pantalla de inicio: la cedula sobre el mismo azul suave de la app, con
@@ -95,12 +95,12 @@
       <label class="field"><span>Cédula de identidad</span><input id="regCedula" type="text" inputmode="numeric" autocomplete="off" placeholder="V-12345678" /></label>
       <label class="field"><span>Fecha de nacimiento</span><input id="regBirth" type="date" autocomplete="bday" /></label>
       <label class="field"><span>Número de celular</span>
-        <input id="regPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+58 412 555 0134" oninput="App.regPhoneChanged()" />
-        <small class="field-hint" id="regPhoneHint">Escribe tu número con el prefijo del país que elegiste, por ejemplo +58 412 555 0134.</small>
+        <input id="regPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Tu número de celular" oninput="App.regPhoneChanged()" />
+        <small class="field-hint" id="regPhoneHint">Escribe tu número tal como lo marcas en tu país, sin prefijo.</small>
       </label>
       <label class="field"><span>País</span>
-        <select id="authCountry" onchange="App.countryChanged()">
-          <option value="">Selecciona tu país</option>
+        <select id="authCountry" onchange="App.countryChanged()" disabled>
+          <option value="">Detectando tu país…</option>
           <option value="Colombia">Colombia</option>
           <option value="Ecuador">Ecuador</option>
           <option value="Chile">Chile</option>
@@ -108,10 +108,11 @@
           <option value="Venezuela">Venezuela</option>
           <option value="Otro">Otro país</option>
         </select>
+        <small class="field-hint">Se detecta automáticamente según el país desde donde te registras y no se puede cambiar.</small>
       </label>
       <div id="authCountryOtherWrap" class="hidden">
         <label class="field"><span>¿Cuál país?</span>
-          <input id="authCountryOther" type="text" autocomplete="country-name" autocapitalize="words" placeholder="Escribe el nombre de tu país" oninput="App.countryChanged()" />
+          <input id="authCountryOther" type="text" autocomplete="country-name" autocapitalize="words" placeholder="Escribe el nombre de tu país" oninput="App.countryChanged()" readonly />
         </label>
       </div>
       <label class="field"><span>Contraseña</span>
@@ -722,7 +723,7 @@
       <p class="muted" style="font-size:13px;margin:0 0 12px">El nombre no se puede cambiar.</p>
       <label class="field"><span>Numero de celular</span>
         <input id="editPhone" type="tel" inputmode="tel" placeholder="+58 412 555 0134" oninput="App.editPhoneChanged()" />
-        <small class="field-hint" id="editPhoneHint">El pais se toma del prefijo de tu numero y no se puede cambiar.</small>
+        <small class="field-hint" id="editPhoneHint">El país de tu cuenta no se puede cambiar.</small>
       </label>
       <label class="field"><span>Pais (se toma de tu numero)</span>
         <input id="editCountryFixed" type="text" readonly value="" />
@@ -996,7 +997,7 @@
 <script src="pdf-normalize.js"></script>
 <script src="huella.js"></script>
 <script src="paises.js"></script>
-<script src="app.js?v=95"></script>
+<script src="app.js?v=96"></script>
 <script src="fileviewer.js"></script>
 <script>
   (function(){

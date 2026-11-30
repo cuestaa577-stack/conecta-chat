@@ -191,6 +191,34 @@
     return { ok: false, error: 'Ese numero no tiene un formato valido. Escribelo con el prefijo de tu pais, por ejemplo +58 412 555 0134' };
   }
 
+  /* Paises cuyo formato LOCAL encaja con estos digitos (sin prefijo). Sirve
+     para decir "ese numero es de Colombia" cuando la persona se conecta desde
+     otro pais, en vez de un "puede ser de varios paises". */
+  function paisesPosibles(numero) {
+    var crudo = String(numero == null ? '' : numero).trim();
+    if (!crudo) return [];
+    if (crudo.charAt(0) === '+' || /^00/.test(soloDigitos(crudo))) return [];
+    return aceptanLocal(soloDigitos(crudo));
+  }
+
+  /* Detectar el numero DENTRO de un pais concreto: se prueba primero el formato
+     local de ESE pais (el numero se escribe sin prefijo) y, si no encaja, se
+     detecta normal. Asi "300 123 4567" desde Colombia es Colombia y no una
+     lista de paises posibles. */
+  function detectarEn(numero, pais) {
+    var ficha = porPais(pais);
+    var crudo = String(numero == null ? '' : numero).trim();
+    if (!ficha || !crudo) return detectar(numero, pais);
+    var digitos = soloDigitos(crudo);
+    var internacional = crudo.charAt(0) === '+' || /^00/.test(digitos);
+    if (!internacional) {
+      var local = (ficha.trunk && digitos.indexOf(ficha.trunk) === 0)
+        ? digitos.slice(ficha.trunk.length) : digitos;
+      if (ficha.intl.test(local)) return armar(ficha, local);
+    }
+    return detectar(numero, pais);
+  }
+
   /* Atajo: solo el pais, o '' si el numero no es valido. */
   function paisDe(numero, paisIp) {
     var d = detectar(numero, paisIp);
@@ -226,6 +254,8 @@
   return {
     PAISES: PAISES,
     detectar: detectar,
+    detectarEn: detectarEn,
+    paisesPosibles: paisesPosibles,
     paisDe: paisDe,
     normalizar: normalizar,
     formatear: formatear,
