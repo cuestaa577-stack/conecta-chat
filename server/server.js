@@ -3099,7 +3099,7 @@ function avisarCitaAgendada(t) {
   const texto = 'Hola ' + nombre + ': tu cita de ' + (t.serviceLabel || 'tu tramite')
     + ' quedo confirmada para el ' + cuando + '. Es virtual, por esta misma aplicacion:'
     + ' a tu hora entra y confirma. Si no confirmas en los 10 minutos siguientes, la cita se libera.'
-    + ' Te avisaremos otra vez un dia antes y el mismo dia.';
+    + ' Te enviaremos un recordatorio el mismo dia de la cita, a partir de las 7:00 de la manana.';
   const enviado = mensajeDeAviso(t.chatId, autorId, texto);
   if (enviado) {
     c.avisoAgenda = now();
@@ -3109,44 +3109,87 @@ function avisarCitaAgendada(t) {
   return enviado;
 }
 
-/* Revisa las citas y avisa: un dia antes (entre 26 y 12 horas) y el mismo
-   dia (de 12 horas antes hasta 1 hora despues). Cada aviso se manda una vez. */
+/* Fecha del calendario (YYYY-MM-DD) de un momento, escrita en hora de
+   Venezuela. Se arma con Intl para no depender de la zona del servidor, que
+   en Hyperlift corre en UTC. */
+function fechaIsoCaracas(ms) {
+  try {
+    const partes = new Intl.DateTimeFormat('en-CA', {
+      year: 'numeric', month: '2-digit', day: '2-digit', timeZone: TZ_CITA,
+    }).formatToParts(new Date(ms));
+    const v = {};
+    partes.forEach((p) => { v[p.type] = p.value; });
+    if (v.year && v.month && v.day) return v.year + '-' + v.month + '-' + v.day;
+  } catch (e) { /* se usa el calculo de abajo */ }
+  const d = new Date(ms - OFFSET_CITA_MIN * 60000);
+  return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+}
+
+/* Hora del dia (0-23) de un momento, en hora de Venezuela. */
+function horaCaracas(ms) {
+  try {
+    const h = new Intl.DateTimeFormat('en-GB', {
+      hour: '2-digit', hourCycle: 'h23', timeZone: TZ_CITA,
+    }).format(new Date(ms));
+    const n = Number(String(h).replace(/[^0-9]/g, ''));
+    if (Number.isFinite(n)) return n % 24;
+  } catch (e) { /* se usa el calculo de abajo */ }
+  const d = new Date(ms - OFFSET_CITA_MIN * 60000);
+  return d.getUTCHours();
+}
+
+/* Hora (de Venezuela) a partir de la cual sale el recordatorio del dia. */
+const HORA_AVISO_CITA = 7;
+
+/* Recordatorio de la cita: UNA sola vez, el MISMO DIA de la cita y a partir
+   de las 7:00 de la manana.
+
+   Antes se avisaba "un dia antes" y "el mismo dia" con ventanas de horas
+   corridas (de 26 a 12 horas y de 12 horas a 1 hora despues). Eso no miraba
+   el calendario: el aviso de "hoy es tu cita" salia la noche anterior, por
+   ejemplo a las 20:00 del domingo para una cita del lunes a las 09:00. Ahora
+   la condicion es el dia del calendario en hora de Venezuela, mas la hora de
+   arranque, y la marca c.avisoDia lo manda una sola vez por cita. */
 function avisarCitas() {
   const admin = Object.values(db.users).find((u) => u.role === 'admin');
   const autorId = admin ? admin.id : null;
   let cambios = false;
+  const ahoraMs = Date.now();
+  const hoy = fechaIsoCaracas(ahoraMs);
+  const horaAhora = horaCaracas(ahoraMs);
+
   Object.values(tramitesDb()).forEach((t) => {
     const c = t.cita;
     if (!c || !c.fecha || !c.hora) return;
     if (c.estado === 'cancelada') return;
-    const falta = citaMomento(c) - Date.now();
+    /* Una sola vez por cita: si ya salio el recordatorio, no se repite. */
+    if (c.avisoDia) return;
+
+    const momento = citaMomento(c);
+
+    /* Solo si la cita es HOY, contando el dia del calendario en Caracas. */
+    if (fechaIsoCaracas(momento) !== hoy) return;
+    /* Solo a partir de las 7:00 de la manana. Si por un dato viejo la cita
+       quedara antes de esa hora, se usa la hora de la propia cita, para que
+       el recordatorio no se quede sin salir nunca. */
+    const desdeHora = Math.min(HORA_AVISO_CITA, horaCaracas(momento));
+    if (horaAhora < desdeHora) return;
+    /* Y solo hasta una hora despues de la cita: mas tarde ya no sirve. */
+    if (ahoraMs > momento + 60 * 60 * 1000) return;
+
     const owner = db.users[t.userId] || {};
     const nombre = owner.name || 'la persona';
-    const cuando = textoCuando(citaMomento(c));
+    const cuando = textoCuando(momento);
 
-    const esVispera = falta <= 26 * 3600000 && falta > 12 * 3600000;
-    const esDia = falta <= 12 * 3600000 && falta > -1 * 3600000;
-
-    if (esVispera && !c.aviso24) {
-      c.aviso24 = now();
-      cambios = true;
-      if (autorId && t.chatId) {
-        mensajeDeAviso(t.chatId, autorId, 'Hola ' + nombre + ': te recuerdo que tu cita de ' + (t.serviceLabel || 'tu tramite') + ' es manana, ' + cuando + '. Es virtual, por esta misma aplicacion: entra a tu hora y confirma. Si no confirmas en los 10 minutos siguientes, la cita se libera.');
-      }
-      if (admin) {
-        enviarPush(admin.id, { title: 'Cita manana', body: nombre + ' - ' + cuando, url: './?panel=1', tag: 'cita-admin:' + t.id });
-      }
+    /* Se marca ANTES de enviar: si el proceso se reinicia a mitad del envio,
+       el aviso no se duplica en la siguiente pasada. */
+    c.avisoDia = ahoraMs;
+    cambios = true;
+    if (autorId && t.chatId) {
+      mensajeDeAviso(t.chatId, autorId, 'Hola ' + nombre + ': hoy es tu cita de ' + (t.serviceLabel || 'tu tramite') + ', ' + cuando + '. Es virtual, por esta misma aplicacion: entra a tu hora y confirma. Si no confirmas en los 10 minutos siguientes, la cita se libera.');
     }
-
-    if (esDia && !c.avisoDia) {
-      c.avisoDia = now();
-      cambios = true;
-      if (autorId && t.chatId) {
-        mensajeDeAviso(t.chatId, autorId, 'Hola ' + nombre + ': hoy es tu cita de ' + (t.serviceLabel || 'tu tramite') + ', ' + cuando + '. Entra a la aplicacion a tu hora y confirma.');
-      }
-      if (admin) {
-        enviarPush(admin.id, { title: 'Cita hoy', body: nombre + ' - ' + cuando, url: './?panel=1', tag: 'cita-admin-dia:' + t.id });
-      }
+    if (admin) {
+      enviarPush(admin.id, { title: 'Cita hoy', body: nombre + ' - ' + cuando, url: './?panel=1', tag: 'cita-admin-dia:' + t.id });
     }
   });
   if (cambios) save();
@@ -5352,7 +5395,8 @@ wss.on('connection', (ws, req) => {
   } catch (e) { console.error('[referencias foto] ' + e.message); }
   /* Mueve a la nube las copias pesadas que quedaron dentro de la base. */
   try { await migrarArchivosPesados(); } catch (e) { console.error('[archivos] ' + e.message); }
-  /* Avisos de cita: un dia antes y el mismo dia. Se revisan al arrancar y cada 10 minutos. */
+  /* Recordatorio de la cita: el mismo dia, desde las 7:00, una sola vez.
+     Se revisa al arrancar y cada minuto. */
   try { recuperarCitasDeFichas(); } catch (e) { console.error('Recuperar citas:', e.message); }
   /* Las citas viejas quedaron con la hora corrida (se guardaban en UTC). Se
      reescriben con la hora real escrita en el mensaje de cada persona. */

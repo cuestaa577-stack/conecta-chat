@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v9.40';
+  const APP_VERSION = 'v9.41';
 
   /* Tamano maximo de un documento (PDF o foto) que la app acepta.
      ---------------------------------------------------------------------
@@ -3066,7 +3066,7 @@ const App = (() => {
       cuerpo += '<div class="cita-grupo">' + esc(g) + ' (' + items.length + ')</div>' + items.map(tarjeta).join('');
     });
     return '<div class="panel"><h3>Personas con cita (' + lista.length + ')</h3>'
-      + '<p class="pnote muted">De la cita mas proxima a la mas lejana. Se avisa a la persona y a ti un dia antes y el mismo dia.</p>'
+      + '<p class="pnote muted">De la cita mas proxima a la mas lejana. Se avisa a la persona y a ti una sola vez, el mismo dia de la cita desde las 7:00 de la manana.</p>'
       + cuerpo + '</div>';
   }
 
