@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v9.42';
+  const APP_VERSION = 'v9.43';
 
   /* Tamano maximo de un documento (PDF o foto) que la app acepta.
      ---------------------------------------------------------------------
@@ -1629,9 +1629,7 @@ const App = (() => {
         <div class="options">
           ${svcDef.options.map((o) => `
             <button class="option" onclick="App.pickOption('${o.key}')">
-              <span class="option-ic">
-                <svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg>
-              </span>
+              <span class="option-ic">${iconoSubtipo(svc, o.key)}</span>
               <span class="option-title">${esc(o.label)}${
                 precioDelTramite(svc, o.key, '') ? `<small class="option-price">${esc(precioDelTramite(svc, o.key, ''))}</small>` : ''}</span>
               <span class="chev"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
@@ -1837,6 +1835,46 @@ const App = (() => {
     licencia: 'Licencia de conducir',
     antecedentes: 'Antecedentes penales'
   };
+
+  /* Icono de cada TIPO de tramite (no uno generico para todos).
+     ---------------------------------------------------------------------
+     Antes los cuatro tipos de cedula y los dos de licencia compartian el
+     mismo chulo, asi que no se distinguia un tramite de otro. Ahora cada
+     opcion lleva un dibujo que se entiende a simple vista:
+       cedula renovacion  -> tarjeta con flecha circular (renovar)
+       cedula extravio    -> tarjeta con lupa (buscar la que se perdio)
+       cedula deterioro   -> tarjeta partida (esta danada)
+       cedula hurto       -> tarjeta con escudo y aviso (fue robada)
+       licencia primera   -> volante (empezar a conducir)
+       licencia renovacion-> volante con flecha circular
+       antecedentes       -> documento con sello (apostillado) o con chulo
+     Son SVG de trazo, iguales al resto de la app (heredan el color). */
+  const ICONO_SUBTIPO = {
+    cedula: {
+      renovacion: '<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.2"/><circle cx="7.6" cy="11" r="1.7"/><path d="M4.9 15.4c.5-1.2 1.5-1.9 2.7-1.9s2.2.7 2.7 1.9"/><path d="M17.6 9.4a3.1 3.1 0 11-2.6 4.8"/><path d="M14.4 9.2h1.6v1.6"/></svg>',
+      extravio: '<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.2"/><circle cx="7.6" cy="11" r="1.7"/><path d="M4.9 15.4c.5-1.2 1.5-1.9 2.7-1.9s2.2.7 2.7 1.9"/><circle cx="16.6" cy="11.4" r="2.4"/><path d="M18.4 13.2l2 2"/></svg>',
+      deterioro: '<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.2"/><circle cx="7.6" cy="11" r="1.7"/><path d="M4.9 15.4c.5-1.2 1.5-1.9 2.7-1.9s2.2.7 2.7 1.9"/><path d="M15.2 6.4l-1.4 3.1 2.2 1.6-1.6 2.6 1.1 2.1"/></svg>',
+      hurto: '<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.2"/><circle cx="7.6" cy="11" r="1.7"/><path d="M4.9 15.4c.5-1.2 1.5-1.9 2.7-1.9s2.2.7 2.7 1.9"/><path d="M16.6 8.6l2.6 1.1v2c0 1.6-1.1 2.9-2.6 3.3-1.5-.4-2.6-1.7-2.6-3.3v-2z"/><path d="M16.6 11.4v1.2"/></svg>',
+    },
+    licencia: {
+      primera: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="2.6"/><path d="M12 3.4v6M4.6 16.2l5.2-3M19.4 16.2l-5.2-3"/></svg>',
+      renovacion: '<svg viewBox="0 0 24 24"><circle cx="11" cy="12" r="7.4"/><circle cx="11" cy="12" r="2.2"/><path d="M11 4.6v5.2M4.6 15.6l4.4-2.6M17.4 15.6l-4.4-2.6"/><path d="M19.4 5.6a3.4 3.4 0 11-2.9 5.2"/><path d="M16.2 5.4h1.8v1.8"/></svg>',
+    },
+    antecedentes: {
+      sin_apostillar: '<svg viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20a1 1 0 01-1 1H6a1 1 0 01-1-1V4.5a1 1 0 011-1z"/><path d="M14 3.6V8h4"/><path d="M8.4 13.6l1.6 1.6 3.2-3.4"/></svg>',
+      apostillado: '<svg viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20a1 1 0 01-1 1H6a1 1 0 01-1-1V4.5a1 1 0 011-1z"/><path d="M14 3.6V8h4"/><circle cx="11" cy="14.4" r="2.6"/><path d="M9.4 16.6l-.7 3.2 2.3-1.2 2.3 1.2-.7-3.2"/></svg>',
+    },
+  };
+
+  /* Devuelve el SVG del tipo de tramite. Si no hay uno propio, cae en el
+     icono del servicio (nunca en un chulo generico). */
+  function iconoSubtipo(service, subtype) {
+    const s = String(service || '').toLowerCase();
+    const t = String(subtype || '').toLowerCase();
+    const grupo = ICONO_SUBTIPO[s];
+    if (grupo && grupo[t]) return grupo[t];
+    return '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
+  }
   /* Devuelve el <img> del icono del tramite, o '' si la conversacion no tiene
      tramite (por ejemplo, un chat abierto a mano). */
   function iconoTramite(service, clase) {
@@ -7580,6 +7618,7 @@ const App = (() => {
   return {
     authTab, submitLogin, submitRegister, showAdminAuth, submitAdminLogin, submitRecover,
     back, pickService, pickConfirm, pickModo, citaMes, pickCita, pickHora, continuarAgenda,
+    __iconoSubtipo: iconoSubtipo,
     pickOption, pickGrade, continuarPrecio, pickBlood, guardarDatosFlow, startChat,
     openChats, openChat, filtrarChats, sendText, onType, openAttach, closeAttach, pickFile,
     openProfile, pickAvatar, saveProfileChanges, renderMyData, toggleMyData, autoVerifyCedula, openEditData, closeEditData, savePersonalData, deleteChat, borrarChatDeLista,
