@@ -1846,6 +1846,34 @@ const App = (() => {
     return `<img class="${clase || 'chat-ic-tramite'}" src="${src}" alt="${esc(nombre)}" title="${esc(nombre)}" loading="lazy" />`;
   }
 
+  /* Quita un mensaje del estado local y recalcula la vista previa de la lista.
+     Sin esto, al borrar para todos la burbuja desaparecia del chat pero la
+     lista de conversaciones seguia mostrando el texto del mensaje borrado
+     como "ultimo mensaje": quedaba un rastro visible del mensaje eliminado. */
+  function quitarMensajeDeEstado(chatId, msgId) {
+    const tieneCache = Array.isArray(state.messages[chatId]);
+    const lista = tieneCache ? state.messages[chatId] : [];
+    const i = lista.findIndex((x) => x && x.id === msgId);
+    if (i >= 0) lista.splice(i, 1);
+    const c = (state.chats || []).find((x) => x && x.id === chatId);
+    if (c) {
+      if (tieneCache) {
+        const ultimo = lista.length ? lista[lista.length - 1] : null;
+        c.lastMessage = ultimo;
+        if (ultimo) c.updatedAt = ultimo.ts;
+      } else if (c.lastMessage && c.lastMessage.id === msgId) {
+        c.lastMessage = null;
+      }
+    }
+    /* El cache guardaba la conversacion con el mensaje dentro: si no se borra,
+       al recargar sin red volvia a aparecer. */
+    borrarCache('/api/chats/' + chatId + '/messages');
+    borrarCache('/api/chats');
+    if (chatId === state.currentChatId) renderMessages();
+    renderChats();
+    pintarBadges();
+  }
+
   function renderChats() {
     const list = $('#chatsList');
     if (!list) return;
@@ -2298,12 +2326,9 @@ const App = (() => {
         method: 'POST',
         body: JSON.stringify({ modo: modo === 'todos' ? 'todos' : 'mi' }),
       });
-      const lista = state.messages[chatId] || [];
-      const i = lista.findIndex((m) => m.id === msgId);
-      if (i >= 0) lista.splice(i, 1);
-      /* Sin esto el cache devolvia el mensaje borrado al recargar sin red. */
-      borrarCache('/api/chats/' + chatId + '/messages');
-      renderMessages();
+      /* Se quita del estado y se recalcula la vista previa de la lista: si no,
+         el texto del mensaje borrado seguia viendose como ultimo mensaje. */
+      quitarMensajeDeEstado(chatId, msgId);
       toast(modo === 'todos' ? 'Mensaje borrado para todos' : 'Mensaje borrado para ti');
     } catch (e) { toast(e.message, 'bad'); }
   }
@@ -5497,13 +5522,9 @@ const App = (() => {
           });
           if (m.chatId === state.currentChatId) renderMessages();
         } else if (m.type === 'message:deleted') {
-          const lista = state.messages[m.chatId] || [];
-          const i = lista.findIndex((x) => x && x.id === m.messageId);
-          if (i >= 0) lista.splice(i, 1);
-          /* El cache guardaba la conversacion con el mensaje dentro: si no se
-             borra, al recargar sin red volvia a aparecer. */
-          borrarCache('/api/chats/' + m.chatId + '/messages');
-          if (m.chatId === state.currentChatId) renderMessages();
+          /* El otro lado borro el mensaje: desaparece de la conversacion Y de la
+             vista previa de la lista, sin dejar texto ni aviso de "eliminado". */
+          quitarMensajeDeEstado(m.chatId, m.messageId);
         } else if (m.type === 'chat:bloqueo') {
           /* El gestor inhabilito (o habilito) a la persona: el aviso sale en el
              acto, sin esperar a recargar la conversacion. */
