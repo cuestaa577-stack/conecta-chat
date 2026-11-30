@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v9.49';
+  const APP_VERSION = 'v9.50';
 
   /* Marca del anuncio de Facebook, capturada AL CARGAR el script.
      ---------------------------------------------------------------------
@@ -993,7 +993,7 @@ const App = (() => {
     try {
       const data = await api('/api/register', {
         method: 'POST',
-        body: JSON.stringify({ name, nombres, apellidos, cedula, birthDate, email: '', password, country, phone, vid: idVisitante() }),
+        body: JSON.stringify({ name, nombres, apellidos, cedula, birthDate, password, country, phone, vid: idVisitante() }),
       });
       // Si el servidor ya entrego sesion (correo opcional), se entra de una.
       if (data && data.token) {

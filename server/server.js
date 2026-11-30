@@ -1641,7 +1641,9 @@ app.post('/api/register', async (req, res) => {
   const name = (String(body.name || '').trim() || [nombres, apellidos].filter(Boolean).join(' ')).trim();
   const cedula = normalizeCedula(body.cedula);
   const birthDate = String(body.birthDate || '').trim();
-  const email = String(body.email || '').trim().toLowerCase();
+  /* El registro pide solo seis datos: nombres, apellidos, cedula, fecha de
+     nacimiento, celular y contrasena. El correo ya no se pide ni se guarda. */
+  const email = '';
   const password = String(body.password || '');
   const country = String(body.country || '').trim();
   const phoneCrudo = String(body.phone || '').trim();
@@ -1689,9 +1691,7 @@ app.post('/api/register', async (req, res) => {
   }
   if (!cedula) return res.status(400).json({ error: 'Cedula no valida. Escribe por ejemplo V-12345678' });
   if (!isValidBirth(birthDate)) return res.status(400).json({ error: 'Fecha de nacimiento no valida' });
-  /* El correo es OPCIONAL: la cuenta se crea con los datos personales y la
-     clave que la persona inventa. Si escribe un correo se valida el formato. */
-  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ error: 'Correo electronico no valido' });
+  /* El correo ya no forma parte del registro: no se valida ni se exige. */
   if (password.length < 8) return res.status(400).json({ error: 'La contrasena debe tener al menos 8 caracteres' });
   const existing = Object.values(db.users).find((u) => u.cedula === cedula);
   if (existing) {
@@ -1728,7 +1728,7 @@ app.post('/api/register', async (req, res) => {
     return res.status(409).json({ error: 'Ese correo ya tiene una cuenta' });
   }
 
-  const user = makeUser(name, tel.internacional, password, { country: paisTelefono, email });
+  const user = makeUser(name, tel.internacional, password, { country: paisTelefono });
   user.cedula = cedula;
   user.birthDate = birthDate;
   /* El pais queda fijado por el telefono: no se puede cambiar despues. */
@@ -1771,7 +1771,7 @@ app.post('/api/register', async (req, res) => {
       ok: true,
       token: tokenFor(user),
       user: publicUser(user),
-      emailPending: !!email,
+      emailPending: false,
       codeSent: false,
     });
   }
