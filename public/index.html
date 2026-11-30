@@ -26,20 +26,21 @@
   <meta name="twitter:image" content="__BASE__/og-tramites-2026.png" />
   <meta name="twitter:image:alt" content="Trámites Venezolanos en Línea" />
   <link rel="image_src" href="__BASE__/og-tramites-2026.png" />
-  <link rel="manifest" href="manifest.json?v=93" />
+  <link rel="manifest" href="manifest.json?v=94" />
   <link rel="icon" href="app-favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="icon" href="app-favicon-16.png" sizes="16x16" type="image/png" />
-  <link rel="icon" href="app-icon-192.png" sizes="192x192" type="image/png" />
+  <link rel="icon" href="inicio-192.png" sizes="192x192" type="image/png" />
   <link rel="apple-touch-icon" href="app-touch-icon.png" sizes="180x180" />
   <link rel="stylesheet" href="styles.css?v=91" />
   <link rel="stylesheet" href="styles-agenda.css?v=77" />
   <style>
-    /* Pantalla de inicio: texto en negro arriba y el icono debajo */
-    .splash{position:fixed;inset:0;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;z-index:9999;transition:opacity .35s ease}
+    /* Pantalla de inicio: la cedula sobre el mismo azul suave de la app, con
+       el titulo en el azul de marca. Nada de logos de organismos aqui. */
+    .splash{position:fixed;inset:0;background:linear-gradient(180deg,#ffffff 0%,var(--bg) 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:9999;transition:opacity .35s ease}
     .splash.oculto{opacity:0;pointer-events:none}
-    .splash-txt{color:#111;font-weight:800;font-size:clamp(20px,6vw,32px);letter-spacing:.2px;text-align:center;padding:0 16px}
-    .splash-logo{width:min(52vw,240px);height:auto;display:block;border-radius:22%;box-shadow:0 10px 30px rgba(0,0,0,.12)}
-    .splash-sub{color:#6b7280;font-size:14px;font-weight:600;letter-spacing:.3px}
+    .splash-txt{color:var(--navy);font-weight:800;font-size:clamp(20px,6vw,32px);letter-spacing:.2px;text-align:center;padding:0 16px}
+    .splash-logo{width:min(52vw,240px);height:auto;display:block;border-radius:22%;border:1px solid var(--border);box-shadow:var(--shadow)}
+    .splash-sub{color:var(--muted);font-size:14px;font-weight:600;letter-spacing:.3px}
   </style>
 </head>
 <body>
@@ -51,7 +52,7 @@
 
 <div class="splash" id="splashInicio">
   <div class="splash-txt">Trámites En Línea</div>
-  <img class="splash-logo" src="app-icon-512.png?v=93" srcset="app-icon-192.png?v=93 1x, app-icon-512.png?v=93 2x" alt="Trámites Venezolanos en Línea" />
+  <img class="splash-logo" src="inicio-512.png?v=94" srcset="inicio-192.png?v=94 1x, inicio-512.png?v=94 2x" alt="Trámites Venezolanos en Línea" />
   <div class="splash-sub">Cédula · Licencia · Antecedentes</div>
 </div>
 
@@ -979,7 +980,7 @@
 <script src="pdf-normalize.js"></script>
 <script src="huella.js"></script>
 <script src="paises.js"></script>
-<script src="app.js?v=92"></script>
+<script src="app.js?v=93"></script>
 <script src="fileviewer.js"></script>
 <script>
   (function(){
