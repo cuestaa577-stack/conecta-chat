@@ -31,7 +31,7 @@
   <link rel="icon" href="app-favicon-16.png" sizes="16x16" type="image/png" />
   <link rel="icon" href="inicio-192.png" sizes="192x192" type="image/png" />
   <link rel="apple-touch-icon" href="app-touch-icon.png" sizes="180x180" />
-  <link rel="stylesheet" href="styles.css?v=91" />
+  <link rel="stylesheet" href="styles.css?v=92" />
   <link rel="stylesheet" href="styles-agenda.css?v=77" />
   <style>
     /* Pantalla de inicio: la cedula sobre el mismo azul suave de la app, con
@@ -100,12 +100,22 @@
         <input id="regPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+58 412 555 0134" oninput="App.regPhoneChanged()" />
         <small class="field-hint" id="regPhoneHint">Escribe tu número con el prefijo de tu país. El país se toma de ahí.</small>
       </label>
-      <label class="field"><span>País (se toma de tu número)</span>
-        <input id="authCountryFixed" type="text" readonly value="" placeholder="Se detecta al escribir tu número" />
+      <label class="field"><span>País</span>
+        <select id="authCountry" onchange="App.countryChanged()">
+          <option value="">Selecciona tu país</option>
+          <option value="Colombia">Colombia</option>
+          <option value="Ecuador">Ecuador</option>
+          <option value="Chile">Chile</option>
+          <option value="Peru">Perú</option>
+          <option value="Venezuela">Venezuela</option>
+          <option value="Otro">Otro país</option>
+        </select>
       </label>
-      <input id="authCountry" type="hidden" value="" />
-      <input id="authCountryOther" type="hidden" value="" />
-      <div id="authCountryOtherWrap" class="hidden"></div>
+      <div id="authCountryOtherWrap" class="hidden">
+        <label class="field"><span>¿Cuál país?</span>
+          <input id="authCountryOther" type="text" autocomplete="country-name" autocapitalize="words" placeholder="Escribe el nombre de tu país" oninput="App.countryChanged()" />
+        </label>
+      </div>
       <p class="geo-hint" id="geoHint"></p>
       <p class="geo-alert hidden" id="geoAlert"></p>
       <button class="btn primary" id="registerBtn" onclick="App.submitRegister()">Crear cuenta</button>
@@ -980,7 +990,7 @@
 <script src="pdf-normalize.js"></script>
 <script src="huella.js"></script>
 <script src="paises.js"></script>
-<script src="app.js?v=93"></script>
+<script src="app.js?v=94"></script>
 <script src="fileviewer.js"></script>
 <script>
   (function(){

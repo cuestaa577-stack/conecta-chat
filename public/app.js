@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v9.48';
+  const APP_VERSION = 'v9.49';
 
   /* Marca del anuncio de Facebook, capturada AL CARGAR el script.
      ---------------------------------------------------------------------
@@ -814,24 +814,62 @@ const App = (() => {
   function countryChanged() {
     const sel = $('#authCountry');
     const wrap = $('#authCountryOtherWrap');
-    if (!sel || !wrap) return;
+    if (!sel) return;
     const esOtro = sel.value === 'Otro';
-    wrap.classList.toggle('hidden', !esOtro);
+    if (wrap) wrap.classList.toggle('hidden', !esOtro);
     if (esOtro) {
       const otro = $('#authCountryOther');
-      if (otro) setTimeout(() => { try { otro.focus(); } catch (e) {} }, 60);
+      if (otro) setTimeout(() => { try { if (!otro.value) otro.focus(); } catch (e) {} }, 60);
     }
+    /* El numero se vuelve a revisar contra el pais que se acaba de elegir. */
+    regPhoneChanged();
     comprobarPais();
   }
 
+  /* Pais declarado en el selector. Con "Otro pais" devuelve lo que se escribio
+     en el campo de al lado. */
   function paisElegido() {
     const sel = $('#authCountry');
     if (!sel) return '';
     if (sel.value === 'Otro') {
       const otro = $('#authCountryOther');
-      return otro ? otro.value.trim() : '';
+      return otro ? String(otro.value || '').trim() : '';
     }
-    return sel.value;
+    return String(sel.value || '').trim();
+  }
+
+  /* Nombre canonico de un pais escrito de cualquier forma (con o sin tilde,
+     nombre completo o iso). Devuelve '' si no es un pais de la tabla. */
+  function paisCanonico(nombre) {
+    const limpiar = (v) => String(v == null ? '' : v).normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+    const n = limpiar(nombre);
+    if (!n) return '';
+    const lista = (PaisesTel && PaisesTel.PAISES) || [];
+    for (let i = 0; i < lista.length; i++) {
+      if (limpiar(lista[i].pais) === n || limpiar(lista[i].iso) === n) return lista[i].pais;
+    }
+    return '';
+  }
+
+  /* El pais elegido y el prefijo del numero tienen que ser el mismo: asi nadie
+     entra con un numero inventado ni con el de otro pais. */
+  function revisarPaisTelefono() {
+    const elegidoCrudo = paisElegido();
+    const el = $('#regPhone');
+    const valor = el ? String(el.value || '').trim() : '';
+    if (!valor) return { ok: false, sinNumero: true };
+    const tel = PaisesTel.detectar(valor, elegidoCrudo || paisDetectado);
+    if (!tel.ok) return { ok: false, tel, error: tel.error };
+    if (!elegidoCrudo) return { ok: false, sinPais: true, tel };
+    const elegido = paisCanonico(elegidoCrudo);
+    if (!elegido) {
+      return { ok: false, tel, error: 'No reconocemos "' + elegidoCrudo + '" como un pais. Escribelo como se llama, por ejemplo Argentina.' };
+    }
+    if (paisCanonico(tel.pais) !== elegido) {
+      return { ok: false, tel, error: 'Ese numero es de ' + tel.pais + ' pero elegiste ' + elegido + '. Corrige el numero o cambia el pais.' };
+    }
+    return { ok: true, tel, pais: elegido };
   }
 
   function mostrarGeo(texto, tipo) {
@@ -861,18 +899,21 @@ const App = (() => {
         ? 'Detectamos que te conectas desde <b>' + esc(paisDetectado) + '</b>.'
         : '';
     }
-    // Preselecciona el pais real si esta en la lista
+    /* Preselecciona el pais de la conexion SOLO si la persona todavia no
+       eligio uno: nunca se le pisa lo que ya selecciono. */
     const sel = $('#authCountry');
-    if (sel && paisDetectado) {
+    if (sel && paisDetectado && !sel.value) {
+      const canon = paisCanonico(paisDetectado);
       const opciones = Array.from(sel.options).map((o) => o.value);
-      if (opciones.includes(paisDetectado)) sel.value = paisDetectado;
+      if (canon && opciones.includes(canon)) sel.value = canon;
       else {
         sel.value = 'Otro';
         const otro = $('#authCountryOther');
-        if (otro) otro.value = paisDetectado;
+        if (otro && !otro.value) otro.value = paisDetectado;
         const wrap = $('#authCountryOtherWrap');
         if (wrap) wrap.classList.remove('hidden');
       }
+      regPhoneChanged();
     }
     return paisDetectado;
   }
@@ -898,25 +939,31 @@ const App = (() => {
 
   /* Al escribir el telefono se detecta el pais y se muestra fijo. La persona
      no puede cambiarlo: el prefijo del numero manda. */
+  /* Al escribir el numero se comprueba que corresponda al pais elegido en el
+     selector y se muestra el formato real de ese pais. */
   function regPhoneChanged() {
     const el = $('#regPhone');
-    const fijo = $('#authCountryFixed');
     const hint = $('#regPhoneHint');
-    if (!el) return;
-    const valor = (el.value || '').trim();
+    if (!el || !hint) return;
+    const valor = String(el.value || '').trim();
     if (!valor) {
-      if (fijo) fijo.value = '';
-      if (hint) { hint.textContent = 'Escribe tu numero con el prefijo de tu pais. El pais se toma de ahi.'; hint.classList.remove('bad'); }
+      hint.textContent = 'Escribe tu numero con el prefijo del pais que elegiste, por ejemplo +58 412 555 0134.';
+      hint.classList.remove('bad');
       return;
     }
-    const tel = PaisesTel.detectar(valor, paisDetectado);
-    if (tel.ok) {
-      if (fijo) fijo.value = tel.pais;
-      if (hint) { hint.textContent = 'Pais: ' + tel.pais + ' \u00b7 formato ' + tel.ayuda; hint.classList.remove('bad'); }
-    } else {
-      if (fijo) fijo.value = '';
-      if (hint) { hint.textContent = tel.error; hint.classList.add('bad'); }
+    const r = revisarPaisTelefono();
+    if (r.ok) {
+      hint.textContent = 'Numero de ' + r.tel.pais + ' \u00b7 formato ' + r.tel.ayuda;
+      hint.classList.remove('bad');
+      return;
     }
+    if (r.sinPais) {
+      hint.textContent = 'Tu numero es de ' + r.tel.pais + ' \u00b7 formato ' + r.tel.ayuda + '. Elige tu pais arriba.';
+      hint.classList.remove('bad');
+      return;
+    }
+    hint.textContent = r.error;
+    hint.classList.add('bad');
   }
 
   async function submitRegister() {
@@ -935,11 +982,12 @@ const App = (() => {
     if (!cedulaOk(cedula)) return toast('La cedula debe tener al menos 8 digitos');
     if (!birthDate) return toast('Escribe tu fecha de nacimiento');
     if (password.length < 8) return toast('La contrasena debe tener al menos 8 caracteres');
-    /* El pais NO se elige: sale del prefijo del telefono. Si el numero no tiene
-       el formato real de ningun pais, no se deja crear la cuenta. */
-    const tel = PaisesTel.detectar(phone, paisDetectado);
-    if (!tel.ok) return toast(tel.error, 'bad');
-    const country = tel.pais;
+    /* El pais se elige en el selector y el numero tiene que ser de ese pais:
+       si no coincide, no se crea la cuenta. Asi no entra un numero inventado. */
+    if (!paisElegido()) return toast('Elige tu pais', 'bad');
+    const revision = revisarPaisTelefono();
+    if (!revision.ok) return toast(revision.error || 'Revisa tu numero de celular', 'bad');
+    const country = revision.pais;
 
     enviandoRegistro = true;
     try {

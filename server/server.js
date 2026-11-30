@@ -1648,12 +1648,28 @@ app.post('/api/register', async (req, res) => {
 
   if (name.length < 2) return res.status(400).json({ error: 'Escribe tu nombre y apellido' });
 
-  /* El pais NO lo elige la persona: sale del prefijo de su telefono. El numero
-     se valida contra el formato real de ese pais, asi no entra un numero
-     inventado. Si el telefono no es valido, no se crea la cuenta. */
+  /* El pais se elige en el selector del formulario y el numero se valida contra
+     el formato real de ESE pais: si el prefijo no corresponde, no se crea la
+     cuenta. Asi no entra un numero inventado ni el de otro pais. Si no llega
+     ningun pais (llamadas antiguas a la API), se usa el del telefono. */
   const tel = PaisesTel.detectar(phoneCrudo, country);
   if (!tel.ok) {
     return res.status(400).json({ error: tel.error, code: 'phone_invalid' });
+  }
+  const paisElegido = normalizarPais(country);
+  /* Si el pais elegido es uno de los de la tabla, el numero tiene que ser de
+     ESE pais: no vale el numero de otro. Con "Otro pais" se guarda el pais
+     declarado y el numero tiene que ser un numero real (no inventado). */
+  const fichaElegida = PaisesTel.porPais(paisElegido);
+  if (fichaElegida && PaisesTel.porPais(tel.pais) &&
+      PaisesTel.porPais(tel.pais).iso !== fichaElegida.iso) {
+    return res.status(400).json({
+      error: 'Ese numero es de ' + PaisesTel.porPais(tel.pais).pais + ' pero elegiste ' + fichaElegida.pais +
+        '. Corrige el numero o cambia el pais.',
+      code: 'phone_country_mismatch',
+      declared: fichaElegida.pais,
+      phoneCountry: PaisesTel.porPais(tel.pais).pais
+    });
   }
   const paisTelefono = tel.pais;
 

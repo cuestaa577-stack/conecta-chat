@@ -44,10 +44,20 @@
     return String(v == null ? '' : v).replace(/\D/g, '');
   }
 
+  /* Compara sin importar mayusculas ni tildes: "Peru", "Perú" y "PERU" son el
+     mismo pais. Sin esto, el selector manda "Peru" y la tabla guarda "Peru"
+     pero la normalizacion del servidor devuelve "Perú" y no se encontraba. */
+  function plano(v) {
+    var s = String(v == null ? '' : v);
+    try { s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {}
+    return s.trim().toLowerCase();
+  }
+
   function porPais(nombre) {
-    var n = String(nombre || '').trim().toLowerCase();
+    var n = plano(nombre);
+    if (!n) return null;
     for (var i = 0; i < PAISES.length; i++) {
-      if (PAISES[i].pais.toLowerCase() === n || PAISES[i].iso.toLowerCase() === n) return PAISES[i];
+      if (plano(PAISES[i].pais) === n || plano(PAISES[i].iso) === n) return PAISES[i];
     }
     return null;
   }
