@@ -24,21 +24,22 @@
   <meta name="twitter:title" content="Trámites Venezolanos en Línea" />
   <meta name="twitter:description" content="Cédula, licencia y antecedentes penales desde donde estés. Regístrate y te acompañamos paso a paso." />
   <meta name="twitter:image" content="__BASE__/og-tramites-2026.png" />
-  <meta name="twitter:image:alt" content="Tr\u00e1mites Venezolanos en L\u00ednea" />
+  <meta name="twitter:image:alt" content="Trámites Venezolanos en Línea" />
   <link rel="image_src" href="__BASE__/og-tramites-2026.png" />
-  <link rel="manifest" href="manifest.json?v=92" />
+  <link rel="manifest" href="manifest.json?v=93" />
   <link rel="icon" href="app-favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="icon" href="app-favicon-16.png" sizes="16x16" type="image/png" />
   <link rel="icon" href="app-icon-192.png" sizes="192x192" type="image/png" />
   <link rel="apple-touch-icon" href="app-touch-icon.png" sizes="180x180" />
-  <link rel="stylesheet" href="styles.css?v=84" />
+  <link rel="stylesheet" href="styles.css?v=91" />
   <link rel="stylesheet" href="styles-agenda.css?v=77" />
   <style>
     /* Pantalla de inicio: texto en negro arriba y el icono debajo */
     .splash{position:fixed;inset:0;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;z-index:9999;transition:opacity .35s ease}
     .splash.oculto{opacity:0;pointer-events:none}
     .splash-txt{color:#111;font-weight:800;font-size:clamp(20px,6vw,32px);letter-spacing:.2px;text-align:center;padding:0 16px}
-    .splash-logo{width:min(46vw,210px);height:auto;display:block}
+    .splash-logo{width:min(52vw,240px);height:auto;display:block;border-radius:22%;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+    .splash-sub{color:#6b7280;font-size:14px;font-weight:600;letter-spacing:.3px}
   </style>
 </head>
 <body>
@@ -50,7 +51,8 @@
 
 <div class="splash" id="splashInicio">
   <div class="splash-txt">Trámites En Línea</div>
-  <img class="splash-logo" src="icon-512.png?v=91" alt="" />
+  <img class="splash-logo" src="app-icon-512.png?v=93" srcset="app-icon-192.png?v=93 1x, app-icon-512.png?v=93 2x" alt="Trámites Venezolanos en Línea" />
+  <div class="splash-sub">Cédula · Licencia · Antecedentes</div>
 </div>
 
 <!-- ============================ ACCESO ============================ -->
@@ -254,7 +256,7 @@
         <div class="inst-info">
           <div class="linea">
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5l3 1.8"/></svg>
-            <span>Horario de atención <b>7:30 AM - 5:30 PM</b></span>
+            <span>Horario de atención <b>7:30 AM - 6:00 PM</b></span>
           </div>
           <div class="linea">
             <svg viewBox="0 0 24 24"><path d="M5 4h3l2 5-2.5 1.5a12 12 0 006 6L15 14l5 2v3a2 2 0 01-2.2 2A16.5 16.5 0 013 6.2 2 2 0 015 4z"/></svg>
@@ -358,7 +360,7 @@
         <p class="footer-note">Servicio oficial y público para tus trámites de cédula, licencia y antecedentes penales.</p>
         <div class="footer-info">
           <span><b>Contacto:</b> enelextranjerovenezolanos@gmail.com</span>
-          <span><b>Horario:</b> 7:30 AM - 5:30 PM</span>
+          <span><b>Horario:</b> 7:30 AM - 6:00 PM</span>
         </div>
         <div class="footer-legal">© <span id="footerYear">2026</span> Trámites en Línea</div>
       </footer>
@@ -977,14 +979,24 @@
 <script src="pdf-normalize.js"></script>
 <script src="huella.js"></script>
 <script src="paises.js"></script>
-<script src="app.js?v=91"></script>
+<script src="app.js?v=92"></script>
 <script src="fileviewer.js"></script>
 <script>
   (function(){
     var s = document.getElementById('splashInicio');
-    function ocultar(){ if(!s) return; s.classList.add('oculto'); setTimeout(function(){ s.style.display = 'none'; }, 420); }
-    window.addEventListener('load', function(){ setTimeout(ocultar, 900); });
-    setTimeout(ocultar, 2500);
+    function ocultar(){ if(!s) return; s.classList.add('oculto'); setTimeout(function(){ s.style.display = 'none'; }, 500); }
+    /* Se deja ver el icono: minimo 2.2 s desde que abre, y si la app tarda mas
+       en cargar se espera a que termine (sin pasar de 4.5 s). */
+    var inicio = Date.now();
+    var MINIMO = 2200, MAXIMO = 4500;
+    function cuandoListo(){
+      var pasado = Date.now() - inicio;
+      var falta = Math.max(0, MINIMO - pasado);
+      setTimeout(ocultar, Math.min(falta, MAXIMO));
+    }
+    if (document.readyState === 'complete') cuandoListo();
+    else window.addEventListener('load', cuandoListo);
+    setTimeout(ocultar, MAXIMO);
   })();
 </script>
 </body>

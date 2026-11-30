@@ -1809,6 +1809,29 @@ body.con-actualizacion .view.active { padding-top: 54px; }
   border-left: 2px solid #12805c; border-bottom: 2px solid #12805c; transform: rotate(-45deg);
 }
 .bienvenida .btn { width: 100%; }
+
+/* Opciones del tramite en la bienvenida: tres botones grandes, uno por tramite. */
+.bv-opciones { display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; }
+.bv-op {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  width: 100%; padding: 11px 14px; border-radius: 12px; cursor: pointer;
+  border: 1.5px solid #dbe4f0; background: #f7fafd; text-align: left;
+  font: inherit; color: var(--text); transition: border-color .15s, background .15s;
+}
+.bv-op:active { background: #eef4fb; border-color: #2f6fd0; }
+.bv-op b { font-size: 14.5px; }
+.bv-op small { font-size: 12px; color: #6b7c93; }
+
+/* Boton de WhatsApp: verde de la marca, con el icono a la izquierda. */
+.btn.wa {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: #25d366; color: #fff; border: none; margin-bottom: 8px;
+}
+.btn.wa svg { width: 19px; height: 19px; fill: currentColor; flex: 0 0 auto; }
+.mini.wa {
+  background: #25d366; color: #fff; border-color: #25d366;
+  text-decoration: none; display: inline-flex; align-items: center;
+}
 @keyframes bvFade { from { opacity: 0 } to { opacity: 1 } }
 @keyframes bvUp { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
 

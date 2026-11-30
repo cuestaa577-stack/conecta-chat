@@ -1538,25 +1538,48 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-/* --- visitas (quien entra al enlace) --- */
+/* --- visitas (quien entra al enlace por el anuncio de Facebook) ---
+   Solo cuentan dos tipos de visita:
+     abrio    -> la persona abrio el enlace del anuncio
+     registro -> ademas se registro
+   No cuentan: la visita del propio gestor, la de quien abre la app sin venir
+   del anuncio (sin fb:true) ni las pruebas. */
 app.post('/api/visit', async (req, res) => {
-  const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  /* clientIp() quita el prefijo ::ffff: de las IPv4. Antes se guardaba la IP
+     cruda y al registrarse no coincidia, asi que la visita nunca pasaba a
+     "registro". */
+  const ip = clientIp(req);
   const user = userFromReq(req);
+
+  /* El gestor no se cuenta a si mismo. */
+  if (user && user.role === 'admin') return res.json({ ok: true, contada: false, motivo: 'admin' });
+
+  /* Solo el trafico que viene del anuncio de Facebook. */
+  const delAnuncio = !!(req.body && req.body.fb);
+  if (!delAnuncio) return res.json({ ok: true, contada: false, motivo: 'sin_anuncio' });
+
   const clave = user ? user.id : ('ip:' + ip);
+  const vid = String((req.body && req.body.vid) || '').slice(0, 60);
   const pais = String((req.body && req.body.country) || '').slice(0, 40);
   const ruta = String((req.body && req.body.path) || '/').slice(0, 120);
   const ua = String(req.headers['user-agent'] || '').slice(0, 220);
 
   // Una sola visita por persona: si vuelve, solo se actualiza la ultima vez.
-  let visit = (db.visits || []).find((v) => v && (v.userId || ('ip:' + (v.ip || ''))) === clave);
+  // Se busca por el id de visitante (estable) y, si no hay, por la IP.
+  let visit = (db.visits || []).find((v) => v && (
+    (vid && v.vid === vid) ||
+    (v.userId || ('ip:' + (v.ip || ''))) === clave
+  ));
   let esNueva = false;
   if (visit) {
     visit.ts = now();
     visit.count = Number(visit.count || 1) + 1;
     visit.ua = ua;
     visit.path = ruta;
+    visit.fb = true;
+    if (vid) visit.vid = vid;
     if (pais) visit.country = pais;
-    if (user) visit.userId = user.id;
+    if (user) { visit.userId = user.id; visit.tipo = 'registro'; }
   } else {
     esNueva = true;
     visit = {
@@ -1568,12 +1591,15 @@ app.post('/api/visit', async (req, res) => {
       path: ruta,
       userId: user ? user.id : '',
       count: 1,
+      fb: true,
+      vid: vid,
+      tipo: user ? 'registro' : 'abrio',
     };
     db.visits.push(visit);
     if (db.visits.length > 5000) db.visits = db.visits.slice(-5000);
   }
   save();
-  res.json({ ok: true, nueva: esNueva });
+  res.json({ ok: true, nueva: esNueva, tipo: visit.tipo });
 
   // Pais por IP (mejor esfuerzo, no bloquea la respuesta)
   if (!visit.country) {
@@ -1700,6 +1726,19 @@ app.post('/api/register', async (req, res) => {
   user.emailVerified = false;
   db.users[user.id] = user;
   save();
+
+  /* Si esta persona llego por el anuncio de Facebook, su visita pasa de
+     "abrio" a "registro": es el segundo tipo que cuenta el panel. */
+  try {
+    const ipReg = clientIp(req);
+    const vidReg = String((body && body.vid) || '').slice(0, 60);
+    const v = (db.visits || []).find((x) => x && x.fb && (
+      (vidReg && x.vid === vidReg) ||
+      (x.userId && x.userId === user.id) ||
+      (!x.userId && x.ip === ipReg)
+    ));
+    if (v) { v.userId = user.id; v.tipo = 'registro'; v.ts = now(); save(); }
+  } catch (e) {}
 
   /* Cuenta nueva de verdad: se avisa al administrador al telefono. Va aqui y
      no mas abajo para que llegue tambien en modo estricto (cuando falta el
@@ -1983,7 +2022,14 @@ app.post('/api/reset-password', (req, res) => {
 app.get('/api/me', auth, (req, res) => {
   req.user.lastSeen = now();
   save();
-  res.json({ user: publicUser(req.user) });
+  /* El telefono del gestor viaja con la sesion: la app lo usa para el boton de
+     WhatsApp de la bienvenida y del panel. */
+  const admin = Object.values(db.users).find((u) => u && u.role === 'admin');
+  res.json({
+    user: publicUser(req.user),
+    gestorPhone: (admin && admin.phone) || ADMIN_PHONE || '',
+    gestorName: (admin && admin.name) || ADMIN_NAME,
+  });
 });
 
 app.post('/api/profile', auth, (req, res) => {
@@ -3238,9 +3284,12 @@ app.get('/api/admin/overview', auth, adminOnly, (req, res) => {
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  // Las visitas del propio gestor de trámites no cuentan: interesan las de las personas
-  const visitasReales = db.visits.filter((v) => !v.userId || v.userId !== req.user.id);
+  /* Solo cuentan las visitas del anuncio de Facebook y nunca la del propio
+     gestor. Se separan en dos tipos: abrieron el enlace y se registraron. */
+  const visitasReales = (db.visits || []).filter((v) => v && v.fb
+    && (!v.userId || v.userId !== req.user.id));
   const visits = visitasReales.slice(-500);
+  const visitasRegistro = visitasReales.filter((v) => v.tipo === 'registro').length;
 
   const adminUser = req.user;
   const conversations = Object.values(db.chats)
@@ -3278,6 +3327,7 @@ app.get('/api/admin/overview', auth, adminOnly, (req, res) => {
       conversations: users.reduce((a, u) => a + u.conversations, 0),
       messages: users.reduce((a, u) => a + u.messages, 0),
       visits: visitasReales.length,
+      visitsRegistro: visitasRegistro,
       visitsToday: visitasReales.filter((v) => v.ts >= today.getTime()).length
     },
     byCountry: Object.values(byCountry).sort((a, b) => b.people - a.people),

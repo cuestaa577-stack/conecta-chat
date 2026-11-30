@@ -1,7 +1,22 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v9.46';
+  const APP_VERSION = 'v9.47';
+
+  /* Marca del anuncio de Facebook, capturada AL CARGAR el script.
+     ---------------------------------------------------------------------
+     El boton atras del telefono usa history.pushState con location.pathname,
+     que borra el "?fbclid=..." de la direccion. Si se leyera despues, la marca
+     ya no estaria y la visita del anuncio no se contaria. Por eso se guarda
+     aqui, en cuanto el archivo se carga, antes de que corra boot(). */
+  const MARCA_ANUNCIO = (() => {
+    try {
+      const q = new URLSearchParams(location.search || '');
+      const trae = q.get('fbclid') || q.get('utm_source') || q.get('utm_campaign') || '';
+      if (trae) { localStorage.setItem('tve_fb', '1'); return true; }
+      return localStorage.getItem('tve_fb') === '1';
+    } catch (e) { return false; }
+  })();
 
   /* Tamano maximo de un documento (PDF o foto) que la app acepta.
      ---------------------------------------------------------------------
@@ -343,6 +358,7 @@ const App = (() => {
     adminTab: 'resumen',
     adminFilter: 'todos',
     adminQuery: '',
+    gestorPhone: '',
   };
 
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -760,6 +776,11 @@ const App = (() => {
     await enterApp();
     // La persona entra a la portada; la conversaci\u00f3n la inicia ella al elegir un tr\u00e1mite.
     if (isNew) { state.viewStack = []; }
+    /* El telefono del gestor se pide aparte: es lo que abre el WhatsApp. */
+    try {
+      const me = await api('/api/me');
+      if (me && me.gestorPhone) state.gestorPhone = me.gestorPhone;
+    } catch (e) {}
   }
 
   /* Entrar: cedula + contrasena */
@@ -924,7 +945,7 @@ const App = (() => {
     try {
       const data = await api('/api/register', {
         method: 'POST',
-        body: JSON.stringify({ name, nombres, apellidos, cedula, birthDate, email: '', password, country, phone }),
+        body: JSON.stringify({ name, nombres, apellidos, cedula, birthDate, email: '', password, country, phone, vid: idVisitante() }),
       });
       // Si el servidor ya entrego sesion (correo opcional), se entra de una.
       if (data && data.token) {
@@ -1236,10 +1257,37 @@ const App = (() => {
     } catch (e) {}
   }
 
-  /* ------------------------------ visitas ------------------------------ */
-  async function logVisit() {
+  /* ------------------------------ visitas ------------------------------
+     Solo cuentan las personas que entran al enlace por el anuncio de Facebook
+     (el enlace trae fbclid o utm_source). La visita propia del gestor, la de
+     quien abre la app sin venir del anuncio y la de las pruebas NO cuentan.
+     Se guardan dos tipos: "abrio" (abrio el enlace) y "registro" (ademas se
+     registro). Al registrarse, la misma visita pasa de "abrio" a "registro". */
+  function marcaAnuncio() {
+    return MARCA_ANUNCIO;
+  }
+
+  /* Identificador estable del visitante: la IP cambia en el movil (datos,
+     wifi, VPN), asi que la visita y el registro se emparejan por este id. */
+  function idVisitante() {
     try {
-      await fetch('/api/visit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
+      let v = localStorage.getItem('tve_vid');
+      if (!v) {
+        v = 'w_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+        localStorage.setItem('tve_vid', v);
+      }
+      return v;
+    } catch (e) { return ''; }
+  }
+
+  async function logVisit() {
+    if (!marcaAnuncio()) return;
+    try {
+      await fetch('/api/visit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fb: true, path: location.pathname || '/', vid: idVisitante() }),
+      });
     } catch (e) {}
   }
 
@@ -1334,12 +1382,14 @@ const App = (() => {
     renderFlow();
   }
 
-  /* Horas de atencion: de 8:00 a.m. a 5:30 p.m., cada media hora.
+  /* Horas de atencion: de 8:00 a.m. a 6:00 p.m., cada media hora.
+     La ultima hora es 6:00 p.m. (18:00); antes se ofrecia 5:30 p.m.
      Para hoy solo se ofrecen las que faltan al menos 10 minutos, porque la
      cita se pide con 10 minutos de anticipacion. */
   const HORAS_CITA = (() => {
     const out = [];
     for (let h = 8; h < 18; h++) { out.push(dosDigitos(h) + ':00'); out.push(dosDigitos(h) + ':30'); }
+    out.push('18:00');
     return out;
   })();
 
@@ -2622,9 +2672,29 @@ const App = (() => {
     return false;
   }
 
-  function mostrarBienvenida(nombre) {
-    try { if (localStorage.getItem('bienvenida_vista') === '1') return; } catch (e) {}
+  /* Numero del gestor para WhatsApp: se toma del administrador del sistema.
+     Se guarda en state.gestorPhone cuando llega /api/me o el panel. */
+  function whatsappGestor() {
+    const p = String((state.gestorPhone || '') + '').replace(/\D/g, '');
+    return p.length >= 8 ? p : '';
+  }
+
+  function abrirWhatsApp() {
+    const p = whatsappGestor();
+    if (!p) return toast('El gestor todavia no tiene WhatsApp configurado', 'info');
+    const texto = encodeURIComponent('Hola, acabo de crear mi cuenta en Tramites Venezolanos en Linea y quiero empezar mi tramite.');
+    window.open('https://wa.me/' + p + '?text=' + texto, '_blank', 'noopener');
+  }
+
+  /* Bienvenida al registrarse: saludo, guia y las opciones del tramite.
+     Se muestra SIEMPRE tras un registro nuevo (forzar=true), porque es el
+     momento en que la persona necesita saber por donde empezar. */
+  function mostrarBienvenida(nombre, forzar) {
+    if (!forzar) {
+      try { if (localStorage.getItem('bienvenida_vista') === '1') return; } catch (e) {}
+    }
     if (document.querySelector('.bienvenida-capa')) return;
+    const wa = whatsappGestor();
     const capa = document.createElement('div');
     capa.className = 'bienvenida-capa';
     capa.innerHTML = `
@@ -2633,16 +2703,28 @@ const App = (() => {
           <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
         <div class="bv-ic"><img src="logos/saime.png" alt="SAIME"></div>
-        <h2>¡${esMujer(nombre) ? 'Bienvenida' : 'Bienvenido'}, ${esc(primerNombre(nombre) || 'amigo')}!</h2>
-        <p class="bv-txt">Tu cuenta quedó creada. Aquí te acompañamos paso a paso con tu cédula, tu licencia o tus antecedentes penales, con un gestor real por el chat.</p>
-        <ul class="bv-lista">
-          <li><b>Te guiamos</b> en cada paso del trámite</li>
-          <li><b>Ves tu documento</b> aquí mismo antes de pagar</li>
-          <li><b>Descargas</b> cuando confirmamos tu pago</li>
-        </ul>
-        <button class="btn primary" type="button" onclick="App.cerrarBienvenida()">Empezar</button>
+        <h2>\u00a1${esMujer(nombre) ? 'Bienvenida' : 'Bienvenido'}, ${esc(primerNombre(nombre) || 'amigo')}!</h2>
+        <p class="bv-txt">Tu cuenta qued\u00f3 creada. \u00bfQu\u00e9 tr\u00e1mite quieres hacer? Toca una opci\u00f3n y te llevamos paso a paso.</p>
+        <div class="bv-opciones">
+          <button class="bv-op" type="button" onclick="App.bvElegir('cedula')"><b>C\u00e9dula</b><small>Nueva o renovaci\u00f3n</small></button>
+          <button class="bv-op" type="button" onclick="App.bvElegir('licencia')"><b>Licencia</b><small>Primera vez o renovar</small></button>
+          <button class="bv-op" type="button" onclick="App.bvElegir('antecedentes')"><b>Antecedentes</b><small>Penales</small></button>
+        </div>
+        ${wa ? `<button class="btn wa" type="button" onclick="App.abrirWhatsApp()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 2a8 8 0 016.9 12l.7 2.6-2.7-.7A8 8 0 1112 4zm-3.3 4c-.2 0-.5.1-.7.4-.3.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.7 2.7 4.2 3.7 2 .8 2.4.7 2.9.6.4 0 1.3-.5 1.5-1.1.2-.5.2-1 .1-1.1 0-.1-.2-.2-.4-.3l-1.5-.7c-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1-.2-.1-1-.4-1.9-1.2-.7-.6-1.2-1.4-1.3-1.6-.1-.2 0-.3.1-.4l.4-.5c.1-.2.1-.3.2-.5 0-.2 0-.3-.1-.4l-.6-1.5c-.2-.4-.3-.4-.5-.4h-.4z"/></svg>
+          Escribirle al gestor por WhatsApp</button>` : ''}
+        <button class="btn ghost" type="button" onclick="App.cerrarBienvenida()">Ver la app primero</button>
       </div>`;
     document.body.appendChild(capa);
+  }
+
+  /* Al elegir una opcion en la bienvenida se cierra y se abre ese tramite. */
+  function bvElegir(clave) {
+    cerrarBienvenida();
+    try {
+      if (typeof pickService === 'function') { pickService(clave); return; }
+    } catch (e) {}
+    try { showView('home', true); } catch (e) {}
   }
 
   function cerrarBienvenida() {
@@ -2929,8 +3011,8 @@ const App = (() => {
           <div class="stat"><div class="n">${t.people}</div><div class="l">Personas registradas</div></div>
           <div class="stat"><div class="n">${t.conversations}</div><div class="l">Conversaciones</div></div>
           <div class="stat"><div class="n">${t.messages}</div><div class="l">Mensajes</div></div>
-          <div class="stat"><div class="n">${t.visits}</div><div class="l">Visitas al enlace</div></div>
-          <div class="stat"><div class="n">${t.visitsToday}</div><div class="l">Visitas de hoy</div></div>`;
+          <div class="stat"><div class="n">${t.visits}</div><div class="l">Abrieron el enlace</div></div>
+          <div class="stat"><div class="n">${t.visitsRegistro}</div><div class="l">Se registraron</div></div>`;
   }
 
   function adminVisitasHtml(visits) {
@@ -3027,7 +3109,7 @@ const App = (() => {
           </button>
           <button class="wait-row" onclick="App.adminIr('personas')">
             <span class="wait-num${d.totals.people ? ' on' : ''}">${d.totals.people}</span>
-            <span class="wait-txt"><b>Persona${d.totals.people === 1 ? '' : 's'} registrada${d.totals.people === 1 ? '' : 's'}</b><small>${d.totals.visitsToday} visita${d.totals.visitsToday === 1 ? '' : 's'} hoy al enlace</small></span>
+            <span class="wait-txt"><b>Persona${d.totals.people === 1 ? '' : 's'} registrada${d.totals.people === 1 ? '' : 's'}</b><small>${d.totals.visits} abrieron el enlace \u00b7 ${d.totals.visitsRegistro} se registraron</small></span>
             <span class="wait-go"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
           </button>
         </div>
@@ -3315,6 +3397,9 @@ const App = (() => {
     return (lista || []).map((p) => `<div class="panel-row">
             <div class="who"><b>${esc(p.name)}${(p.createdAt && (Date.now() - p.createdAt) < 20 * 60 * 1000) ? ' <span class="pill nuevo">Nuevo registro</span>' : ''}</b><small>${esc(p.cedula || 'Sin cedula')} \u00b7 ${esc(p.country || 'Sin pais')}</small><small>${esc(p.phone || p.email || '')}</small></div>
             <span class="row-acts">
+              ${String(p.phone || '').replace(/\D/g, '').length >= 8
+                ? `<a class="mini wa" href="https://wa.me/${String(p.phone).replace(/\D/g, '')}" target="_blank" rel="noopener">WhatsApp</a>`
+                : ''}
               ${p.bloqueo
                 ? `<button class="mini" onclick="App.adminDesbloquear('${esc(p.id)}')">Desbloquear</button><span class="pill bad">Bloqueada ${esc(String(p.bloqueo.restanteMin))} min</span>`
                 : `<span class="pill">${p.messages} msj</span>`}
@@ -7468,13 +7553,23 @@ const App = (() => {
 
   /* ------------------- errores del sistema -------------------
      Ningun fallo de JavaScript debe dejar la app en blanco ni hacer que salte
-     sola de pantalla: se registra, se avisa una vez y la app sigue donde esta. */
+     sola de pantalla: se registra, se avisa una vez y la app sigue donde esta.
+     Los fallos benignos (notificaciones push, service worker, red cortada) NO
+     se avisan: en telefonos como Huawei sin Google Play el push falla siempre
+     y antes salia "Algo fallo en la app" en mitad del registro. */
   let ultimoErrorAvisado = 0;
+  const ERRORES_BENIGNOS = /push|PushManager|serviceWorker|ServiceWorker|Notification|permission|AbortError|Failed to fetch|NetworkError|Load failed|ResizeObserver|play\(\) request|The play\(\)|NotAllowedError|NotSupportedError|user gesture|interrupted by/i;
+  function esErrorBenigno(detalle) {
+    const t = String(detalle || '');
+    if (!t) return true;
+    return ERRORES_BENIGNOS.test(t);
+  }
   function avisarErrorSistema(detalle) {
+    try { console.error('[app] error del sistema:', detalle); } catch (e) {}
+    if (esErrorBenigno(detalle)) return;
     const ahora = Date.now();
     if (ahora - ultimoErrorAvisado < 4000) return;
     ultimoErrorAvisado = ahora;
-    try { console.error('[app] error del sistema:', detalle); } catch (e) {}
     try { toast('Algo fallo en la app. Puedes seguir usandola.', 'bad'); } catch (e) {}
   }
   window.addEventListener('error', (ev) => {
@@ -7515,7 +7610,7 @@ const App = (() => {
     window.addEventListener('offline', pintarOffline);
     pintarOffline();
     if (notifSoportada()) {
-      if (Notification.permission === 'granted') notifActivar(true);
+      if (Notification.permission === 'granted') { try { notifActivar(true); } catch (e) {} }
       else setTimeout(mostrarNotifBanner, 2500);
     }
     // Si ya la tiene instalada y aun no tiene cuenta, empieza en el registro
@@ -7628,7 +7723,7 @@ const App = (() => {
     openAdmin, openChatFromAdmin, openFirstChat,
     adminTab, adminIr, adminFiltrar, adminConfirmarCita, adminBuscarPersona, adminBuscarTramite, salirPanel,
     viewImage, closeViewer, logout, notifActivar, ocultarNotifBanner,
-    cerrarBienvenida, mostrarBienvenida, confirmarCita, openGestion,
+    cerrarBienvenida, mostrarBienvenida, bvElegir, abrirWhatsApp, confirmarCita, openGestion,
     installApp, dismissInstall, closeIosSheet, testMail, shareApp, consultarPrecio, countryChanged, cargarPaisDetectado, editCountryChanged, regPhoneChanged, editPhoneChanged,
     openTramites, loadTramites, openTramite, openTramiteChat, subirComprobante, avisoDescarga,
     cambioMetodoPago,
