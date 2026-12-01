@@ -2806,3 +2806,6 @@ body::before { opacity: .11; }
   background:#fff; color:#17487a; border-color:#fff; font-weight:800;
 }
 .install .install-x{ color:#fff; background:rgba(255,255,255,.16); }
+
+/* Boton del servidor publico para abrir la planilla ya armada */
+.planilla-btn { margin-top: 10px; width: 100%; }

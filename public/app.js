@@ -2437,9 +2437,17 @@ const App = (() => {
           const u = esc(media(par[1]));
           return `<figure><img src="${u}" alt="${par[0]}" onclick="App.viewImage('${u}')" /><figcaption>${par[0]}</figcaption></figure>`;
         }).join('');
+        const esGestor = !!(state.me && state.me.role === 'admin');
+        /* La planilla se arma solo para quien eligio un tramite y envio sus
+           datos con foto, firma y huella completas. */
+        const requisitosCompletos = !!(m.foto && m.firma && m.huella);
+        const botonPlanilla = (esGestor && m.entregaId && requisitosCompletos)
+          ? `<button class="btn primary planilla-btn" onclick="App.abrirPlanilla('${m.entregaId}')">Planilla lista en PDF</button>`
+          : '';
         inner = `<div class="req-entrega">
           <div class="req-entrega-h">${esc(m.text || 'Requisitos enviados')}</div>
           <div class="req-entrega-grid">${mini}</div>
+          ${botonPlanilla}
         </div>`;
       } else inner = esc(m.text || '');
 
@@ -7689,6 +7697,15 @@ const App = (() => {
   }
 
   /* ---------------- Envio ---------------- */
+  /* Abre la planilla que arma el servidor con los datos, la foto, la firma y
+     la huella ya colocados. Es para el servidor publico: la persona no la ve. */
+  function abrirPlanilla(entregaId) {
+    if (!entregaId) return toast('No encontre esos requisitos');
+    const url = '/api/planilla/' + encodeURIComponent(entregaId) + '?token=' + encodeURIComponent(state.token || '');
+    const v = window.open(url, '_blank');
+    if (!v) toast('Permite las ventanas nuevas para ver la planilla');
+  }
+
   async function reqEnviar() {
     const pasos = reqPasosDe(REQ.servicio);
     const soloDatos = pasos.length === 1 && pasos[0] === 'datos';
@@ -8102,7 +8119,7 @@ const App = (() => {
     actualizarApp, comprobarVersionPublicada, showView, aplicarCambioEnVivo,
     enviarReferencia, modAprobar, modBorrar, modDesmarcar, cargarModeracion,
     agregarFilaMetodo, guardarMetodoPago,
-    abrirRequisitos, cerrarRequisitos, reqSugerirDatos, reqLimpiarPiezas, reqSugerirFirma, reqPaso, reqEncenderCamara, reqTomarFoto,
+    abrirRequisitos, cerrarRequisitos, abrirPlanilla, reqSugerirDatos, reqLimpiarPiezas, reqSugerirFirma, reqPaso, reqEncenderCamara, reqTomarFoto,
     reqAplicarFondo, reqBorrarFirma, reqEnviar, reqVoltearCamara, reqRepetirFoto, reqElegirDedo,
     reenviarPdfCorreo,
     adminResetVisitas, adminQuitarPersona,
