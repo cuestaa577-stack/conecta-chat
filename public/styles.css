@@ -292,8 +292,9 @@ body::before {
   display: flex; align-items: center; gap: 10px;
 }
 .home-greeting img {
-  width: 32px; height: 32px; border-radius: 8px; object-fit: cover;
-  box-shadow: 0 4px 12px rgba(11, 27, 58, .15);
+  width: 32px; height: 32px; border-radius: 8px; object-fit: contain;
+  background: #fff; padding: 2px; box-sizing: border-box;
+  box-shadow: 0 3px 9px rgba(11, 27, 58, .14);
 }
 .hero h2 { font-size: 21px; margin: 0 0 5px; color: #fff; }
 .hero p { margin: 0; font-size: 14px; color: rgba(255, 255, 255, .9); }

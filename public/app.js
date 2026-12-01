@@ -1208,7 +1208,7 @@ const App = (() => {
     /* Sin boton de altavoz: la voz del saludo se reproduce sola al entrar y en
        el primer toque de la persona (el telefono exige ese toque para sonar). */
     el.innerHTML =
-      '<img class="greet-logo" src="logos/saime.png" alt="SAIME" />' +
+      '<img class="greet-logo" src="logos/saime-mini.png" alt="SAIME" />' +
       '<span class="greet-txt">' + esc(texto) + '</span>';
     el.style.display = 'flex';
   }
