@@ -2576,9 +2576,7 @@ body::before { opacity: .11; }
 .topbar .iconbtn svg, .topbar .iconbtn .ico { stroke: currentColor; }
 
 
-/* ================= Acceso idéntico a la referencia =================
-   Fondo claro, bandera y nombre arriba, título a la izquierda, huella al
-   centro, campos blancos con etiqueta y botón azul ACCEDER. */
+/* ================= Acceso con la bandera real ================= */
 .auth {
   background: #eef1f6 !important;
   align-items: flex-start !important;
@@ -2591,16 +2589,25 @@ body::before { opacity: .11; }
 .auth-login-head { text-align: left !important; }
 .auth-top {
   display: flex; align-items: center; justify-content: flex-start !important;
-  gap: 9px; margin: 6px 0 18px !important;
+  gap: 11px; margin: 6px 0 20px !important;
 }
 .auth-bandera {
-  width: 34px !important; height: 23px !important; border-radius: 3px !important;
-  box-shadow: 0 1px 3px rgba(16, 24, 40, .22) !important;
+  display: block !important; width: 42px !important; height: 28px !important;
+  border-radius: 3px !important; object-fit: cover;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, .28) !important;
+  background: none !important; overflow: visible !important;
+}
+.auth-sep {
+  width: 1px; height: 26px; background: #c3cfdf; flex: 0 0 auto; border-radius: 1px;
 }
 .auth-min {
-  font-size: 9px !important; font-weight: 800 !important; letter-spacing: .06em !important;
-  line-height: 1.4 !important; color: #1b2436 !important; text-align: left !important;
-  max-width: none !important;
+  font-size: 12px !important; font-weight: 800 !important; letter-spacing: .02em !important;
+  line-height: 1.25 !important; color: #0f172a !important; text-align: left !important;
+  max-width: none !important; text-transform: none !important;
+}
+.auth-min span {
+  display: block; font-size: 10.5px; font-weight: 600; color: #64748b;
+  letter-spacing: .01em; margin-top: 1px;
 }
 .auth-title {
   color: #0f172a !important; font-size: 24px !important; font-weight: 800 !important;
@@ -2614,7 +2621,6 @@ body::before { opacity: .11; }
   width: 96px !important; height: 96px !important;
   stroke: #b9c6d8 !important; stroke-width: 1.3 !important;
 }
-/* Etiquetas y campos */
 .auth .auth-field { margin-bottom: 14px !important; }
 .auth .auth-field > span,
 .auth-card .field > span,
@@ -2632,7 +2638,6 @@ body::before { opacity: .11; }
 .auth .icon-wrap .ico-left { left: 14px !important; width: 19px !important; height: 19px !important; stroke: #94a3b8 !important; }
 .auth .pass-toggle { right: 8px !important; }
 .auth .pass-toggle svg { stroke: #94a3b8 !important; }
-/* Botón */
 .auth-go, .auth-card #registerBtn {
   width: 100% !important; margin-top: 10px !important; padding: 16px 18px !important;
   border-radius: 10px !important; font-size: 15px !important; font-weight: 800 !important;
@@ -2640,7 +2645,6 @@ body::before { opacity: .11; }
   background: #1550c8 !important; border: 1px solid #1550c8 !important; color: #fff !important;
   box-shadow: 0 6px 16px rgba(21, 80, 200, .28) !important;
 }
-/* Pestañas y enlaces en tono claro */
 .auth .auth-tabs { background: #e3e8f1 !important; border-radius: 12px !important; padding: 4px !important; margin: 0 0 16px !important; }
 .auth .auth-tab { color: #5b6b84 !important; border-radius: 9px !important; font-size: 14px !important; }
 .auth .auth-tab.active { background: #fff !important; color: #0f172a !important; box-shadow: 0 1px 3px rgba(16, 24, 40, .16) !important; }
