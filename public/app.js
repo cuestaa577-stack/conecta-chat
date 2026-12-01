@@ -428,7 +428,10 @@ const App = (() => {
   /* La cuenta se guarda en el telefono: al recargar, la app entra directo
      sin pasar por el login. */
   function guardarMe() {
-    try { localStorage.setItem('tve_me', JSON.stringify(state.me || null)); } catch (e) {}
+    try {
+      localStorage.setItem('tve_me', JSON.stringify(state.me || null));
+      localStorage.setItem('tve_me_ts', String(Date.now()));
+    } catch (e) {}
   }
   function leerMe() {
     try {
@@ -650,6 +653,11 @@ const App = (() => {
     let data = null;
     try { data = await res.json(); } catch (e) { data = null; }
     if (!res.ok) {
+      if (res.status === 429) {
+        const err = new Error('El servidor recibió demasiadas solicitudes seguidas. Espera unos segundos y vuelve a intentar.');
+        err.status = 429;
+        throw err;
+      }
       const msg = (data && data.error) || 'Error de conexion';
       if (res.status === 401 && state.token) logout(true);
       if (res.status === 423) mostrarBloqueo((data && data.hasta) || 0);
@@ -1348,7 +1356,7 @@ const App = (() => {
   function reanudarTemporizadores() {
     if (!state.token) return;
     if (!saludoTimer) saludoTimer = setInterval(pintarSaludo, 60000);
-    if (!presenciaTimer) presenciaTimer = setInterval(refrescarPresencia, 30000);
+    if (!presenciaTimer) presenciaTimer = setInterval(refrescarPresencia, 90000);
     if (REFS && !REFS.timer) refArrancarAuto();
   }
 
@@ -1358,7 +1366,7 @@ const App = (() => {
     pintarSaludo();
     pintarMetaPortada();
     if (!saludoTimer) saludoTimer = setInterval(pintarSaludo, 60000);
-    if (!presenciaTimer) presenciaTimer = setInterval(refrescarPresencia, 30000);
+    if (!presenciaTimer) presenciaTimer = setInterval(refrescarPresencia, 90000);
     pintarAvatar($('#myAvatarBtn'), state.me.avatar, state.me.name);
     const adminBtn = $('#adminBtn');
     if (adminBtn) adminBtn.style.display = state.me.role === 'admin' ? 'block' : 'none';
@@ -1411,6 +1419,12 @@ const App = (() => {
 
   async function restoreSession() {
     if (!state.token) return;
+    /* Si la cuenta se comprobo hace menos de un minuto, no se vuelve a pedir:
+       recargar varias veces seguidas ya no multiplica las peticiones. */
+    try {
+      const ultimo = Number(localStorage.getItem('tve_me_ts') || 0);
+      if (state.me && Date.now() - ultimo < 60000) return;
+    } catch (e) {}
     try {
       const data = await api('/api/me');
       state.me = data.user;
@@ -2749,7 +2763,9 @@ const App = (() => {
   let versionRevisada = 0;
 
   async function comprobarVersionPublicada() {
-    if (Date.now() - versionRevisada < 20000) return;
+    /* Cada 5 minutos como mucho: recargar la app varias veces seguidas
+       disparaba decenas de peticiones y el hosting cortaba por IP. */
+    if (Date.now() - versionRevisada < 300000) return;
     versionRevisada = Date.now();
     try {
       const res = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -4042,7 +4058,7 @@ const App = (() => {
       renderAdminTab();
       loadAdminTramites();
       stopAdminLive();
-      adminLiveTimer = setInterval(refreshAdminLive, 5000);
+      adminLiveTimer = setInterval(refreshAdminLive, 15000);
     } catch (e) {
       if (box) box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
     }
@@ -7853,7 +7869,7 @@ const App = (() => {
     /* Referencias de la portada: se cargan y se enganchan una sola vez. */
     refBind();
     cargarReferencias();
-    setInterval(cargarReferencias, 5 * 60 * 1000);
+    setInterval(cargarReferencias, 15 * 60 * 1000);
     $('#chatText').addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendText(); }
     });

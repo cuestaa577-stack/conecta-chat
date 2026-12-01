@@ -1,5 +1,5 @@
 /* Conecta Chat - service worker (instalable + lo mas reciente primero) */
-const CACHE = 'tramites-ve-v56';
+const CACHE = 'tramites-ve-v57';
 const ASSETS = ['./', './index.html', './styles.css', './styles-agenda.css', './app.js', './paises.js', './huella.js', './fileviewer.js', './manifest.json', './bg.jpg', './img/icon-cedula.png', './img/icon-licencia.png', './img/icon-antecedentes.png', './logos/saime.png', './logos/saime-email.png', './galeria/01-identidad-un-clic.jpg', './galeria/02-servicios-saime.jpg', './galeria/03-pasos-tramite.jpg', './logos/intt.png', './logos/justicia.png', './inicio-192.png', './inicio-512.png', './marca-agua-saime-color.png', './badge-96.png', './referencias/ref_chile.jpg', './referencias/ref_ecuador.jpg', './referencias/ref_colombia.jpg', './referencias/ref_venezuela.jpg', './referencias/ref_peru.jpg', './referencias/ref_venezuela_1.jpg', './referencias/ref_venezuela_2.jpg', './referencias/ref_venezuela_3.jpg', './referencias/ref_venezolano_v1.jpg', './referencias/ref_venezolano_v2.jpg', './referencias/ref_venezolano_v3.jpg', './referencias/ref_venezolano_v4.jpg', './referencias/ref_venezolano_v5.jpg', './referencias/ref_venezolano_v6.jpg', './logos/justicia-paz.svg', './banderas/ve.png', './banderas/cl.png', './banderas/ec.png', './banderas/co.png', './banderas/pe.png', './banderas/ar.png', './app-icon-512.png', './app-touch-icon.png', './app-favicon-32.png', './app-favicon-16.png', './og-tramites-2026.png'];
 
 self.addEventListener('install', (e) => {
@@ -36,6 +36,14 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(
       fetch(e.request)
         .then((res) => {
+          /* Si el hosting corta por exceso de peticiones (429) o esta caido,
+             se sirve la copia guardada: la persona no ve la pantalla fea del
+             error, sigue usando la app y lo que escriba queda en cola. */
+          if (res && (res.status === 429 || res.status === 503 || res.status === 502)) {
+            return caches.match(e.request)
+              .then((c) => c || caches.match('./index.html'))
+              .then((c) => c || res);
+          }
           if (res.ok && url.origin === location.origin) {
             const clone = res.clone();
             caches.open(CACHE).then((c) => c.put(e.request, clone));
