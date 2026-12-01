@@ -532,9 +532,20 @@ const App = (() => {
     renderChats();
   }
 
+  /* Hora normal (12 horas), nunca militar: 3:45 p.m. */
+  function hora12(valor) {
+    const d = (valor instanceof Date) ? valor : new Date(valor);
+    if (isNaN(d.getTime())) return '';
+    let h = d.getHours();
+    const m = String(d.getMinutes()).padStart(2, '0');
+    const suf = h >= 12 ? 'p.m.' : 'a.m.';
+    h = h % 12;
+    if (h === 0) h = 12;
+    return h + ':' + m + ' ' + suf;
+  }
+
   function clock(ts) {
-    const d = new Date(ts);
-    return d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0');
+    return hora12(ts);
   }
 
   function dayLabel(ts) {
@@ -3428,14 +3439,12 @@ const App = (() => {
     let hh = '';
     let mm = '';
     try {
-      const p = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TZ_CITA }).format(d).split(':');
-      hh = p[0];
-      mm = p[1];
+      hh = new Intl.DateTimeFormat('es-VE', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: TZ_CITA }).format(d);
     } catch (e) {
       hh = String(d.getHours()).padStart(2, '0');
       mm = String(d.getMinutes()).padStart(2, '0');
     }
-    return dia + ' a las ' + hh + ':' + mm;
+    return dia + ' a las ' + hh;
   }
 
   function adminChatsHtml(d) {

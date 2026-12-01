@@ -3131,17 +3131,18 @@ function textoCuando(ms) {
   try {
     dia = d.toLocaleDateString('es-VE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ_CITA });
   } catch (e) { dia = d.getDate() + '/' + (d.getMonth() + 1); }
-  let hh = '';
-  let mm = '';
+  /* Hora normal de 12 horas, nunca militar. */
+  let hora = '';
   try {
-    const partes = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TZ_CITA }).format(d).split(':');
-    hh = partes[0];
-    mm = partes[1];
+    hora = new Intl.DateTimeFormat('es-VE', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: TZ_CITA }).format(d);
   } catch (e) {
-    hh = String(d.getUTCHours() + 20).slice(-2);
-    mm = String(d.getUTCMinutes()).padStart(2, '0');
+    let h = d.getUTCHours() - 4; if (h < 0) h += 24;
+    const m = String(d.getUTCMinutes()).padStart(2, '0');
+    const suf = h >= 12 ? 'p.m.' : 'a.m.';
+    h = h % 12; if (h === 0) h = 12;
+    hora = h + ':' + m + ' ' + suf;
   }
-  return dia + ' a las ' + hh + ':' + mm;
+  return dia + ' a las ' + hora;
 }
 
 /* Mete un mensaje en el chat entre el gestor y la persona. */
