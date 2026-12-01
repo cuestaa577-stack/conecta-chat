@@ -116,7 +116,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round
   border-color: var(--navy-2); background: #fff;
   box-shadow: 0 0 0 4px rgba(43, 111, 174, .16);
 }
-.field-hint { display: block; font-size: 13px; line-height: 1.45; color: var(--muted); margin-top: 6px; }
+.field-hint { display: block; font-size: 13.5px; line-height: 1.45; color: #3f5165; margin-top: 6px; }
 
 /* Ojo para mostrar u ocultar la contrasena */
 .pass-wrap { position: relative; display: block; }
@@ -1769,9 +1769,9 @@ body.con-actualizacion .view.active { padding-top: 54px; }
    de la cuenta, asi que se resalta sin gritar. */
 .pass-warning {
   margin: 8px 0 0; padding: 9px 11px;
-  border-left: 3px solid #c8871a; border-radius: 8px;
-  background: #fdf6e6; color: #6b4a08;
-  font-size: 13.5px; line-height: 1.4;
+  border-left: 4px solid #1d5daf; border-radius: 8px;
+  background: #eaf2fb; color: #10233c;
+  font-size: 14px; line-height: 1.45; font-weight: 600;
 }
 
 /* ---------------- aviso de bienvenida ---------------- */
@@ -1855,8 +1855,8 @@ body.con-actualizacion .view.active { padding-top: 54px; }
 .pnote, .summary-note, .field-hint, .desc, .option-price, .aviso-lbl, .tag, .pill {
   letter-spacing: .1px;
 }
-.pnote, .summary-note { color: #3f5165; }
-.desc, .field-hint { color: #4e6076; }
+.pnote, .summary-note { color: #33475e; }
+.desc, .field-hint { color: #3f5165; }
 .bv-ic img { width: 34px; height: 34px; object-fit: contain; }
 
 /* ================= v8.2: saludo con logo del SAIME y letras mas visibles ================= */
@@ -2544,8 +2544,12 @@ body::before { opacity: .11; }
 .auth-card .field-hint,
 .auth-card .geo-hint,
 .auth-card .auth-note,
-.auth-card .geo-alert { color: rgba(255, 255, 255, .72) !important; }
-.auth-card .pass-warning { color: #ffffff !important; }
+.auth-card .geo-alert { color: rgba(255, 255, 255, .9) !important; font-weight: 600; }
+.auth-card .pass-warning {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, .14) !important;
+  border-left: 4px solid #ffd166;
+}
 .auth-card .linkbtn { color: #ffffff; }
 .auth-card .remember-row span { color: rgba(255, 255, 255, .85); }
 .auth-card .auth-tabs { background: rgba(255, 255, 255, .1); }

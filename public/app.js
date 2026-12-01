@@ -1175,7 +1175,7 @@ const App = (() => {
   async function submitAdminLogin() {
     const email = ($('#adminEmail').value || '').trim();
     const password = ($('#adminPassword').value || '');
-    if (!email || !password) return toast('Escribe el correo y la clave del administrador');
+    if (!email || !password) return toast('Escribe el correo y la contraseña del administrador');
     try {
       const data = await api('/api/admin/login', {
         method: 'POST',
