@@ -789,9 +789,11 @@ const App = (() => {
     const cabezaReg = document.getElementById('authRegHead');
     const tarjeta = document.getElementById('authCard');
     const esRegistro = name === 'register';
-    if (cabezaLogin) cabezaLogin.classList.toggle('hidden', esRegistro);
-    if (cabezaReg) cabezaReg.classList.toggle('hidden', !esRegistro);
-    if (tarjeta) tarjeta.classList.toggle('modo-registro', esRegistro);
+    /* La misma cabecera (bandera, ministerio y Portal Ciudadano) en las dos
+       pantallas, y crear cuenta con el mismo color que el acceso. */
+    if (cabezaLogin) cabezaLogin.classList.remove('hidden');
+    if (cabezaReg) cabezaReg.classList.add('hidden');
+    if (tarjeta) tarjeta.classList.remove('modo-registro');
     const tabs = $('#authTabs');
     const isTab = name === 'login' || name === 'register';
     if (tabs) tabs.classList.toggle('hidden', !isTab);
