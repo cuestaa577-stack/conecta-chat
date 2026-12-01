@@ -691,9 +691,9 @@ body::before {
 
 .install {
   position: static; display: flex; align-items: center; gap: 10px;
-  padding: 10px 10px 10px 12px; background: var(--card);
-  border: 1px solid var(--border); border-radius: 16px;
-  box-shadow: 0 14px 34px rgba(8, 34, 67, .22);
+  padding: 10px 10px 10px 12px; background: #1d5daf; color: #fff;
+  border: 1px solid #17487a; border-radius: 16px;
+  box-shadow: 0 14px 34px rgba(8, 34, 67, .30);
   animation: installIn .28s ease-out;
 }
 @keyframes installIn { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -2788,3 +2788,22 @@ body::before { opacity: .11; }
   display: block; width: 196px; height: auto; border-radius: 12px;
   box-shadow: 0 8px 20px rgba(23, 65, 143, .18);
 }
+
+/* Franja del horario arriba, en azul */
+.franja-horario{
+  display:flex; align-items:center; gap:9px;
+  margin: 10px 14px 4px; padding: 11px 14px;
+  background: #1d5daf; color:#fff; border-radius: 14px;
+  box-shadow: 0 8px 20px rgba(29,93,175,.28);
+  font-size: 13px; line-height:1.25;
+}
+.franja-horario svg{ width:17px; height:17px; flex-shrink:0; stroke:#fff; fill:none; stroke-width:1.9; }
+.franja-horario b{ font-weight:800; }
+
+/* El aviso de instalar, en azul */
+.install .install-title{ color:#fff; }
+.install .install-sub{ color:#dbe8fa; }
+.install .install-go{
+  background:#fff; color:#17487a; border-color:#fff; font-weight:800;
+}
+.install .install-x{ color:#fff; background:rgba(255,255,255,.16); }
