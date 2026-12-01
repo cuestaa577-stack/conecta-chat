@@ -18,7 +18,8 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; }
 body {
-  margin: 0; background: var(--bg); color: var(--text);
+  margin: 0; color: var(--text);
+  background: linear-gradient(180deg, #f7f9fd 0%, #e8eef8 100%) fixed;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   overflow: hidden;
 }
@@ -2740,3 +2741,43 @@ body::before { opacity: .11; }
 .auth .remember-row input[type="checkbox"] { accent-color: #17418f !important; width: 16px !important; height: 16px !important; }
 .auth .linkbtn { font-size: 13px !important; font-weight: 700 !important; color: #17418f !important; }
 .auth .auth-note { font-size: 11.5px !important; color: #8a97ab !important; text-align: center !important; margin-top: 10px !important; }
+
+
+/* ================= Ajustes pedidos por Arias ================= */
+/* Huella del acceso: solo la huella, en negro y bien puesta */
+.auth-huella {
+  width: auto !important; height: auto !important; background: none !important;
+  border: 0 !important; border-radius: 0 !important;
+  margin: 4px auto 20px !important; display: flex !important;
+  align-items: center !important; justify-content: center !important;
+}
+.auth-huella svg { width: 74px !important; height: 78px !important; stroke: #0f172a !important; stroke-width: 2.4 !important; }
+
+/* Banner de la portada interior, con el azul y el dorado de la casa */
+.home-banner {
+  display: flex; align-items: center; gap: 11px;
+  margin: 12px 14px 4px; padding: 13px 15px;
+  background: linear-gradient(135deg, #1e51a6 0%, #17418f 100%);
+  border: 1px solid rgba(212, 167, 44, .55);
+  border-radius: 16px; box-shadow: 0 8px 20px rgba(23, 65, 143, .22);
+}
+.home-banner .hb-ic {
+  flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, .14);
+}
+.home-banner .hb-ic svg {
+  width: 21px; height: 21px; fill: none; stroke: #f4d47c; stroke-width: 1.7;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.home-banner .hb-txt { min-width: 0; }
+.home-banner .hb-txt b { display: block; font-size: 13px; font-weight: 800; color: #fff; letter-spacing: -.01em; }
+.home-banner .hb-txt span { display: block; margin-top: 2px; font-size: 11.5px; color: rgba(255, 255, 255, .82); }
+
+/* La foto se ve completa, sin recortes */
+.inst-foto img {
+  width: 100% !important; max-width: 300px !important; height: auto !important;
+  object-fit: contain !important; border-radius: 16px !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: 0 10px 24px rgba(23, 65, 143, .16) !important;
+}
