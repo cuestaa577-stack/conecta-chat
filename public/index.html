@@ -505,11 +505,6 @@
       <button class="req-tab" data-paso="3" role="tab" onclick="App.reqPaso(3)">
         <span class="req-num">3</span>Huella
       </button>
-      <!-- Para la cedula se piden tambien los datos, porque la solicitud del
-           SAIME los necesita uno por uno: nombres, apellidos, sexo, etc. -->
-      <button class="req-tab hidden" data-paso="datos" role="tab" onclick="App.reqPaso('datos')">
-        <span class="req-num">4</span>Datos
-      </button>
     </div>
 
     <!-- 1. FOTO -->
@@ -608,12 +603,8 @@
       <p class="req-help">Para los antecedentes penales solo necesitamos tus datos. No hay foto, ni firma, ni huella.</p>
       <div class="req-form">
         <label class="req-field">
-          <span>Nombres</span>
-          <input id="reqDatosNombre" autocomplete="given-name" maxlength="60" placeholder="Como aparece en tu cedula" />
-        </label>
-        <label class="req-field">
-          <span>Apellidos</span>
-          <input id="reqDatosApellidos" autocomplete="family-name" maxlength="60" placeholder="Como aparece en tu cedula" />
+          <span>Nombres y apellidos</span>
+          <input id="reqDatosNombre" autocomplete="name" maxlength="80" placeholder="Como aparece en tu cedula" />
         </label>
         <label class="req-field">
           <span>Cedula de identidad</span>
@@ -622,14 +613,6 @@
         <label class="req-field">
           <span>Fecha de nacimiento</span>
           <input id="reqDatosNacimiento" type="date" />
-        </label>
-        <label class="req-field">
-          <span>Sexo</span>
-          <select id="reqDatosSexo">
-            <option value="">Sin indicar</option>
-            <option value="F">Femenino</option>
-            <option value="M">Masculino</option>
-          </select>
         </label>
         <label class="req-field">
           <span>Nacionalidad</span>
