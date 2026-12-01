@@ -2556,3 +2556,21 @@ body::before { opacity: .11; }
   letter-spacing: .04em; background: #1f6feb; border: 1px solid #1f6feb; color: #fff;
 }
 .auth-card select, .auth-card input, .auth-card textarea { color: #101828; }
+
+
+/* ===== Bandera real de Venezuela (8 estrellas) en el acceso ===== */
+.auth-bandera {
+  width: 44px; height: 29px; border-radius: 4px; flex: 0 0 auto;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(255, 255, 255, .18);
+  display: block;
+}
+
+/* ===== Por dentro: la misma barra azul noche con filo dorado ===== */
+.topbar {
+  background: linear-gradient(180deg, #13233f 0%, #0b1b3a 100%);
+  border-bottom: 2px solid var(--gold);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .32);
+}
+.topbar .brand-sub { color: rgba(232, 184, 59, .95); }
+.topbar .iconbtn { color: #fff; }
+.topbar .iconbtn svg, .topbar .iconbtn .ico { stroke: currentColor; }
