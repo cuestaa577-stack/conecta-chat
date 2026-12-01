@@ -1378,17 +1378,29 @@ const App = (() => {
     try {
       const data = await api('/api/me');
       state.me = data.user;
+      /* La vista se lee ANTES de enterApp: enterApp abre la portada y, al
+         hacerlo, guardaba 'home' encima de la vista real. Por eso al deslizar
+         para actualizar la aplicacion volvia siempre a la portada. */
+      const vistaGuardada = (function () {
+        try { return localStorage.getItem('tve_vista') || ''; } catch (e) { return ''; }
+      })();
       await enterApp();
-      restaurarVista();
+      restaurarVista(vistaGuardada);
     } catch (e) {
       logout(true);
     }
   }
 
   /* Vuelve a dejar a la persona donde estaba antes de recargar. */
-  async function restaurarVista() {
+  async function restaurarVista(vistaPrevia) {
     try {
-      const vista = localStorage.getItem('tve_vista') || '';
+      const vista = vistaPrevia || localStorage.getItem('tve_vista') || '';
+      /* El panel del gestor se vuelve a abrir con sus datos y en la misma
+         pestana donde estaba (Citas, Tramites, Personas...). */
+      if (vista === 'admin') {
+        await openAdmin(true);
+        return;
+      }
       const chat = localStorage.getItem('tve_chat') || '';
       /* Solo se restaura un chat que sea DE VERDAD de esta cuenta y que siga
          existiendo. Antes se restauraba el id guardado aunque fuera de otra
@@ -3219,6 +3231,8 @@ const App = (() => {
 
   function adminTab(name) {
     state.adminTab = name;
+    /* Se recuerda la pestana para volver a ella al recargar o deslizar. */
+    try { localStorage.setItem('tve_admin_tab', name); } catch (e) {}
     state.adminQuery = '';
     renderAdminTab();
     if (name === 'tramites' && !adminTramitesData) loadAdminTramites();
@@ -3962,6 +3976,13 @@ const App = (() => {
   }
 
   async function openAdmin(desdeEntrada) {
+    /* Si se vuelve a abrir tras recargar, se entra en la misma pestana. */
+    if (desdeEntrada) {
+      try {
+        const t = localStorage.getItem('tve_admin_tab') || '';
+        if (t && ['resumen', 'tramites', 'chats', 'citas', 'personas', 'referencias', 'ajustes'].indexOf(t) >= 0) state.adminTab = t;
+      } catch (e) {}
+    }
     showView('admin', !desdeEntrada);
     const box = $('#adminContent');
     if (box) box.innerHTML = '<div class="empty">Cargando...</div>';
