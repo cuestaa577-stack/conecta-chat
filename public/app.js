@@ -2834,8 +2834,19 @@ const App = (() => {
     'abraham', 'adonis', 'joel', 'samuel', 'ismael', 'yender', 'yohan', 'jhoan', 'franklin',
     'wladimir', 'yefferson', 'jefferson', 'anthony', 'yordi', 'yorfran', 'yhon', 'yackson'];
 
+  /* Nombre propio: si viene todo en mayusculas se muestra normal,
+     para que no salga "Buenas noches, ANGELO". */
+  function nombreBonito(nombre) {
+    const s = String(nombre || '').trim();
+    if (!s) return '';
+    if (s === s.toUpperCase()) {
+      return s.toLowerCase().replace(/(^|[\s-])([a-záéíóúñü])/g, (m, sep, letra) => sep + letra.toUpperCase());
+    }
+    return s;
+  }
+
   function primerNombre(nombre) {
-    return String(nombre || '').trim().split(/\s+/)[0] || '';
+    return nombreBonito(String(nombre || '').trim().split(/\s+/)[0] || '');
   }
 
   /* Terminaciones tipicas de nombres de mujer que no acaban en "a":

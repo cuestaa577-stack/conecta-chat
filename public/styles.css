@@ -2789,16 +2789,6 @@ body::before { opacity: .11; }
   box-shadow: 0 8px 20px rgba(23, 65, 143, .18);
 }
 
-/* Franja del horario arriba, en azul */
-.franja-horario{
-  display:flex; align-items:center; gap:9px;
-  margin: 10px 14px 4px; padding: 11px 14px;
-  background: #1d5daf; color:#fff; border-radius: 14px;
-  box-shadow: 0 8px 20px rgba(29,93,175,.28);
-  font-size: 13px; line-height:1.25;
-}
-.franja-horario svg{ width:17px; height:17px; flex-shrink:0; stroke:#fff; fill:none; stroke-width:1.9; }
-.franja-horario b{ font-weight:800; }
 
 /* El aviso de instalar, en azul */
 .install .install-title{ color:#fff; }
