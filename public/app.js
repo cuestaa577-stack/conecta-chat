@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v9.37';
+  const APP_VERSION = 'v9.38';
 
   /* Marca del anuncio de Facebook, capturada AL CARGAR el script.
      ---------------------------------------------------------------------
@@ -6625,11 +6625,6 @@ const App = (() => {
        cuando la camara este encendida. */
     reqApagarCamara();
     reqPaso(pasos[0] === 'datos' ? 'datos' : 1);
-    /* La firma se sugiere sola con el nombre de la cuenta; la persona la puede
-       borrar y firmar a mano. */
-    if (pasos.indexOf('firma') >= 0 && !REQ.firma) {
-      setTimeout(() => { try { if (!REQ.firma) reqSugerirFirma(); } catch (e) {} }, 400);
-    }
     reqActualizarResumen();
   }
 
@@ -7519,42 +7514,10 @@ const App = (() => {
     reqActualizarResumen();
   }
 
-  /* Firma sugerida: la app dibuja el nombre de la persona con un trazo de
-     firma. Es solo una SUGERENCIA: ella la revisa, la acepta o la borra y firma
-     con el dedo. Nunca se envia una firma que la persona no haya visto. */
+  /* La firma la hace la persona con el dedo. Antes la app la dibujaba con su
+     nombre; se quito a proposito: una firma tiene que ser la de ella. */
   function reqSugerirFirma() {
-    const c = document.getElementById('reqFirma');
-    if (!c) return 0;
-    const nombre = String((state.me && state.me.name) || '').trim();
-    if (!nombre) { toast('Escribe tu nombre en el perfil para sugerir la firma'); return 0; }
-    /* El lienzo se prepara igual que al dibujar, para que el tamano coincida. */
-    if (!c.dataset.listo) { try { reqPrepararFirma(); } catch (e) {} }
-    const ctx = c.getContext('2d');
-    ctx.clearRect(0, 0, c.width, c.height);
-    const tam = Math.round(c.height * 0.30);
-    ctx.fillStyle = '#111111';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = 'italic ' + tam + 'px "Segoe Script", "Brush Script MT", "Comic Sans MS", cursive';
-    ctx.save();
-    ctx.translate(c.width / 2, c.height / 2);
-    ctx.rotate(-0.06);
-    /* Un trazo de subrayado, como el remate de una firma. */
-    const ancho = Math.min(c.width * 0.82, ctx.measureText(nombre).width * 1.05);
-    ctx.fillText(nombre, 0, 0);
-    ctx.beginPath();
-    ctx.lineWidth = 2.4;
-    ctx.strokeStyle = '#111111';
-    ctx.moveTo(-ancho / 2, tam * 0.75);
-    ctx.quadraticCurveTo(0, tam * 1.05, ancho / 2, tam * 0.62);
-    ctx.stroke();
-    ctx.restore();
-    REQ.firma = c.toDataURL('image/png');
-    REQ.firmaDibujada = true;
-    reqActualizarResumen();
-    const nota = document.getElementById('reqFirmaNota');
-    if (nota) nota.textContent = 'Firma sugerida con tu nombre. Si quieres la tuya, pulsa Borrar y firma con el dedo.';
-    return 1;
+    return toast('Firma con el dedo dentro del recuadro', 'info');
   }
 
   /* ---------------- 3. Huella del pulgar derecho ---------------- */
@@ -8113,7 +8076,7 @@ const App = (() => {
     actualizarApp, comprobarVersionPublicada, showView, aplicarCambioEnVivo,
     enviarReferencia, modAprobar, modBorrar, modDesmarcar, cargarModeracion,
     agregarFilaMetodo, guardarMetodoPago,
-    abrirRequisitos, cerrarRequisitos, reqSugerirDatos, reqLimpiarPiezas, reqSugerirFirma, reqPaso, reqEncenderCamara, reqTomarFoto,
+    abrirRequisitos, cerrarRequisitos, reqSugerirDatos, reqLimpiarPiezas, reqPaso, reqEncenderCamara, reqTomarFoto,
     reqAplicarFondo, reqBorrarFirma, reqEnviar, reqVoltearCamara, reqRepetirFoto, reqElegirDedo,
     reenviarPdfCorreo,
     adminResetVisitas, adminQuitarPersona,
