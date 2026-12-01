@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v9.7';
+  const APP_VERSION = 'v10.2';
 
   /* Marca del anuncio de Facebook, capturada AL CARGAR el script.
      ---------------------------------------------------------------------
@@ -6463,6 +6463,10 @@ const App = (() => {
   function reqPasosDe(servicio) {
     if (servicio === 'licencia') return ['foto'];
     if (servicio === 'antecedentes') return ['datos'];
+    /* La cedula lleva foto, firma y huella, y ademas los datos personales: la
+       solicitud del SAIME pide nombres, apellidos, sexo, cedula y nacimiento
+       cada uno en su casilla. */
+    if (servicio === 'cedula') return ['foto', 'firma', 'huella', 'datos'];
     return ['foto', 'firma', 'huella'];
   }
 
@@ -6540,8 +6544,14 @@ const App = (() => {
       if (t) t.classList.toggle('hidden', ocultoPorServicio);
       if (t) t.classList.toggle('active', i === REQ.paso);
     });
+    const pideDatos = pasos.indexOf('datos') >= 0;
+    const tabDatos = document.querySelector('.req-tab[data-paso="datos"]');
+    if (tabDatos) {
+      tabDatos.classList.toggle('hidden', !pideDatos);
+      tabDatos.classList.toggle('active', REQ.paso === 'datos');
+    }
     const pd = document.getElementById('reqPaneDatos');
-    if (pd) pd.classList.toggle('hidden', !soloDatos || REQ.paso !== 'datos');
+    if (pd) pd.classList.toggle('hidden', !pideDatos || REQ.paso !== 'datos');
     reqAjustarMarcoFoto();
     /* Datos personales: se llenan solos con la cuenta de la persona. */
     reqBindDatos();
@@ -6633,6 +6643,8 @@ const App = (() => {
   /* ---------------- 4. Datos personales (antecedentes penales) ---------------- */
   const REQ_DATOS_CAMPOS = [
     ['reqDatosNombre', 'nombre'],
+    ['reqDatosApellidos', 'apellidos'],
+    ['reqDatosSexo', 'sexo'],
     ['reqDatosCedula', 'cedula'],
     ['reqDatosNacimiento', 'nacimiento'],
     ['reqDatosNacionalidad', 'nacionalidad'],
@@ -6649,7 +6661,9 @@ const App = (() => {
   function reqSugerirDatos() {
     const yo = state.me || {};
     const sugeridos = {
-      reqDatosNombre: String(yo.name || [yo.nombres, yo.apellidos].filter(Boolean).join(' ') || '').trim(),
+      reqDatosNombre: String(yo.nombres || yo.name || '').trim(),
+      reqDatosApellidos: String(yo.apellidos || '').trim(),
+      reqDatosSexo: String(yo.sexo || '').trim().toUpperCase().slice(0, 1),
       reqDatosCedula: String(yo.cedula || '').trim(),
       reqDatosNacimiento: String(yo.birthDate || '').trim(),
       reqDatosPais: String(yo.country || '').trim(),
@@ -6682,6 +6696,9 @@ const App = (() => {
       const el = document.getElementById(p[0]);
       d[p[1]] = el ? String(el.value || '').trim() : '';
     });
+    /* El nombre completo se arma con las dos partes: es el que usan el chat,
+       el correo y la ficha del solicitante. */
+    d.nombre = [d.nombre, d.apellidos].filter(Boolean).join(' ').trim();
     return d;
   }
 
@@ -7722,6 +7739,12 @@ const App = (() => {
         if (!REQ.firma) return toast('Falta tu firma', 'info');
         if (!REQ.huella) return toast('Falta la huella del pulgar', 'info');
       }
+      /* La cedula tambien manda sus datos: son los que van en la solicitud. */
+      REQ.datos = reqLeerDatos();
+      if (REQ.servicio === 'cedula' && !(REQ.datos.nombre && REQ.datos.cedula && REQ.datos.nacimiento)) {
+        reqPaso('datos');
+        return toast('Revisa tus datos: falta el nombre, la cedula o la fecha', 'info');
+      }
     }
 
     const btn = document.getElementById('reqEnviar');
@@ -7746,7 +7769,7 @@ const App = (() => {
         method: 'POST',
         body: JSON.stringify({
           foto: foto, firma: firma, huella: huella,
-          datos: soloDatos ? REQ.datos : null,
+          datos: REQ.datos || null,
           servicio: REQ.servicio,
         }),
       });

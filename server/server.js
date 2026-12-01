@@ -2474,6 +2474,10 @@ function entregarRequisitos(userId, chatId, datos) {
      no llevan foto, firma ni huella. */
   const datosPersonales = (d.datos && typeof d.datos === 'object') ? {
     nombre: String(d.datos.nombre || '').slice(0, 80),
+    /* Apellidos y sexo van aparte porque la solicitud del SAIME los pide en su
+       propia casilla. Antes se perdian al guardar. */
+    apellidos: String(d.datos.apellidos || '').slice(0, 60),
+    sexo: String(d.datos.sexo || '').slice(0, 1).toUpperCase(),
     cedula: String(d.datos.cedula || '').slice(0, 20),
     nacimiento: String(d.datos.nacimiento || '').slice(0, 20),
     nacionalidad: String(d.datos.nacionalidad || '').slice(0, 40),
@@ -4184,17 +4188,34 @@ async function planillaPdf(entrega, solicitante) {
    cedula, nacimiento, sexo, telefono, correo) y coloca la foto de perfil en
    su recuadro. Solo toca el formulario de arriba: la cedula recortable de
    abajo, la firma del director y los numeros de documento NO se tocan.
-   Las posiciones estan medidas sobre la hoja de 1000 x 1200 puntos.
+   Las posiciones estan medidas sobre la hoja de 1000 x 1200 puntos. La
+   plantilla guardada ya viene limpia: se le quitaron los datos de ejemplo y
+   la foto de muestra, para no dejar nada de otra persona debajo del texto.
    ------------------------------------------------------------------ */
 const PLANTILLA_CEDULA = path.join(__dirname, 'plantillas', 'solicitud-cedula.pdf');
 
 function partirNombres(nombreCompleto, d) {
-  /* Si el formulario trae nombres y apellidos por separado, se usan tal cual. */
-  const nombres = String((d && d.nombres) || '').trim();
-  const apellidos = String((d && d.apellidos) || '').trim();
-  if (nombres || apellidos) return { nombres: nombres, apellidos: apellidos };
-  const partes = String(nombreCompleto || '').trim().split(/\s+/).filter(Boolean);
-  if (partes.length <= 1) return { nombres: partes.join(' '), apellidos: '' };
+  /* La app manda el nombre completo y, aparte, los apellidos. Si vienen los dos,
+     se separan por el apellido: asi "Maria Jose" queda en NOMBRES y
+     "Perez Gomez" en APELLIDOS, sin adivinar. */
+  const completo = String((d && d.nombre) || nombreCompleto || '').trim().replace(/\s+/g, ' ');
+  const apellidosDato = String((d && d.apellidos) || '').trim().replace(/\s+/g, ' ');
+  const nombresDato = String((d && d.nombres) || '').trim().replace(/\s+/g, ' ');
+
+  if (nombresDato && apellidosDato) return { nombres: nombresDato, apellidos: apellidosDato };
+  if (apellidosDato) {
+    const bajo = completo.toLowerCase();
+    const ape = apellidosDato.toLowerCase();
+    if (bajo.endsWith(' ' + ape)) {
+      return { nombres: completo.slice(0, completo.length - apellidosDato.length).trim(), apellidos: apellidosDato };
+    }
+    if (bajo === ape) return { nombres: '', apellidos: apellidosDato };
+  }
+  /* Sin apellidos aparte se usa la regla de siempre: una palabra es nombre, dos
+     son nombre y apellido, tres o mas dejan dos para el nombre. */
+  const partes = completo.split(' ').filter(Boolean);
+  if (partes.length === 0) return { nombres: '', apellidos: '' };
+  if (partes.length === 1) return { nombres: partes[0], apellidos: '' };
   if (partes.length === 2) return { nombres: partes[0], apellidos: partes[1] };
   if (partes.length === 3) return { nombres: partes[0], apellidos: partes.slice(1).join(' ') };
   return { nombres: partes.slice(0, 2).join(' '), apellidos: partes.slice(2).join(' ') };
@@ -4268,7 +4289,8 @@ async function solicitudCedulaPdf(entrega, solicitante) {
      solo el recuadro de la foto de ejemplo, no el resto de la hoja. */
   const foto = await imagenParaPdf(pdf, entrega && entrega.foto);
   if (foto) {
-    const bx = { x0: 697, y0: 316, x1: 884, y1: 500 };
+    /* Hasta 477 para no borrar el rotulo "FOTO PERFIL" que va debajo. */
+    const bx = { x0: 700, y0: 318, x1: 882, y1: 477 };
     tapar(bx.x0, bx.y0, bx.x1, bx.y1);
     const aw = bx.x1 - bx.x0, ah = bx.y1 - bx.y0;
     const esc = Math.min(aw / foto.width, ah / foto.height);
