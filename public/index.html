@@ -64,13 +64,23 @@
 
 <!-- ============================ ACCESO ============================ -->
 <section class="auth" id="authScreen">
-  <div class="auth-card">
-    <div class="auth-hero">
-      <div class="auth-bandera" aria-hidden="true"><span>★</span></div>
-      <div class="auth-kicker">★ Gestión unificada de documentos ★</div>
+  <div class="auth-card" id="authCard">
+    <!-- Cabecera del acceso, igual a la maqueta venezolana -->
+    <div class="auth-login-head" id="authLoginHead">
+      <div class="auth-top">
+        <div class="auth-bandera" aria-hidden="true"><span>&#9733;</span></div>
+        <div class="auth-min">MINISTERIO DEL PODER POPULAR PARA TR&Aacute;MITES VENEZOLANOS</div>
+      </div>
+      <h1 class="auth-title">Portal Ciudadano</h1>
+      <div class="auth-huella" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 3.2c-3.1 0-5.6 2.5-5.6 5.6v3.4"/><path d="M12 6.6c-1.2 0-2.2 1-2.2 2.2v3.6c0 2.4 1 4.6 2.6 6.1"/><path d="M12 3.2c3.1 0 5.6 2.5 5.6 5.6v3.2c0 2.9-.8 5.6-2.3 7.9"/><path d="M14.9 12V8.8c0-1.6-1.3-2.9-2.9-2.9"/><path d="M6.4 12v3.2c0 2 .6 3.9 1.7 5.5"/><path d="M17.6 12v2.4c0 2.2-.5 4.3-1.5 6.1"/><path d="M9.4 15.6c0 2 .5 3.9 1.4 5.5"/></svg>
+      </div>
+    </div>
+    <!-- Cabecera de Crear cuenta: queda igual que siempre -->
+    <div class="auth-reg-head hidden" id="authRegHead">
       <img class="auth-logo" src="icon-192.png?v=95" srcset="icon-192.png?v=95 1x, icon-512.png?v=95 2x" alt="Trámites Venezolanos en Línea" />
-      <h1>Trámites <span>Venezolanos</span> en Línea</h1>
-      <p class="tagline-sub">Cédula, licencia y antecedentes penales. Te acompañamos en todo el trámite.</p>
+      <h1>Trámites Venezolanos en Línea</h1>
+      <p class="muted tagline-sub">Cédula, licencia y antecedentes penales. Te acompañamos en todo el trámite.</p>
     </div>
 
     <div class="auth-tabs" id="authTabs">
@@ -80,14 +90,20 @@
 
     <!-- Entrar con cedula -->
     <div id="loginPanel">
-      <label class="field"><span>Cédula de identidad</span><input id="loginCedula" type="text" inputmode="numeric" autocomplete="username" placeholder="V-12345678" /></label>
-      <label class="field"><span>Contraseña</span>
-        <div class="pass-wrap">
+      <label class="field auth-field"><span>Correo</span>
+        <div class="icon-wrap">
+          <svg class="ico-left" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.6" y="4.8" width="18.8" height="14.4" rx="2.4"/><path d="M3.4 6.4l8.6 6.2 8.6-6.2"/></svg>
+          <input id="loginCedula" type="text" autocomplete="username" placeholder="Correo o cédula" />
+        </div>
+      </label>
+      <label class="field auth-field"><span>Contraseña</span>
+        <div class="pass-wrap icon-wrap">
+          <svg class="ico-left" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.4" y="10.4" width="15.2" height="10.2" rx="2.2"/><path d="M8.2 10.4V7.8a3.8 3.8 0 017.6 0v2.6"/></svg>
           <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Tu contraseña" />
           <button type="button" class="pass-toggle" data-target="loginPassword" aria-label="Mostrar contraseña" aria-pressed="false"><svg class="eye-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.2 12S5.8 5.6 12 5.6 21.8 12 21.8 12 18.2 18.4 12 18.4 2.2 12 2.2 12z"/><circle cx="12" cy="12" r="3.1"/></svg><svg class="eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 3.2l17.6 17.6"/><path d="M10.6 6.2A9.9 9.9 0 0112 6.1c6.2 0 9.8 5.9 9.8 5.9a17.4 17.4 0 01-3.2 3.8"/><path d="M6.5 7.7A17.2 17.2 0 002.2 12s3.6 5.9 9.8 5.9a10 10 0 004-.8"/><path d="M9.9 9.9a3 3 0 004.2 4.2"/></svg></button>
         </div>
       </label>
-      <button class="btn primary" id="loginBtn" onclick="App.submitLogin()">Entrar</button>
+      <button class="btn primary auth-go" id="loginBtn" onclick="App.submitLogin()">ACCEDER</button>
       <label class="remember-row"><input type="checkbox" id="rememberLogin" /><span>Recordar datos personales</span></label>
       <button class="linkbtn" type="button" onclick="App.authTab('recover')">Olvidé mi contraseña</button>
     </div>
