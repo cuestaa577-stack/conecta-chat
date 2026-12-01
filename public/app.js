@@ -783,6 +783,15 @@ const App = (() => {
       if (el) el.classList.toggle('hidden', key !== name);
     });
     if (name === 'register') { try { cargarPaisDetectado(); } catch (e) {} }
+    /* Cabecera del acceso (Portal Ciudadano) y la de Crear cuenta, cada una
+       en su modo; la tarjeta blanca se usa solo al crear cuenta. */
+    const cabezaLogin = document.getElementById('authLoginHead');
+    const cabezaReg = document.getElementById('authRegHead');
+    const tarjeta = document.getElementById('authCard');
+    const esRegistro = name === 'register';
+    if (cabezaLogin) cabezaLogin.classList.toggle('hidden', esRegistro);
+    if (cabezaReg) cabezaReg.classList.toggle('hidden', !esRegistro);
+    if (tarjeta) tarjeta.classList.toggle('modo-registro', esRegistro);
     const tabs = $('#authTabs');
     const isTab = name === 'login' || name === 'register';
     if (tabs) tabs.classList.toggle('hidden', !isTab);
