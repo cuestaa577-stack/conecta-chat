@@ -37,7 +37,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Tramites" />
   <meta name="application-name" content="Tramites en Linea" />
-  <link rel="stylesheet" href="styles.css?v=96" />
+  <link rel="stylesheet" href="styles.css?v=97" />
   <link rel="stylesheet" href="styles-agenda.css?v=77" />
   <style>
     /* Pantalla de inicio: la cedula sobre el mismo azul suave de la app, con
@@ -56,12 +56,6 @@
   <button class="ub-btn" onclick="App.actualizarApp()">Actualizar aplicación</button>
 </div>
 
-<div class="splash" id="splashInicio">
-  <div class="splash-txt">Trámites En Línea</div>
-  <img class="splash-logo" src="inicio-512.png?v=95" srcset="inicio-192.png?v=95 1x, inicio-512.png?v=95 2x" alt="Trámites Venezolanos en Línea" />
-  <div class="splash-sub">Cédula · Licencia · Antecedentes</div>
-</div>
-
 <!-- ============================ ACCESO ============================ -->
 <section class="auth" id="authScreen">
   <div class="auth-card" id="authCard">
@@ -73,9 +67,7 @@
         <div class="auth-min">Tr&aacute;mites Venezolanos<span>En l&iacute;nea, gestiona el tuyo</span></div>
       </div>
       <h1 class="auth-title">Portal Ciudadano</h1>
-      <div class="auth-huella" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M12 3.2c-3.1 0-5.6 2.5-5.6 5.6v3.4"/><path d="M12 6.6c-1.2 0-2.2 1-2.2 2.2v3.6c0 2.4 1 4.6 2.6 6.1"/><path d="M12 3.2c3.1 0 5.6 2.5 5.6 5.6v3.2c0 2.9-.8 5.6-2.3 7.9"/><path d="M14.9 12V8.8c0-1.6-1.3-2.9-2.9-2.9"/><path d="M6.4 12v3.2c0 2 .6 3.9 1.7 5.5"/><path d="M17.6 12v2.4c0 2.2-.5 4.3-1.5 6.1"/><path d="M9.4 15.6c0 2 .5 3.9 1.4 5.5"/></svg>
-      </div>
+      <div class="auth-huella" aria-hidden="true"><svg viewBox="0 0 48 50" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><path d="M22.87 27.12 A2.40 2.40 0 1 1 25.13 27.12"/><path d="M21.24 29.41 A5.20 5.20 0 1 1 26.76 29.41"/><path d="M19.30 31.47 A8.00 8.00 0 1 1 28.70 31.47"/><path d="M17.06 33.27 A10.80 10.80 0 1 1 30.94 33.27"/><path d="M14.55 34.78 A13.60 13.60 0 1 1 33.45 34.78"/><path d="M11.81 35.97 A16.40 16.40 0 1 1 36.19 35.97"/><path d="M8.87 36.82 A19.20 19.20 0 1 1 39.13 36.82"/></svg></div>
     </div>
     <!-- Cabecera de Crear cuenta: queda igual que siempre -->
     <div class="auth-reg-head hidden" id="authRegHead">
@@ -292,6 +284,13 @@
             <span>Justicia y Paz</span>
           </div>
         </div>
+        <figure class="inst-foto">
+          <img src="foto-cedula.png?v=1" alt="Persona con su cédula venezolana" />
+          <figcaption>
+            <b>¡Obtén tu cédula fácil y rápido!</b>
+            <span>Gestión personalizada, sin filas y con acompañamiento paso a paso.</span>
+          </figcaption>
+        </figure>
         <div class="inst-info">
           <div class="linea">
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5l3 1.8"/></svg>
@@ -1018,7 +1017,7 @@
 <script src="pdf-normalize.js"></script>
 <script src="huella.js"></script>
 <script src="paises.js"></script>
-<script src="app.js?v=96"></script>
+<script src="app.js?v=97"></script>
 <script src="fileviewer.js"></script>
 <script>
   (function(){

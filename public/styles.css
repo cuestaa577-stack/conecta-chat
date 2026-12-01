@@ -1,6 +1,6 @@
 :root {
-  --navy: #1f5f9e;
-  --navy-2: #2b6fae;
+  --navy: #17418f;
+  --navy-2: #1e51a6;
   --blue: #1d4ed8;
   --blue-soft: #e8eefc;
   --gold: #d4a72c;
@@ -12,7 +12,7 @@
   --border: #d7e4f2;
   --ok: #12805c;
   --shadow: 0 10px 30px rgba(11, 27, 58, .12);
-  --primary: #1f5f9e;   /* azul de marca: fondo del pie y acentos */
+  --primary: #17418f;   /* azul de marca: fondo del pie y acentos */
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -2651,3 +2651,16 @@ body::before { opacity: .11; }
 .auth .linkbtn, .auth-card .linkbtn { color: #1550c8 !important; }
 .auth .remember-row span, .auth-card .remember-row span { color: #5b6b84 !important; }
 .auth .auth-note, .auth .field-hint, .auth .geo-hint { color: #7b8aa1 !important; }
+
+/* Huella del acceso: icono dibujado con crestas, no un garabato */
+.auth-huella svg { width: 104px !important; height: 104px !important; stroke: #b9c6d8 !important; stroke-width: 2.2 !important; }
+/* Foto y texto debajo de los organismos */
+.inst-foto { margin: 16px 0 0; text-align: center; }
+.inst-foto img {
+  display: block; width: min(100%, 250px); height: auto; margin: 0 auto;
+  border-radius: 16px; border: 1px solid var(--border);
+  box-shadow: 0 8px 22px rgba(23, 65, 143, .14);
+}
+.inst-foto figcaption { margin-top: 12px; }
+.inst-foto figcaption b { display: block; font-size: 15px; color: var(--navy); letter-spacing: -.01em; }
+.inst-foto figcaption span { display: block; margin-top: 4px; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
