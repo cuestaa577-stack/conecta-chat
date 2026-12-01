@@ -425,6 +425,18 @@ const App = (() => {
       '</div>';
   }
 
+  /* La cuenta se guarda en el telefono: al recargar, la app entra directo
+     sin pasar por el login. */
+  function guardarMe() {
+    try { localStorage.setItem('tve_me', JSON.stringify(state.me || null)); } catch (e) {}
+  }
+  function leerMe() {
+    try {
+      const d = JSON.parse(localStorage.getItem('tve_me') || 'null');
+      return (d && d.id) ? d : null;
+    } catch (e) { return null; }
+  }
+
   const state = {
     token: localStorage.getItem('tve_token') || '',
     me: null,
@@ -885,6 +897,7 @@ const App = (() => {
     state.token = data.token;
     state.me = data.user;
     localStorage.setItem('tve_token', data.token);
+    guardarMe();
     await enterApp();
     // La persona entra a la portada; la conversaci\u00f3n la inicia ella al elegir un tr\u00e1mite.
     if (isNew) {
@@ -1386,6 +1399,7 @@ const App = (() => {
       localStorage.removeItem('tve_chat');
       localStorage.removeItem('tve_vista');
       localStorage.removeItem('tve_chat_uid');
+      localStorage.removeItem('tve_me');
       localStorage.removeItem(CACHE_KEY);
     } catch (e) {}
     if (state.ws) { try { state.ws.close(); } catch (e) {} state.ws = null; }
@@ -1400,6 +1414,7 @@ const App = (() => {
     try {
       const data = await api('/api/me');
       state.me = data.user;
+      guardarMe();
       /* La vista se lee ANTES de enterApp: enterApp abre la portada y, al
          hacerlo, guardaba 'home' encima de la vista real. Por eso al deslizar
          para actualizar la aplicacion volvia siempre a la portada. */
@@ -1409,7 +1424,11 @@ const App = (() => {
       await enterApp();
       restaurarVista(vistaGuardada);
     } catch (e) {
-      logout(true);
+      /* Solo se cierra la sesion si el servidor dice que no vale (401).
+         Si lo que falla es la conexion, la persona se queda dentro con lo
+         que hay guardado en el telefono. */
+      if (e && e.status === 401) { logout(true); return; }
+      if (state.me) { try { await enterApp(); } catch (x) {} }
     }
   }
 
@@ -7825,7 +7844,7 @@ const App = (() => {
     avisarErrorSistema((r && (r.message || r)) || 'promesa rechazada');
   });
 
-  function boot() {
+  async function boot() {
     bindAuthKeys();
     protegerTexto();
     /* Entrada de historial centinela: el boton atras del telefono se queda
@@ -7858,8 +7877,16 @@ const App = (() => {
       if (Notification.permission === 'granted') { try { notifActivar(true); } catch (e) {} }
       else setTimeout(mostrarNotifBanner, 2500);
     }
-    // Si ya la tiene instalada y aun no tiene cuenta, empieza en el registro
-    authTab(isStandalone() && !state.token ? 'register' : 'login');
+    /* Si ya hay sesion guardada se entra directo a la app: antes se veia la
+       pantalla de login un instante y luego "entraba sola". */
+    const cuentaGuardada = state.token ? leerMe() : null;
+    if (cuentaGuardada) {
+      state.me = cuentaGuardada;
+      try { await enterApp(); } catch (e) {}
+    } else {
+      // Si ya la tiene instalada y aun no tiene cuenta, empieza en el registro
+      authTab(isStandalone() && !state.token ? 'register' : 'login');
+    }
     logVisit();
     /* Service worker: se busca una version nueva al arrancar y, si la hay, se
        activa y se recarga UNA vez. Antes solo se llamaba a reg.update() y la
