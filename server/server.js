@@ -5119,6 +5119,37 @@ app.post('/api/admin/citas/confirmar', auth, adminOnly, (req, res) => {
   res.json({ ok: true });
 });
 
+/* El gestor borra una cita desde el panel. El tramite sigue igual: solo se
+   quita la cita, para que no quede ocupando el calendario ni la lista. */
+app.post('/api/admin/citas/eliminar', auth, adminOnly, (req, res) => {
+  const b = req.body || {};
+  const id = String(b.tramiteId || b.id || '').trim();
+  const chatId = String(b.chatId || '').trim();
+  let t = id ? tramitesDb()[id] : null;
+  if (!t && chatId) {
+    t = Object.values(tramitesDb()).find((x) => x && x.chatId === chatId && x.cita) || null;
+  }
+  if (t && t.cita) {
+    const cuando = String(t.cita.fecha || '') + ' ' + String(t.cita.hora || '');
+    t.cita = null;
+    t.updatedAt = now();
+    try { tramiteHistorial(t, t.status, 'La cita se elimino desde el panel (' + cuando.trim() + ')', req.user.id); } catch (e) {}
+    save();
+    const owner = db.users[t.userId];
+    if (owner) sendToUser(owner.id, { type: 'tramite:updated', tramite: tramiteView(t, owner) });
+    return res.json({ ok: true });
+  }
+  /* Citas que solo estan guardadas en la conversacion, sin ficha de tramite. */
+  const chat = chatId ? db.chats[chatId] : null;
+  if (chat && chat.tramite && (chat.tramite.citaFecha || chat.tramite.citaHora)) {
+    chat.tramite.citaFecha = '';
+    chat.tramite.citaHora = '';
+    save();
+    return res.json({ ok: true });
+  }
+  return res.status(404).json({ error: 'No encontre esa cita' });
+});
+
 app.get('/api/admin/referencias', auth, adminOnly, (req, res) => {
   const todas = Object.values(db.reviews || {})
     .filter(Boolean)

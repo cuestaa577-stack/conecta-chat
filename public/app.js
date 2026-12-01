@@ -3360,6 +3360,7 @@ const App = (() => {
         + '</div>'
         + '<div class="cita-acciones">'
         + '<span class="pill ' + clase + '">' + etiqueta + '</span>'
+        + '<button class="mini danger" onclick="App.adminEliminarCita(\'' + esc(c.tramiteId || '') + '\',\'' + esc(c.chatId || '') + '\',\'' + esc(c.name || '') + '\')">Eliminar cita</button>'
         + (c.estado !== 'confirmada' && c.estado !== 'cancelada' && c.tramiteId
             ? '<button class="mini" onclick="App.adminConfirmarCita(\'' + esc(c.tramiteId) + '\')">Confirmar</button>'
             : '')
@@ -3709,6 +3710,24 @@ const App = (() => {
       }
     } catch (e) {
       el.textContent = 'No se pudo comprobar el estado de los avisos.';
+    }
+  }
+
+  /* Borrar la cita de una persona desde el panel. El tramite no se toca:
+     solo se quita la cita. */
+  async function adminEliminarCita(tramiteId, chatId, nombre) {
+    const quien = String(nombre || '').trim() || 'esta persona';
+    const ok = window.confirm('¿Eliminar la cita de ' + quien + '? El tramite sigue igual, solo se borra la cita.');
+    if (!ok) return;
+    try {
+      await api('/api/admin/citas/eliminar', {
+        method: 'POST',
+        body: JSON.stringify({ tramiteId: tramiteId || '', chatId: chatId || '' }),
+      });
+      toast('Cita eliminada');
+      await refreshAdminLive();
+    } catch (e) {
+      toast((e && e.message) || 'No se pudo eliminar la cita', 'bad');
     }
   }
 
