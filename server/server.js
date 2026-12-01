@@ -4356,6 +4356,8 @@ app.post('/api/tramites/:id/comprobante', auth, (req, res) => {
     note: String(body.note || '').slice(0, 400),
     uploadedAt: now(),
   };
+  /* El comprobante lo revisa el gestor: la descarga se habilita cuando el
+     la autoriza, no automaticamente. */
   t.status = 'pago_en_revision';
   t.note = '';
   t.updatedAt = now();

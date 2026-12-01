@@ -248,6 +248,96 @@ const App = (() => {
 
   const GRADES = ['Grado 2\u00b0', 'Grado 3\u00b0', 'Grado 4\u00b0', 'Grado 5\u00b0'];
 
+  /* Pasos de cada tramite: se muestran apenas la persona elige el tipo. */
+  const PASOS_POR_SERVICIO = {
+    cedula: [
+      'Completa tus datos y envia tus requisitos: foto, firma y huella.',
+      'Revisamos tu solicitud y preparamos el documento.',
+      'Mira la vista previa y realiza el pago.',
+      'Sube tu comprobante y descarga tu documento.',
+    ],
+    licencia: [
+      'Completa tus datos y envia tu foto 3x4.',
+      'Revisamos tu solicitud y preparamos la licencia.',
+      'Mira la vista previa y realiza el pago.',
+      'Sube tu comprobante y descarga tu documento.',
+    ],
+    antecedentes: [
+      'Completa tus datos personales.',
+      'Revisamos tu solicitud y preparamos el certificado.',
+      'Mira la vista previa y realiza el pago.',
+      'Sube tu comprobante y descarga tu documento.',
+    ],
+  };
+
+  function pasosGuiaHtml(service) {
+    const lista = PASOS_POR_SERVICIO[String(service || 'cedula').toLowerCase()] || PASOS_POR_SERVICIO.cedula;
+    return '<div class="pasos-guia">'
+      + '<div class="pasos-titulo">Estos son los pasos</div>'
+      + '<ol class="pasos-lista">'
+      + lista.map((t, i) => '<li><span class="paso-num">' + (i + 1) + '</span><span class="paso-txt">' + esc(t) + '</span></li>').join('')
+      + '</ol></div>';
+  }
+
+  /* ------------------------- WhatsApp -------------------------
+     Sin API oficial ni webhook: solo se arma el enlace wa.me con el mensaje
+     ya escrito y la persona decide enviarlo. Deja el numero limpio (solo
+     digitos con indicativo) y el texto codificado, para que sirva igual si
+     algun dia se conecta una API. */
+  function numeroWhatsApp(telefono) {
+    return String(telefono || '').replace(/\D/g, '');
+  }
+
+  function textoWhatsAppListo(nombre, enlace) {
+    const quien = String(nombre || '').trim() || 'cliente';
+    const link = enlace || (location.origin + '/');
+    return 'Hola ' + quien + ', te informamos que tu documento ya está listo ✅. '
+      + 'Por favor ingresa a nuestra plataforma en la sección *Mis trámites* (' + link + ') '
+      + 'para ver la vista previa de tu documento y consultar los datos de pago. '
+      + 'Una vez subas tu comprobante de pago, tu documento quedará habilitado automáticamente para descargarlo.';
+  }
+
+  function linkWhatsApp(nombre, telefono, tipo, enlace) {
+    const num = numeroWhatsApp(telefono);
+    if (!num) return '';
+    const texto = tipo === 'listo'
+      ? textoWhatsAppListo(nombre, enlace)
+      : ('Hola ' + (String(nombre || '').trim() || 'cliente') + ', te escribimos de Trámites en Línea.');
+    return 'https://wa.me/' + num + '?text=' + encodeURIComponent(texto);
+  }
+
+  /* ------------------------- bienvenida -------------------------
+     Se muestra una sola vez, la primera vez que la persona entra. */
+  function mostrarBienvenida() {
+    try { if (localStorage.getItem('tve_bienvenida') === '1') return; } catch (e) {}
+    if (document.getElementById('bienvenida')) return;
+    const capa = document.createElement('div');
+    capa.id = 'bienvenida';
+    capa.className = 'bienvenida';
+    capa.innerHTML = `
+      <div class="bienvenida-card">
+        <img class="bienvenida-logo" src="icon-192.png" alt="" />
+        <h2>Bienvenido a Trámites en Línea</h2>
+        <p class="bienvenida-sub">Cédula, licencia y antecedentes penales sin colas ni vueltas. Un gestor te acompaña en todo el trámite.</p>
+        <ul class="bienvenida-lista">
+          <li><span class="paso-num">1</span><span class="paso-txt">Elige tu trámite y completa tus datos.</span></li>
+          <li><span class="paso-num">2</span><span class="paso-txt">Te avisamos cuando tu documento esté listo.</span></li>
+          <li><span class="paso-num">3</span><span class="paso-txt">Revisa la vista previa, paga y descarga.</span></li>
+        </ul>
+        <button class="btn primary" id="bienvenidaOk" type="button">Empezar</button>
+      </div>`;
+    document.body.appendChild(capa);
+    const cerrar = () => {
+      try { localStorage.setItem('tve_bienvenida', '1'); } catch (e) {}
+      capa.classList.add('fuera');
+      setTimeout(() => capa.remove(), 260);
+    };
+    const b = document.getElementById('bienvenidaOk');
+    if (b) b.onclick = cerrar;
+    capa.onclick = (ev) => { if (ev.target === capa) cerrar(); };
+  }
+
+
   /* Tipos de sangre: la licencia de conducir los pide. */
   const BLOOD_TYPES = ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
 
@@ -775,7 +865,11 @@ const App = (() => {
     localStorage.setItem('tve_token', data.token);
     await enterApp();
     // La persona entra a la portada; la conversaci\u00f3n la inicia ella al elegir un tr\u00e1mite.
-    if (isNew) { state.viewStack = []; }
+    if (isNew) {
+      state.viewStack = [];
+      /* Bienvenida la primera vez que se registra. */
+      setTimeout(() => { try { mostrarBienvenida(); } catch (e) {} }, 500);
+    }
     /* El telefono del gestor se pide aparte: es lo que abre el WhatsApp. */
     try {
       const me = await api('/api/me');
@@ -1767,6 +1861,7 @@ const App = (() => {
         ${valor ? `<div class="precio-final"><span>Valor a pagar</span><b>${esc(valor)}</b></div>` : `<div class="consulta-precio">
           <p class="consulta-txt">El valor de este tramite depende del pais donde vives. Consultalo con un gestor de tr\u00e1mites y te responde al momento.</p>
         </div>`}
+        ${pasosGuiaHtml(svc)}
         <button class="btn primary" onclick="App.continuarPrecio()">Continuar</button>`;
       return;
     }
@@ -3465,7 +3560,7 @@ const App = (() => {
             <div class="who"><b>${esc(p.name)}${(p.createdAt && (Date.now() - p.createdAt) < 20 * 60 * 1000) ? ' <span class="pill nuevo">Nuevo registro</span>' : ''}</b><small>${esc(p.cedula || 'Sin cedula')} \u00b7 ${esc(p.country || 'Sin pais')}</small><small>${esc(p.phone || p.email || '')}</small></div>
             <span class="row-acts">
               ${String(p.phone || '').replace(/\D/g, '').length >= 8
-                ? `<a class="mini wa" href="https://wa.me/${String(p.phone).replace(/\D/g, '')}" target="_blank" rel="noopener">WhatsApp</a>`
+                ? `<a class="mini wa" href="${esc(linkWhatsApp(p.name, p.phone, 'saludo'))}" target="_blank" rel="noopener">WhatsApp</a>`
                 : ''}
               ${p.bloqueo
                 ? `<button class="mini" onclick="App.adminDesbloquear('${esc(p.id)}')">Desbloquear</button><span class="pill bad">Bloqueada ${esc(String(p.bloqueo.restanteMin))} min</span>`
@@ -3603,10 +3698,14 @@ const App = (() => {
         el.textContent = 'El servidor no tiene las notificaciones disponibles.';
         return;
       }
-      if (d.activo) {
-        el.textContent = 'Avisos activos en este tel\u00e9fono (' + d.suscripciones + '). Recibir\u00e1s un aviso por cada registro.';
+      const permiso = (typeof Notification !== 'undefined' && Notification.permission) ? Notification.permission : 'no soportado';
+      const bloqueado = permiso === 'denied';
+      if (bloqueado) {
+        el.textContent = 'Este navegador tiene los avisos BLOQUEADOS. Entra a los ajustes del navegador o del tel\u00e9fono, busca esta aplicaci\u00f3n y permite las notificaciones.';
+      } else if (d.activo) {
+        el.textContent = 'Avisos activos en este tel\u00e9fono (' + d.suscripciones + '). Permiso del navegador: ' + permiso + '.';
       } else {
-        el.textContent = 'Este tel\u00e9fono NO tiene los avisos activados. Pulsa el bot\u00f3n de abajo.';
+        el.textContent = 'Este tel\u00e9fono NO tiene los avisos activados (permiso: ' + permiso + '). Pulsa el bot\u00f3n de abajo.';
       }
     } catch (e) {
       el.textContent = 'No se pudo comprobar el estado de los avisos.';
@@ -5207,6 +5306,7 @@ const App = (() => {
           <button class="mini" onclick="App.openTramite('${t.id}')">Abrir</button>
           <button class="mini" onclick="App.adminSubirDocumento('${t.id}')">${t.doc ? 'Cambiar documento' : 'Subir documento'}</button>
           ${t.doc ? `<a class="mini" href="${esc(archivoUrl(t.id, 'preview'))}" target="_blank" rel="noopener">Ver documento</a>` : ''}
+          ${(t.doc || t.status === 'listo' || t.status === 'aprobado') && t.owner.phone ? `<a class="mini wa" href="${esc(linkWhatsApp(t.owner.name, t.owner.phone, 'listo'))}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
           ${t.status === 'pago_en_revision' ? `<button class="mini ok" onclick="App.adminAprobar('${t.id}')">Confirmar pago</button>` : ''}
           ${t.status === 'pago_en_revision' ? `<button class="mini bad" onclick="App.adminRechazar('${t.id}')">Rechazar</button>` : ''}
           <button class="mini bad" onclick="App.adminBorrarTramite('${t.id}')">Borrar</button>
@@ -5446,7 +5546,10 @@ const App = (() => {
     if (!el) return;
     if (!notifSoportada()) return;
     if (typeof Notification !== 'undefined' && Notification.permission === 'granted') return;
-    try { if (localStorage.getItem('tve_notif_no') === '1') return; } catch (e) {}
+    try {
+      const no = Number(localStorage.getItem('tve_notif_no') || 0);
+      if (no && (Date.now() - no) < 3 * 24 * 60 * 60 * 1000) return;
+    } catch (e) {}
     el.classList.remove('hidden');
     /* El aviso vive en la pila fija de abajo: se marca el body para reservar
        su alto al final del contenido y que no tape la ultima linea. */
@@ -5465,7 +5568,10 @@ const App = (() => {
     ajustarPila();
     const fab = document.getElementById('reqFab');
     if (fab) fab.classList.remove('subir');
-    if (recordar) { try { localStorage.setItem('tve_notif_no', '1'); } catch (e) {} }
+    /* Antes se guardaba un "no" para siempre y el aviso no volvia a salir
+       nunca: si la persona no activaba los avisos, no habia forma de
+       recordarselo. Ahora se recuerda 3 dias. */
+    if (recordar) { try { localStorage.setItem('tve_notif_no', String(Date.now())); } catch (e) {} }
   }
 
   /* Sonido corto dentro de la app cuando llega un mensaje con la app abierta. */

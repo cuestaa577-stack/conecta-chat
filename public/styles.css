@@ -2379,3 +2379,35 @@ body::before { opacity: .11; }
   margin-right: 5px; vertical-align: -1px;
   box-shadow: 0 0 0 1px rgba(16, 24, 40, .12);
 }
+
+/* ------------------- pasos del tramite y bienvenida ------------------- */
+.pasos-guia {
+  background: #f4f8ff; border: 1px solid #d8e4f5; border-radius: 14px;
+  padding: 13px 14px; margin: 12px 0 14px;
+}
+.pasos-titulo { font-size: 13px; font-weight: 700; color: #1b4d8f; margin-bottom: 9px; letter-spacing: .2px; }
+.pasos-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pasos-lista li { display: flex; align-items: flex-start; gap: 9px; }
+.paso-num {
+  flex: 0 0 auto; width: 21px; height: 21px; border-radius: 50%;
+  background: #2961b4; color: #fff; font-size: 12px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; margin-top: 1px;
+}
+.paso-txt { font-size: 13px; color: #33475f; line-height: 1.4; }
+
+.bienvenida {
+  position: fixed; inset: 0; z-index: 9998; background: rgba(9, 22, 42, .55);
+  display: flex; align-items: center; justify-content: center; padding: 18px;
+  animation: bienvenidaEntra .22s ease;
+}
+.bienvenida.fuera { opacity: 0; transition: opacity .24s ease; }
+@keyframes bienvenidaEntra { from { opacity: 0; } to { opacity: 1; } }
+.bienvenida-card {
+  background: #fff; border-radius: 20px; padding: 22px 20px 18px; width: 100%; max-width: 380px;
+  box-shadow: 0 18px 50px rgba(9, 22, 42, .28); text-align: center;
+}
+.bienvenida-logo { width: 68px; height: 68px; border-radius: 16px; display: block; margin: 0 auto 12px; }
+.bienvenida-card h2 { font-size: 19px; color: #10233c; margin: 0 0 8px; line-height: 1.25; }
+.bienvenida-sub { font-size: 13.5px; color: #5b6b7b; margin: 0 0 16px; line-height: 1.45; }
+.bienvenida-lista { list-style: none; margin: 0 0 18px; padding: 0; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.bienvenida-lista li { display: flex; align-items: flex-start; gap: 9px; }
