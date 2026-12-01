@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v10.4';
+  const APP_VERSION = 'v10.5';
 
   /* Marca del anuncio de Facebook, capturada AL CARGAR el script.
      ---------------------------------------------------------------------
@@ -605,7 +605,7 @@ const App = (() => {
     if (metodo && metodo !== 'GET') return false;
     return path === '/api/me' || path === '/api/chats' || /^\/api\/chats\/[^/]+\/messages$/.test(path);
   }
-  function avisarSinConexion(activo) {
+  function avisarSinConexion(activo, sinRed) {
     let barra = document.getElementById('offlineBar');
     if (!barra) {
       barra = document.createElement('div');
@@ -616,7 +616,9 @@ const App = (() => {
       document.body.appendChild(barra);
     }
     if (activo) {
-      barra.textContent = 'Sin conexión. Puedes leer tus chats: lo que escribas se envía al volver.';
+      barra.textContent = sinRed === false
+        ? 'No pudimos conectar con el servidor. Revisa tu conexión e intenta de nuevo.'
+        : 'Sin conexión. Puedes leer tus chats: lo que escribas se envía al volver.';
       barra.style.display = 'block';
     } else {
       barra.style.display = 'none';
@@ -642,11 +644,20 @@ const App = (() => {
     } catch (e) {
       if (temporizador) clearTimeout(temporizador);
       const cortado = e && (e.name === 'AbortError' || e.code === 20);
-      avisarSinConexion(true);
+      avisarSinConexion(true, typeof navigator !== 'undefined' ? navigator.onLine : true);
       const guardado = esCacheable(path, opts.method) ? datosCache(path) : null;
       if (guardado) return guardado;
-      const err = new Error(cortado ? 'La conexion tardo demasiado. Intenta de nuevo.' : 'Sin conexión a internet');
-      err.code = cortado ? 'timeout' : 'offline';
+      /* Se separa el caso "el telefono no tiene internet" del caso "hay
+         internet pero el servidor no responde" (dominio caido, servidor
+         apagado o direccion mal puesta). Antes los dos decian lo mismo y no
+         habia forma de saber que pasaba. */
+      const sinRed = (typeof navigator !== 'undefined' && navigator.onLine === false);
+      const err = new Error(cortado
+        ? 'La conexion tardo demasiado. Intenta de nuevo.'
+        : (sinRed
+          ? 'Sin conexión a internet. Revisa tus datos móviles o el wifi.'
+          : 'No pudimos conectar con el servidor. Revisa tu conexión e intenta de nuevo en un momento.'));
+      err.code = cortado ? 'timeout' : (sinRed ? 'offline' : 'sin-servidor');
       throw err;
     }
     if (temporizador) clearTimeout(temporizador);
