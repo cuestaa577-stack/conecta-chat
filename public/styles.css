@@ -2545,10 +2545,15 @@ body::before { opacity: .11; }
 .auth-card .geo-hint,
 .auth-card .auth-note,
 .auth-card .geo-alert { color: rgba(255, 255, 255, .9) !important; font-weight: 600; }
-.auth-card .pass-warning {
-  color: #ffffff !important;
-  background: rgba(255, 255, 255, .14) !important;
-  border-left: 4px solid #ffd166;
+/* El aviso de la contrasena se lee siempre: fondo crema solido y letra
+   oscura, sin depender del color que tenga la tarjeta detras. */
+.auth-card .pass-warning,
+.auth-card.modo-registro .pass-warning,
+#registerView .pass-warning {
+  color: #3a2a05 !important;
+  background: #fff4d6 !important;
+  border-left: 4px solid #c8871a !important;
+  font-weight: 600;
 }
 .auth-card .linkbtn { color: #ffffff; }
 .auth-card .remember-row span { color: rgba(255, 255, 255, .85); }
