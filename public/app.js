@@ -3441,8 +3441,10 @@ const App = (() => {
     try {
       hh = new Intl.DateTimeFormat('es-VE', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: TZ_CITA }).format(d);
     } catch (e) {
-      hh = String(d.getHours()).padStart(2, '0');
-      mm = String(d.getMinutes()).padStart(2, '0');
+      let h = d.getHours();
+      const suf = h >= 12 ? 'p.m.' : 'a.m.';
+      h = h % 12; if (h === 0) h = 12;
+      hh = h + ':' + String(d.getMinutes()).padStart(2, '0') + ' ' + suf;
     }
     return dia + ' a las ' + hh;
   }
