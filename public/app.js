@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v9.38';
+  const APP_VERSION = 'v9.39';
 
   /* Marca del anuncio de Facebook, capturada AL CARGAR el script.
      ---------------------------------------------------------------------
@@ -3302,6 +3302,7 @@ const App = (() => {
     { key: 'citas', txt: 'Citas' },
     { key: 'personas', txt: 'Personas' },
     { key: 'referencias', txt: 'Referencias' },
+    { key: 'registrar', txt: 'Registrar personas' },
     { key: 'ajustes', txt: 'Ajustes' },
   ];
 
@@ -3341,6 +3342,51 @@ const App = (() => {
   function actualizarTabs() {
     const bar = document.getElementById('adminTabBar');
     if (bar) bar.outerHTML = adminTabsHtml();
+  }
+
+  /* El gestor registra a una persona con los mismos datos que pide la app,
+     eligiendo el pais, que es lo que la persona no puede elegir sola. */
+  const PAISES_REGISTRO = [
+    ['VE', 'Venezuela (+58)'], ['CO', 'Colombia (+57)'], ['CL', 'Chile (+56)'],
+    ['EC', 'Ecuador (+593)'], ['PE', 'Perú (+51)'], ['AR', 'Argentina (+54)']
+  ];
+
+  function adminRegistrarHtml() {
+    return `<div class="panel">
+      <h3>Registrar una persona</h3>
+      <p class="pnote muted">Se crea la cuenta con los mismos datos que pide la app. Después la persona entra con su cédula y la contraseña que pongas aquí.</p>
+      <div class="form-datos">
+        <label class="field"><span>Nombres</span><input id="regNombres" type="text" autocapitalize="words" placeholder="Nombres" /></label>
+        <label class="field"><span>Apellidos</span><input id="regApellidos" type="text" autocapitalize="words" placeholder="Apellidos" /></label>
+        <label class="field"><span>Numero de cedula</span><input id="regCedula" type="text" inputmode="numeric" placeholder="V-12345678" /></label>
+        <label class="field"><span>Fecha de nacimiento</span><input id="regBirth" type="date" /></label>
+        <label class="field"><span>Pais</span>
+          <select id="regPais">${PAISES_REGISTRO.map((p) => `<option value="${p[0]}">${p[1]}</option>`).join('')}</select>
+        </label>
+        <label class="field"><span>Celular</span><input id="regPhone" type="tel" inputmode="tel" placeholder="04141234567" /></label>
+        <label class="field"><span>Contrasena</span><input id="regPass" type="text" placeholder="Minimo 8 caracteres" /></label>
+        <button class="btn primary" onclick="App.adminCrearPersona()">Registrar persona</button>
+      </div>
+    </div>`;
+  }
+
+  async function adminCrearPersona() {
+    const v = (id) => { const el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
+    try {
+      const data = await api('/api/admin/personas', {
+        method: 'POST',
+        body: JSON.stringify({
+          nombres: v('regNombres'), apellidos: v('regApellidos'), cedula: v('regCedula'),
+          birthDate: v('regBirth'), country: v('regPais'), phone: v('regPhone'), password: v('regPass'),
+        }),
+      });
+      toast('Persona registrada: ' + ((data.persona && data.persona.name) || ''));
+      ['regNombres', 'regApellidos', 'regCedula', 'regBirth', 'regPhone', 'regPass'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      adminOverview = await api('/api/admin/overview');
+    } catch (e) { toast(e.message, 'bad'); }
   }
 
   function adminResumenHtml(d) {
@@ -4033,6 +4079,7 @@ const App = (() => {
     else if (tab === 'citas') cuerpo = adminCitasHtml(d);
     else if (tab === 'personas') cuerpo = adminPersonasHtml(d);
     else if (tab === 'referencias') cuerpo = adminReferenciasShellHtml();
+    else if (tab === 'registrar') cuerpo = adminRegistrarHtml();
     else if (tab === 'ajustes') cuerpo = adminAjustesHtml(d);
     else cuerpo = adminResumenHtml(d);
     box.innerHTML = adminTabsHtml() + cuerpo;
@@ -8062,7 +8109,7 @@ const App = (() => {
     abrirBorrarMensaje, cerrarBorrarMensaje, borrarMensaje,
     pedirConfirmacion, cerrarConfirmar, confirmarSi, borrarTramite, bloquearPersona, borrarCita,
     openAdmin, openChatFromAdmin, openFirstChat,
-    adminTab, adminIr, adminFiltrar, adminConfirmarCita, adminEliminarCita, desbloquearPersona, adminBuscarPersona, adminBuscarTramite, salirPanel,
+    adminTab, adminIr, adminFiltrar, adminCrearPersona, adminConfirmarCita, adminEliminarCita, desbloquearPersona, adminBuscarPersona, adminBuscarTramite, salirPanel,
     viewImage, closeViewer, logout, notifActivar, ocultarNotifBanner,
     cerrarBienvenida, mostrarBienvenida, bvElegir, abrirWhatsApp, confirmarCita, openGestion,
     installApp, dismissInstall, closeIosSheet, testMail, shareApp, consultarPrecio, countryChanged, cargarPaisDetectado, editCountryChanged, regPhoneChanged, editPhoneChanged,

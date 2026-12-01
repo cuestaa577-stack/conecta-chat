@@ -4378,6 +4378,44 @@ app.post('/api/tramites/:id/comprobante', auth, (req, res) => {
 });
 
 /* --- administrador: gestion de tramites --- */
+/* El gestor registra a una persona desde el panel, con los mismos datos que
+   pide el registro y eligiendo el pais de la persona. */
+app.post('/api/admin/personas', auth, adminOnly, (req, res) => {
+  const b = req.body || {};
+  const nombres = String(b.nombres || '').trim();
+  const apellidos = String(b.apellidos || '').trim();
+  const name = [nombres, apellidos].filter(Boolean).join(' ').trim();
+  const cedula = normalizeCedula(b.cedula);
+  const birthDate = String(b.birthDate || '').trim();
+  const password = String(b.password || '');
+  const pais = normalizarPais(b.country);
+  const telefono = String(b.phone || '').trim();
+
+  if (name.length < 2) return res.status(400).json({ error: 'Escribe los nombres y los apellidos' });
+  if (!cedula) return res.status(400).json({ error: 'Cedula no valida. Escribe por ejemplo V-12345678' });
+  if (!isValidBirth(birthDate)) return res.status(400).json({ error: 'Fecha de nacimiento no valida' });
+  if (!pais) return res.status(400).json({ error: 'Elige el pais de la persona' });
+  const tel = PaisesTel.detectarEn(telefono, pais);
+  if (!tel.ok) return res.status(400).json({ error: 'El celular no tiene el formato de ' + pais + '. Escribelo con el codigo del pais, por ejemplo +58 414 1234567' });
+  if (password.length < 8) return res.status(400).json({ error: 'La contrasena debe tener al menos 8 caracteres' });
+  if (Object.values(db.users).some((u) => u.cedula === cedula)) {
+    return res.status(409).json({ error: 'Esa cedula ya tiene una cuenta' });
+  }
+  const user = makeUser(name, tel.internacional, password, { country: pais });
+  user.cedula = cedula;
+  user.birthDate = birthDate;
+  user.country = pais;
+  user.phonePais = pais;
+  user.phonePrefijo = tel.prefijo;
+  if (nombres) user.nombres = nombres.slice(0, 80);
+  if (apellidos) user.apellidos = apellidos.slice(0, 80);
+  /* La cuenta la crea el gestor en persona: no hace falta codigo por correo. */
+  user.emailVerified = true;
+  db.users[user.id] = user;
+  save();
+  res.json({ ok: true, persona: publicUser(user) });
+});
+
 app.get('/api/admin/tramites', auth, adminOnly, (req, res) => {
   /* El panel del gestor tambien cancela las citas vencidas sin confirmar. */
   revisarCitas(null);

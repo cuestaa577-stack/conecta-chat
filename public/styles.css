@@ -2806,3 +2806,9 @@ body::before { opacity: .11; }
   background:#fff; color:#17487a; border-color:#fff; font-weight:800;
 }
 .install .install-x{ color:#fff; background:rgba(255,255,255,.16); }
+
+/* Los desplegables del formulario se ven igual que los campos de texto. */
+.field select {
+  width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border);
+  background: #fff; color: var(--text); font: inherit; font-size: 15.5px;
+}
