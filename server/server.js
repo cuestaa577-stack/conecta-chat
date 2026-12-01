@@ -4778,8 +4778,8 @@ async function enviarPush(userId, datos) {
          badge: el icono chiquito de la barra de estado. Android lo pinta de un
          color plano usando solo el alfa, asi que va en silueta blanca sobre
          fondo transparente. Con un PNG opaco se ve un cuadro blanco. */
-      icon: datos.icon || 'icon-192.png?v=69',
-      badge: datos.badge || 'badge-96.png?v=69'
+      icon: datos.icon || 'notif-saime-192.png?v=1',
+      badge: datos.badge || 'badge-96.png?v=70'
     });
     const vivas = [];
     for (let i = 0; i < subs.length; i++) {
