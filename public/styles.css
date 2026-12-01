@@ -2412,3 +2412,57 @@ body::before { opacity: .11; }
 .bienvenida-sub { font-size: 13.5px; color: #5b6b7b; margin: 0 0 16px; line-height: 1.45; }
 .bienvenida-lista { list-style: none; margin: 0 0 18px; padding: 0; display: flex; flex-direction: column; gap: 10px; text-align: left; }
 .bienvenida-lista li { display: flex; align-items: flex-start; gap: 9px; }
+
+
+/* ============ Acceso con el tono del póster venezolano ============
+   Fondo azul noche con brillo dorado, bandera y titulo en blanco y oro.
+   El formulario sigue en tarjeta blanca para que se lea bien, y la parte de
+   "Crear cuenta" queda exactamente como estaba. */
+.auth {
+  background:
+    radial-gradient(900px 520px at 50% -12%, rgba(232, 184, 59, .18), transparent 62%),
+    radial-gradient(1200px 700px at 50% 0%, #16274a 0%, #0a1428 45%, #060a13 100%);
+}
+.auth-card {
+  background: #fff;
+  border: 1px solid rgba(232, 184, 59, .45);
+  box-shadow: 0 26px 60px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .04) inset;
+  overflow: hidden;
+}
+.auth-hero {
+  margin: -26px -20px 20px;
+  padding: 20px 18px 18px;
+  text-align: center;
+  background: linear-gradient(180deg, #0b1b3a 0%, #122a52 100%);
+  border-bottom: 3px solid var(--gold);
+}
+.auth-bandera {
+  position: relative; width: 66px; height: 44px; margin: 0 auto 12px;
+  border-radius: 6px; overflow: hidden;
+  background: linear-gradient(180deg, #ffd200 0 33.3%, #0033a0 33.3% 66.6%, #cf142b 66.6% 100%);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(255, 255, 255, .18);
+}
+.auth-bandera span {
+  position: absolute; left: 0; right: 0; top: 33.3%; height: 33.3%;
+  display: flex; align-items: center; justify-content: center;
+  color: #ffd200; font-size: 15px; line-height: 1; text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+}
+.auth-kicker {
+  font-size: 9.5px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase;
+  color: var(--gold); margin-bottom: 12px;
+}
+.auth-hero .auth-logo { box-shadow: 0 10px 26px rgba(0, 0, 0, .45); }
+.auth-hero h1 {
+  color: #fff; font-size: 21px; margin: 0 0 6px; line-height: 1.22; letter-spacing: -.01em;
+}
+.auth-hero h1 span { color: var(--gold); }
+.auth-hero .tagline-sub {
+  color: rgba(255, 255, 255, .82); font-size: 13px; line-height: 1.5;
+  margin: 0 auto; max-width: 310px;
+}
+/* La pestaña activa va en oro para seguir el mismo tono del póster. */
+.auth-tab.active {
+  background: linear-gradient(180deg, #e8b83b, #c99a22);
+  color: #23180a;
+  box-shadow: 0 6px 16px rgba(232, 184, 59, .35);
+}
