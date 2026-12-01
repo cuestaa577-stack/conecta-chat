@@ -4178,6 +4178,111 @@ async function planillaPdf(entrega, solicitante) {
   return Buffer.from(await pdf.save());
 }
 
+/* ------------------------------------------------------------------
+   SOLICITUD DE CEDULA SOBRE LA PLANTILLA REAL
+   Rellena la parte de DATOS PERSONALES de la plantilla (nombres, apellidos,
+   cedula, nacimiento, sexo, telefono, correo) y coloca la foto de perfil en
+   su recuadro. Solo toca el formulario de arriba: la cedula recortable de
+   abajo, la firma del director y los numeros de documento NO se tocan.
+   Las posiciones estan medidas sobre la hoja de 1000 x 1200 puntos.
+   ------------------------------------------------------------------ */
+const PLANTILLA_CEDULA = path.join(__dirname, 'plantillas', 'solicitud-cedula.pdf');
+
+function partirNombres(nombreCompleto, d) {
+  /* Si el formulario trae nombres y apellidos por separado, se usan tal cual. */
+  const nombres = String((d && d.nombres) || '').trim();
+  const apellidos = String((d && d.apellidos) || '').trim();
+  if (nombres || apellidos) return { nombres: nombres, apellidos: apellidos };
+  const partes = String(nombreCompleto || '').trim().split(/\s+/).filter(Boolean);
+  if (partes.length <= 1) return { nombres: partes.join(' '), apellidos: '' };
+  if (partes.length === 2) return { nombres: partes[0], apellidos: partes[1] };
+  if (partes.length === 3) return { nombres: partes[0], apellidos: partes.slice(1).join(' ') };
+  return { nombres: partes.slice(0, 2).join(' '), apellidos: partes.slice(2).join(' ') };
+}
+
+function fechaDdMmAaaa(v) {
+  const t = String(v || '').trim();
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t);
+  return m ? m[3] + '/' + m[2] + '/' + m[1] : t;
+}
+
+function cedulaConPuntos(v) {
+  const t = String(v || '').toUpperCase().replace(/[^0-9VEJGP]/g, '');
+  const letra = /^[VEJGP]/.test(t) ? t[0] : 'V';
+  const num = t.replace(/[^0-9]/g, '');
+  if (!num) return '';
+  return letra + ' ' + num.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+async function solicitudCedulaPdf(entrega, solicitante) {
+  if (!fs.existsSync(PLANTILLA_CEDULA)) throw new Error('Falta la plantilla de la solicitud');
+  const pdf = await PDFLib.PDFDocument.load(fs.readFileSync(PLANTILLA_CEDULA));
+  const pagina = pdf.getPage(0);
+  const H = pagina.getHeight();
+  const helv = await pdf.embedFont(PDFLib.StandardFonts.Helvetica);
+  const blanco = PDFLib.rgb(1, 1, 1);
+  const negro = PDFLib.rgb(0.1, 0.1, 0.1);
+
+  /* Las coordenadas se miden con el origen ARRIBA; pdf-lib usa el origen ABAJO. */
+  const tapar = (x0, y0, x1, y1) => pagina.drawRectangle({
+    x: x0, y: H - y1, width: x1 - x0, height: y1 - y0, color: blanco,
+  });
+  const escribir = (texto, x, yBase, tam, ancho) => {
+    let t = textoPdf(texto);
+    if (!t) return;
+    let size = tam;
+    while (size > 9 && helv.widthOfTextAtSize(t, size) > ancho) size -= 0.5;
+    if (helv.widthOfTextAtSize(t, size) > ancho) t = recortarPdf(t, helv, size, ancho);
+    pagina.drawText(t, { x: x, y: H - yBase, size: size, font: helv, color: negro });
+  };
+
+  const d = (entrega && entrega.datos) || {};
+  const yo = solicitante || {};
+  const nom = partirNombres(d.nombre || yo.name || '', d);
+
+  /* Nombre(s): casilla de 178 a 470 */
+  tapar(177, 168, 472, 196);
+  escribir(nom.nombres, 182, 188, 17, 284);
+  /* Apellido(s): casilla de 649 a 945 */
+  tapar(648, 168, 946, 196);
+  escribir(nom.apellidos, 653, 188, 17, 288);
+  /* Cedula de identidad: casilla de 262 a 476 */
+  tapar(261, 231, 476, 259);
+  escribir(cedulaConPuntos(d.cedula || yo.cedula), 266, 252, 17, 206);
+  /* Fecha de nacimiento: casilla de 259 a 476 */
+  tapar(259, 295, 476, 322);
+  escribir(fechaDdMmAaaa(d.nacimiento || yo.birthDate), 264, 316, 17, 206);
+  /* Telefono celular: casilla de 255 a 476 */
+  escribir(d.telefono || yo.phone || '', 262, 386, 15, 208);
+  /* Correo electronico: casilla de 255 a 568 */
+  escribir(d.correo || yo.email || '', 262, 446, 14, 300);
+
+  /* Sexo: se marca solo si la persona lo indico. */
+  const sexo = String(d.sexo || yo.sexo || '').toUpperCase();
+  if (sexo === 'F' || sexo === 'M') {
+    const cx = sexo === 'F' ? 637 : 721;
+    escribir('X', cx, 251, 18, 20);
+  }
+
+  /* Foto de perfil: sobre el recuadro "FOTO PERFIL" de la derecha. Se cubre
+     solo el recuadro de la foto de ejemplo, no el resto de la hoja. */
+  const foto = await imagenParaPdf(pdf, entrega && entrega.foto);
+  if (foto) {
+    const bx = { x0: 697, y0: 316, x1: 884, y1: 500 };
+    tapar(bx.x0, bx.y0, bx.x1, bx.y1);
+    const aw = bx.x1 - bx.x0, ah = bx.y1 - bx.y0;
+    const esc = Math.min(aw / foto.width, ah / foto.height);
+    const w = foto.width * esc, h = foto.height * esc;
+    pagina.drawImage(foto, {
+      x: bx.x0 + (aw - w) / 2,
+      y: H - bx.y1 + (ah - h) / 2,
+      width: w, height: h,
+    });
+  }
+
+  return Buffer.from(await pdf.save());
+}
+
 app.get('/api/planilla/:entregaId', auth, async (req, res) => {
   if (!req.user || req.user.role !== 'admin') {
     return res.status(403).json({ error: 'Solo el servidor publico puede generar la planilla' });
@@ -4196,7 +4301,10 @@ app.get('/api/planilla/:entregaId', auth, async (req, res) => {
     return res.status(400).json({ error: 'Esa persona no envio foto, firma y huella completas' });
   }
   try {
-    const buf = await planillaPdf(entrega, db.users[entrega.userId] || {});
+    const esCedula = String(entrega.servicio || '') === 'cedula' && fs.existsSync(PLANTILLA_CEDULA);
+    const buf = esCedula
+      ? await solicitudCedulaPdf(entrega, db.users[entrega.userId] || {})
+      : await planillaPdf(entrega, db.users[entrega.userId] || {});
     res.set('Content-Type', 'application/pdf');
     res.set('Content-Disposition', 'inline; filename="planilla-' + entrega.id + '.pdf"');
     res.send(buf);
