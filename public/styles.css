@@ -2781,3 +2781,10 @@ body::before { opacity: .11; }
   border: 1px solid var(--border) !important;
   box-shadow: 0 10px 24px rgba(23, 65, 143, .16) !important;
 }
+
+/* Huella del acceso: la imagen enviada, tal cual */
+.auth-huella { margin: 6px auto 18px !important; }
+.auth-huella img {
+  display: block; width: 196px; height: auto; border-radius: 12px;
+  box-shadow: 0 8px 20px rgba(23, 65, 143, .18);
+}
