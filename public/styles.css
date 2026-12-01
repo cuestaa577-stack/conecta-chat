@@ -2692,8 +2692,8 @@ body::before { opacity: .11; }
   max-width: 420px !important;
 }
 .auth-top { gap: 10px !important; margin: 0 0 18px !important; }
-.auth-bandera { width: 40px !important; height: 27px !important; border-radius: 4px !important; box-shadow: 0 1px 4px rgba(16, 24, 40, .18) !important; }
-.auth-sep { height: 24px !important; background: #dde5f0 !important; }
+.auth-bandera { width: 54px !important; height: 36px !important; border-radius: 5px !important; box-shadow: 0 2px 6px rgba(16, 24, 40, .22) !important; }
+.auth-sep { height: 30px !important; background: #dde5f0 !important; }
 .auth-min { font-size: 12.5px !important; font-weight: 800 !important; color: #10233c !important; letter-spacing: .01em !important; }
 .auth-min span { font-size: 10.5px !important; font-weight: 600 !important; color: #7b8aa1 !important; }
 .auth-title {
