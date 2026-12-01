@@ -6535,6 +6535,9 @@ const App = (() => {
     const pd = document.getElementById('reqPaneDatos');
     if (pd) pd.classList.toggle('hidden', !soloDatos || REQ.paso !== 'datos');
     reqAjustarMarcoFoto();
+    /* Datos personales: se llenan solos con la cuenta de la persona. */
+    reqBindDatos();
+    reqSugerirDatos();
     if (REQ.paso === 2) reqPrepararFirma();
     if (REQ.paso === 3) reqPrepararHuella();
     if (REQ.paso === 'datos') reqBindDatos();
@@ -6626,6 +6629,39 @@ const App = (() => {
     ['reqDatosDireccion', 'direccion'],
     ['reqDatosMotivo', 'motivo'],
   ];
+
+  /* La app llena los datos personales con lo que ya tiene la cuenta de la
+     persona. Es una SUGERENCIA: ella revisa y corrige lo que haga falta antes
+     de enviar. Nunca se envia nada sin que lo confirme. */
+  function reqSugerirDatos() {
+    const yo = state.me || {};
+    const sugeridos = {
+      reqDatosNombre: String(yo.name || [yo.nombres, yo.apellidos].filter(Boolean).join(' ') || '').trim(),
+      reqDatosCedula: String(yo.cedula || '').trim(),
+      reqDatosNacimiento: String(yo.birthDate || '').trim(),
+      reqDatosPais: String(yo.country || '').trim(),
+      reqDatosTelefono: String(yo.phone || '').trim(),
+      reqDatosCorreo: String(yo.email || '').trim(),
+    };
+    let llenados = 0;
+    Object.keys(sugeridos).forEach((id) => {
+      const el = document.getElementById(id);
+      const valor = sugeridos[id];
+      /* Solo se rellena lo que este vacio: si la persona ya escribio algo, se
+         respeta lo suyo. */
+      if (el && valor && !String(el.value || '').trim()) { el.value = valor; llenados++; }
+    });
+    const nota = document.getElementById('reqDatosNota');
+    if (nota && llenados) {
+      nota.textContent = 'La app llenó estos datos con tu cuenta como sugerencia. ' +
+        'Revísalos y corrige lo que haga falta antes de enviarlos.';
+    }
+    if (llenados) {
+      REQ.datos = reqLeerDatos();
+      try { reqActualizarResumen(); } catch (e) {}
+    }
+    return llenados;
+  }
 
   function reqLeerDatos() {
     const d = {};
@@ -8023,7 +8059,7 @@ const App = (() => {
     actualizarApp, comprobarVersionPublicada, showView, aplicarCambioEnVivo,
     enviarReferencia, modAprobar, modBorrar, modDesmarcar, cargarModeracion,
     agregarFilaMetodo, guardarMetodoPago,
-    abrirRequisitos, cerrarRequisitos, reqLimpiarPiezas, reqPaso, reqEncenderCamara, reqTomarFoto,
+    abrirRequisitos, cerrarRequisitos, reqSugerirDatos, reqLimpiarPiezas, reqPaso, reqEncenderCamara, reqTomarFoto,
     reqAplicarFondo, reqBorrarFirma, reqEnviar, reqVoltearCamara, reqRepetirFoto, reqElegirDedo,
     reenviarPdfCorreo,
     adminResetVisitas, adminQuitarPersona,
