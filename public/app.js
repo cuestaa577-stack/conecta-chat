@@ -2839,9 +2839,8 @@ const App = (() => {
   function nombreBonito(nombre) {
     const s = String(nombre || '').trim();
     if (!s) return '';
-    if (s === s.toUpperCase()) {
-      return s.toLowerCase().replace(/(^|[\s-])([a-záéíóúñü])/g, (m, sep, letra) => sep + letra.toUpperCase());
-    }
+    const capitalizar = (t) => t.toLowerCase().replace(/(^|[\s-])([a-záéíóúñü])/g, (m, sep, letra) => sep + letra.toUpperCase());
+    if (s === s.toUpperCase() || s === s.toLowerCase()) return capitalizar(s);
     return s;
   }
 
