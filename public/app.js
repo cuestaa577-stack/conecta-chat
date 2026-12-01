@@ -7934,7 +7934,7 @@ const App = (() => {
     abrirBorrarMensaje, cerrarBorrarMensaje, borrarMensaje,
     pedirConfirmacion, cerrarConfirmar, confirmarSi, borrarTramite, bloquearPersona, borrarCita,
     openAdmin, openChatFromAdmin, openFirstChat,
-    adminTab, adminIr, adminFiltrar, adminConfirmarCita, adminBuscarPersona, adminBuscarTramite, salirPanel,
+    adminTab, adminIr, adminFiltrar, adminConfirmarCita, adminEliminarCita, desbloquearPersona, adminBuscarPersona, adminBuscarTramite, salirPanel,
     viewImage, closeViewer, logout, notifActivar, ocultarNotifBanner,
     cerrarBienvenida, mostrarBienvenida, bvElegir, abrirWhatsApp, confirmarCita, openGestion,
     installApp, dismissInstall, closeIosSheet, testMail, shareApp, consultarPrecio, countryChanged, cargarPaisDetectado, editCountryChanged, regPhoneChanged, editPhoneChanged,
