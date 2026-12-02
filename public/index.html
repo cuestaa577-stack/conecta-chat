@@ -39,6 +39,7 @@
   <meta name="application-name" content="Tramites en Linea" />
   <link rel="stylesheet" href="styles.css?v=100" />
   <link rel="stylesheet" href="styles-agenda.css?v=77" />
+  <link rel="stylesheet" href="styles-soft.css?v=1" />
   <style>
     /* Pantalla de inicio: la cedula sobre el mismo azul suave de la app, con
        el titulo en el azul de marca. Nada de logos de organismos aqui. */
@@ -247,6 +248,39 @@
           <span class="trust"><svg viewBox="0 0 24 24"><path d="M20.5 14.4a3 3 0 01-3 3H8.2L3.5 21V6.6a3 3 0 013-3h11a3 3 0 013 3z"/></svg>Atención por chat</span>
         </div>
       </div>
+      <div class="soft-trust">
+        <span><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5.4c0 4.2-2.9 7.7-7 8.6-4.1-.9-7-4.4-7-8.6V6z"/><path d="M9.2 11.8l1.9 1.9 3.7-3.9"/></svg>Datos protegidos</span>
+        <span><svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.2"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/></svg>Pago verificado</span>
+        <span><svg viewBox="0 0 24 24"><path d="M20.5 14.4a3 3 0 01-3 3H8.2L3.5 21V6.6a3 3 0 013-3h11a3 3 0 013 3z"/></svg>Atención por chat</span>
+      </div>
+
+      <div class="cita-home" id="citaHome" hidden>
+        <div class="ch-lbl">Tu próxima cita</div>
+        <div class="ch-fecha" id="citaHomeFecha"></div>
+        <div class="ch-tram" id="citaHomeTram"></div>
+        <button class="ch-btn" type="button" onclick="App.openTramites()">Ver detalles</button>
+      </div>
+
+      <div class="svc-grid">
+        <button class="svc-card" onclick="App.pickService('cedula')">
+          <span class="sv-ic"><svg viewBox="0 0 24 24"><rect x="2.6" y="5" width="18.8" height="14" rx="2.6"/><circle cx="8.4" cy="11" r="2.1"/><path d="M4.9 16.2c.6-1.5 2-2.4 3.5-2.4s2.9.9 3.5 2.4"/><path d="M14.4 10.2h4.4M14.4 13.4h4.4"/></svg></span>
+          <b>Cédula</b><small>Renovación, Duplicado</small>
+        </button>
+        <button class="svc-card" onclick="App.pickService('licencia')">
+          <span class="sv-ic"><svg viewBox="0 0 24 24"><rect x="2.6" y="5" width="18.8" height="14" rx="2.6"/><circle cx="8" cy="12" r="2.2"/><path d="M13 10h5.4M13 13.2h5.4M13 16.2h3.2"/></svg></span>
+          <b>Licencia</b><small>Renovación, Duplicado</small>
+        </button>
+        <button class="svc-card" onclick="App.pickService('antecedentes')">
+          <span class="sv-ic"><svg viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20a1 1 0 01-1 1H6a1 1 0 01-1-1V4.5a1 1 0 011-1z"/><path d="M14 3.6V8h4"/><path d="M8.4 13.6l1.6 1.6 3.2-3.4"/></svg></span>
+          <b>Antecedentes</b><small>Emisión, Verificación</small>
+        </button>
+      </div>
+
+      <div class="mis-soft">
+        <div class="ms-titulo">Mis trámites</div>
+        <div id="misSoftLista"></div>
+      </div>
+
       <div class="services">
         <button class="service" id="adminServiceCard" style="display:none" onclick="App.openAdmin()">
           <span class="service-ic t-slate">
@@ -287,6 +321,18 @@
 
       <!-- Verificacion de cedula venezolana -->
       
+
+      <nav class="soft-nav">
+        <button class="on" type="button" onclick="App.irInicio()">
+          <svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6.5 9.5V20h11V9.5"/></svg>Inicio
+        </button>
+        <button type="button" onclick="App.openTramites()">
+          <svg viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20H6z"/><path d="M14 3.6V8h4"/><path d="M9 12h6M9 15.5h6"/></svg>Trámites
+        </button>
+        <button type="button" onclick="App.openProfile()">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c.9-3.6 3.6-5.4 7.2-5.4s6.3 1.8 7.2 5.4"/></svg>Perfil
+        </button>
+      </nav>
 
       <div class="institutions">
         <div class="inst-title">Gestionamos ante</div>

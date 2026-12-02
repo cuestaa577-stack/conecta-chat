@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v9.39';
+  const APP_VERSION = 'v9.50';
 
   /* Marca del anuncio de Facebook, capturada AL CARGAR el script.
      ---------------------------------------------------------------------
@@ -1333,6 +1333,61 @@ const App = (() => {
     b.hidden = !n;
   }
 
+  /* Portada nueva: la proxima cita y el avance de cada tramite con su barra.
+     Se pinta con los tramites que ya estan en memoria, asi no hay que esperar
+     otra peticion. */
+  const AVANCE_TRAMITE = {
+    recibido: 25, en_proceso: 45, listo: 60, pago_en_revision: 80,
+    aprobado: 100, entregado: 100, rechazado: 100,
+  };
+
+  function pintarPortadaSoft() {
+    const lista = state.tramites || [];
+
+    /* Proxima cita: la primera que aun no paso y no esta cancelada. */
+    const caja = document.getElementById('citaHome');
+    if (caja) {
+      const conCita = lista.filter((x) => x && x.cita && x.cita.estado !== 'cancelada')
+        .sort((a, b) => (a.cita.cuando || 0) - (b.cita.cuando || 0));
+      const c = conCita[0];
+      if (c) {
+        const f = document.getElementById('citaHomeFecha');
+        const tr = document.getElementById('citaHomeTram');
+        if (f) f.textContent = textoCita(c.cita);
+        if (tr) tr.textContent = [c.serviceLabel || c.title, c.subtypeLabel].filter(Boolean).join(' \u00b7 ');
+        caja.hidden = false;
+      } else {
+        caja.hidden = true;
+      }
+    }
+
+    /* Mis tramites: hasta tres, cada uno con su barra. */
+    const cont = document.getElementById('misSoftLista');
+    if (!cont) return;
+    if (!lista.length) {
+      cont.innerHTML = '<div class="ms-item"><div class="ms-top"><b>Todavia no tienes tr\u00e1mites</b></div>'
+        + '<div class="pnote muted" style="margin:0">Elige uno arriba y te guiamos paso a paso.</div></div>';
+      return;
+    }
+    const ESTADO_TXT = {
+      recibido: 'En progreso', en_proceso: 'En progreso', listo: 'Documento listo',
+      pago_en_revision: 'Pago en revisi\u00f3n', aprobado: 'Aprobado', entregado: 'Entregado',
+      rechazado: 'Rechazado',
+    };
+    cont.innerHTML = lista.slice(0, 3).map((x) => {
+      const pct = AVANCE_TRAMITE[x.status] || 20;
+      const ok = x.status === 'aprobado' || x.status === 'entregado';
+      const bad = x.status === 'rechazado';
+      const nombre = x.serviceLabel || x.title || 'Tr\u00e1mite';
+      return '<div class="ms-item' + (ok ? ' ok' : '') + (bad ? ' bad' : '') + '" onclick="App.openTramite(\'' + esc(x.id) + '\')">'
+        + '<div class="ms-top"><b>' + esc(nombre) + '</b><span>' + esc(ESTADO_TXT[x.status] || 'En proceso') + '</span></div>'
+        + '<div class="ms-barra"><i style="width:' + pct + '%"></i></div>'
+        + '</div>';
+    }).join('');
+  }
+
+  function irInicio() { showView('home'); }
+
   function pintarMetaPortada() {
     /* La portada NO muestra precios ni tiempos: eso aparece al entrar al
        tramite, en la pantalla siguiente. Aqui solo se ve cuantos tramites
@@ -1402,6 +1457,7 @@ const App = (() => {
     renderMyData();
     await loadChats();
     await loadTramites();
+    pintarPortadaSoft();
     connectWS();
     // Si la cuenta aun no tiene la cedula verificada, se verifica sola.
     autoVerifyCedula();
@@ -4233,6 +4289,7 @@ const App = (() => {
       if (data.captura) state.captura = data.captura;
       renderTramites();
       updateTramitesCard();
+      pintarPortadaSoft();
       pintarMetaPortada();
       pintarBadgeCitas();
     } catch (e) {
@@ -8121,7 +8178,7 @@ const App = (() => {
     viewImage, closeViewer, logout, notifActivar, ocultarNotifBanner,
     cerrarBienvenida, mostrarBienvenida, bvElegir, abrirWhatsApp, confirmarCita, openGestion,
     installApp, dismissInstall, closeIosSheet, testMail, shareApp, consultarPrecio, countryChanged, cargarPaisDetectado, editCountryChanged, regPhoneChanged, editPhoneChanged,
-    openTramites, loadTramites, openTramite, openTramiteChat, subirComprobante, avisoDescarga,
+    openTramites, loadTramites, irInicio, pintarPortadaSoft, openTramite, openTramiteChat, subirComprobante, avisoDescarga,
     cambioMetodoPago,
     adminFillSubtypes, crearTramite, adminSubirDocumento, adminAprobar, adminRechazar,
     adminBorrarTramite, guardarPagoInfo, cerrarArchivo,
