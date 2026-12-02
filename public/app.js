@@ -454,8 +454,6 @@ const App = (() => {
     ws: null,
     viewStack: [],
     flowSteps: [],
-    invitado: false,
-    flujoPendiente: null,
     flowCita: null,
     flowInChat: false,
     uploading: false,
@@ -920,14 +918,6 @@ const App = (() => {
     localStorage.setItem('tve_token', data.token);
     guardarMe();
     await enterApp();
-    /* Si venia mirando un trámite sin cuenta, se retoma justo donde iba. */
-    if (state.flujoPendiente && state.flujoPendiente.length) {
-      state.flowSteps = state.flujoPendiente;
-      state.flujoPendiente = null;
-      state.invitado = false;
-      showView('flow', false);
-      renderFlow();
-    }
     // La persona entra a la portada; la conversaci\u00f3n la inicia ella al elegir un tr\u00e1mite.
     if (isNew) {
       state.viewStack = [];
@@ -1540,39 +1530,6 @@ const App = (() => {
     } catch (e) {}
   }
 
-  /* --------------------- Ver los trámites sin cuenta --------------------- */
-  /* La persona mira los servicios, los pasos y el precio sin registrarse. El
-     registro es la puerta: se le pide al ir a continuar por el chat. */
-  function verTramites() {
-    state.invitado = true;
-    $('#authScreen').classList.add('hidden');
-    $('#appScreen').classList.remove('hidden');
-    ['tramitesBtn', 'chatsBtn', 'myAvatarBtn'].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) el.style.display = 'none';
-    });
-    const entrar = $('#guestLoginBtn');
-    if (entrar) entrar.style.display = 'inline-flex';
-    showView('home', false);
-    state.viewStack = [];
-  }
-
-  function abrirAcceso() {
-    state.invitado = false;
-    $('#appScreen').classList.add('hidden');
-    $('#authScreen').classList.remove('hidden');
-    authTab('login');
-  }
-
-  /* Se guarda lo que llevaba y se le pide la cuenta para seguir. */
-  function pedirCuentaParaSeguir() {
-    state.flujoPendiente = state.flowSteps.slice();
-    $('#appScreen').classList.add('hidden');
-    $('#authScreen').classList.remove('hidden');
-    authTab('register');
-    toast('Crea tu cuenta para continuar con tu trámite');
-  }
-
   /* ------------------------------ flujo del tramite ------------------------------ */
   /* Cita virtual: dia elegido y modo (cita agendada o tramite inmediato).
      Se guarda en state.flowCita y viaja en la ficha que recibe el gestor. */
@@ -1845,8 +1802,6 @@ const App = (() => {
     if (!birthDate) return toast('Elige tu fecha de nacimiento');
     if (svc === 'licencia' && !(state.flowDatos && state.flowDatos.bloodType)) return toast('Elige tu tipo de sangre');
     state.flowDatos = Object.assign({}, state.flowDatos, { nombres: nombres, apellidos: apellidos, cedula: cedula, birthDate: birthDate });
-    /* Sin cuenta no se sigue: el registro es la puerta de entrada. */
-    if (!state.token) { pedirCuentaParaSeguir(); return; }
     state.flowSteps.push({ k: 'resumen' });
     renderFlow();
   }
@@ -8147,7 +8102,7 @@ const App = (() => {
     authTab, submitLogin, submitRegister, showAdminAuth, submitAdminLogin, submitRecover,
     back, pickService, pickConfirm, pickModo, citaMes, pickCita, pickHora, continuarAgenda,
     __iconoSubtipo: iconoSubtipo,
-    pickOption, pickGrade, continuarPrecio, pickBlood, guardarDatosFlow, startChat, verTramites, abrirAcceso,
+    pickOption, pickGrade, continuarPrecio, pickBlood, guardarDatosFlow, startChat,
     openChats, openChat, filtrarChats, sendText, onType, openAttach, closeAttach, pickFile,
     openProfile, pickAvatar, saveProfileChanges, renderMyData, toggleMyData, autoVerifyCedula, openEditData, closeEditData, savePersonalData, deleteChat, borrarChatDeLista,
     abrirBorrarChat, cerrarBorrarChat, confirmarBorrarChat,
