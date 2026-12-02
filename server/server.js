@@ -5293,6 +5293,84 @@ app.post('/api/referencias/:id/comentario', auth, (req, res) => {
   res.json({ ok: true, referencia: referenciaPublica(r, req.user.id) });
 });
 
+/* ------------------- reacciones y comentarios de las fotos de la galeria -------------------
+   Cada foto del inicio funciona como una publicacion: se le deja una reaccion,
+   se comenta y se comparte. Lo que escribe la gente pasa por el mismo filtro
+   que las referencias. */
+function fotosDb() {
+  if (!db.fotos || typeof db.fotos !== 'object') db.fotos = {};
+  return db.fotos;
+}
+
+function fotoEstado(id, paraUserId) {
+  const f = fotosDb()[id] || {};
+  const reac = reaccionesDe(f);
+  const coms = comentariosDe(f);
+  return {
+    id: id,
+    reacciones: reac.cuenta,
+    totalReacciones: reac.total,
+    miReaccion: (paraUserId && reac.mapa[paraUserId]) ? reac.mapa[paraUserId] : '',
+    comentarios: coms.map((c) => ({ id: c.id, nombre: c.nombre || 'Persona', texto: c.texto, ts: c.ts || 0 })),
+    totalComentarios: coms.length,
+  };
+}
+
+app.get('/api/fotos', auth, (req, res) => {
+  const fotos = Object.keys(fotosDb()).map((id) => fotoEstado(id, req.user.id));
+  res.json({ fotos: fotos });
+});
+
+app.post('/api/fotos/:id/reaccion', auth, (req, res) => {
+  const id = String(req.params.id || '').slice(0, 60);
+  const tipo = String((req.body && req.body.tipo) || 'meGusta');
+  if (TIPOS_REACCION.indexOf(tipo) < 0) return res.status(400).json({ error: 'Reaccion no valida' });
+  const f = fotosDb()[id] || (fotosDb()[id] = {});
+  if (!f.reacciones || typeof f.reacciones !== 'object') f.reacciones = {};
+  if (f.reacciones[req.user.id] === tipo) delete f.reacciones[req.user.id];
+  else f.reacciones[req.user.id] = tipo;
+  save();
+  res.json({ ok: true, foto: fotoEstado(id, req.user.id) });
+});
+
+app.post('/api/fotos/:id/comentario', auth, (req, res) => {
+  const id = String(req.params.id || '').slice(0, 60);
+  const texto = String((req.body && req.body.texto) || '').replace(/\s+/g, ' ').trim();
+  if (texto.length < 2) return res.status(400).json({ error: 'Escribe un comentario' });
+  if (texto.length > 300) return res.status(400).json({ error: 'El comentario no puede pasar de 300 caracteres' });
+  const veredicto = moderarReferencia(texto);
+  if (veredicto.bloqueado || cuentaMarcada(req.user)) {
+    return res.status(400).json({ error: 'Ese comentario no se puede publicar' });
+  }
+  const f = fotosDb()[id] || (fotosDb()[id] = {});
+  if (!Array.isArray(f.comentarios)) f.comentarios = [];
+  if (f.comentarios.length > 200) f.comentarios = f.comentarios.slice(-200);
+  f.comentarios.push({
+    id: uid('fc_'),
+    userId: req.user.id,
+    nombre: String(req.user.name || 'Persona').slice(0, 40),
+    texto: texto,
+    ts: now(),
+  });
+  save();
+  res.json({ ok: true, foto: fotoEstado(id, req.user.id) });
+});
+
+/* El autor borra su comentario y el administrador borra cualquiera. */
+app.delete('/api/fotos/:id/comentario/:cid', auth, (req, res) => {
+  const id = String(req.params.id || '').slice(0, 60);
+  const f = fotosDb()[id];
+  if (!f || !Array.isArray(f.comentarios)) return res.status(404).json({ error: 'No existe' });
+  const antes = f.comentarios.length;
+  f.comentarios = f.comentarios.filter((c) => {
+    if (!c || c.id !== req.params.cid) return true;
+    return !(c.userId === req.user.id || req.user.role === 'admin');
+  });
+  if (f.comentarios.length === antes) return res.status(403).json({ error: 'No puedes borrar ese comentario' });
+  save();
+  res.json({ ok: true, foto: fotoEstado(id, req.user.id) });
+});
+
 /* Moderacion: todo lo que la persona no ve. */
 /* El administrador confirma la cita desde el panel. La persona se entera al
    instante: se le manda el tramite actualizado por el WebSocket. */

@@ -832,6 +832,7 @@ const App = (() => {
     if (active && active.id === 'flowView') {
       state.flowSteps = [];
       showView('home', false);
+    try { pintarFotos(); } catch (e) {}
       return;
     }
     // El gestor de trámites no debe caer en la portada del cliente al retroceder
@@ -8584,6 +8585,131 @@ const App = (() => {
     }
     restoreSession();
   }
+
+  /* ---------------- reacciones, comentarios y compartir de las fotos ----------------
+     Cada foto del inicio se comporta como una publicacion: se reacciona, se
+     comenta y se comparte. Todo pasa por el servidor, que guarda y filtra. */
+  const FOTO_EMO = { meGusta: '👍', meEncanta: '❤️', meDivierte: '😂', meAsombra: '😮', meEntristece: '😢', meEnoja: '😠' };
+
+  function fotoSocialHtml(f) {
+    const reac = f.reacciones || {};
+    const total = Number(f.totalReacciones) || 0;
+    const mia = f.miReaccion || '';
+    const emos = Object.keys(FOTO_EMO).filter((k) => Number(reac[k]) > 0).slice(0, 3).map((k) => FOTO_EMO[k]).join('');
+    const coms = Array.isArray(f.comentarios) ? f.comentarios : [];
+    const nCom = Number(f.totalComentarios) || 0;
+    return '' +
+      '<div class="fs-resumen">' +
+        '<span class="fs-emos">' + (emos || '') + '</span>' +
+        '<span class="fs-cuenta">' + (total ? total + (total === 1 ? ' reacción' : ' reacciones') : 'Sé el primero en reaccionar') + '</span>' +
+        '<span class="fs-com-cuenta">' + (nCom ? nCom + (nCom === 1 ? ' comentario' : ' comentarios') : '') + '</span>' +
+      '</div>' +
+      '<div class="fs-acciones">' +
+        '<button type="button" class="fs-btn' + (mia ? ' on' : '') + '" data-foto-accion="reaccion" data-tipo="meGusta">' +
+          (mia ? FOTO_EMO[mia] || '👍' : '👍') + ' ' + (mia ? 'Te gusta' : 'Me gusta') +
+        '</button>' +
+        '<button type="button" class="fs-btn" data-foto-accion="comentar">💬 Comentar</button>' +
+        '<button type="button" class="fs-btn" data-foto-accion="compartir">↗ Compartir</button>' +
+      '</div>' +
+      '<div class="fs-coms"' + (coms.length ? '' : ' hidden') + '>' +
+        coms.map((c) => '<div class="fs-com"><b>' + esc(c.nombre) + '</b><span>' + esc(c.texto) + '</span></div>').join('') +
+      '</div>' +
+      '<div class="fs-escribir">' +
+        '<input class="fs-input" type="text" maxlength="300" placeholder="Escribe un comentario" data-foto-accion="escribir" />' +
+        '<button type="button" class="fs-enviar" data-foto-accion="enviar">Enviar</button>' +
+      '</div>';
+  }
+
+  async function pintarFotos() {
+    const figs = document.querySelectorAll('figure.foto[data-foto]');
+    if (!figs.length || !state.token) return;
+    let datos = null;
+    try { datos = await api('/api/fotos'); } catch (e) { return; }
+    const porId = {};
+    ((datos && datos.fotos) || []).forEach((f) => { porId[f.id] = f; });
+    figs.forEach((fig) => {
+      const id = fig.getAttribute('data-foto');
+      const f = porId[id] || { id: id, reacciones: {}, totalReacciones: 0, miReaccion: '', comentarios: [], totalComentarios: 0 };
+      let caja = fig.querySelector('.foto-social');
+      if (!caja) {
+        caja = document.createElement('div');
+        caja.className = 'foto-social';
+        fig.appendChild(caja);
+      }
+      caja.innerHTML = fotoSocialHtml(f);
+    });
+  }
+
+  async function fotoAccion(id, tipo) {
+    if (!state.token) { toast('Entra a tu cuenta para reaccionar'); return; }
+    try {
+      const d = await api('/api/fotos/' + encodeURIComponent(id) + '/reaccion', {
+        method: 'POST', body: JSON.stringify({ tipo: tipo || 'meGusta' }),
+      });
+      const fig = document.querySelector('figure.foto[data-foto="' + id + '"]');
+      const caja = fig && fig.querySelector('.foto-social');
+      if (caja && d && d.foto) caja.innerHTML = fotoSocialHtml(d.foto);
+    } catch (e) { toast(e.message || 'No se pudo reaccionar'); }
+  }
+
+  async function fotoComentar(id, texto) {
+    if (!state.token) { toast('Entra a tu cuenta para comentar'); return false; }
+    const t = String(texto || '').trim();
+    if (t.length < 2) { toast('Escribe un comentario'); return false; }
+    try {
+      const d = await api('/api/fotos/' + encodeURIComponent(id) + '/comentario', {
+        method: 'POST', body: JSON.stringify({ texto: t }),
+      });
+      const fig = document.querySelector('figure.foto[data-foto="' + id + '"]');
+      const caja = fig && fig.querySelector('.foto-social');
+      if (caja && d && d.foto) caja.innerHTML = fotoSocialHtml(d.foto);
+      return true;
+    } catch (e) { toast(e.message || 'No se pudo enviar el comentario'); return false; }
+  }
+
+  async function fotoCompartir(fig) {
+    const url = location.origin + '/';
+    const titulo = 'Trámites en Línea';
+    const texto = (fig.querySelector('figcaption') || {}).textContent || 'Mira esto';
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: titulo, text: texto.trim(), url: url });
+        return;
+      }
+    } catch (e) { return; }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast('Enlace copiado');
+    } catch (e) { toast('Copia este enlace: ' + url); }
+  }
+
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-foto-accion]');
+    if (!b) return;
+    const accion = b.getAttribute('data-foto-accion');
+    if (accion === 'escribir') return;
+    const fig = b.closest('figure.foto');
+    if (!fig) return;
+    const id = fig.getAttribute('data-foto');
+    if (accion === 'reaccion') fotoAccion(id, b.getAttribute('data-tipo') || 'meGusta');
+    else if (accion === 'comentar') { const i = fig.querySelector('.fs-input'); if (i) i.focus(); }
+    else if (accion === 'enviar') {
+      const i = fig.querySelector('.fs-input');
+      if (i) fotoComentar(id, i.value).then((ok) => { if (ok) i.value = ''; });
+    }
+    else if (accion === 'compartir') fotoCompartir(fig);
+  });
+
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Enter') return;
+    const i = ev.target;
+    if (!i || !i.classList || !i.classList.contains('fs-input')) return;
+    ev.preventDefault();
+    const fig = i.closest('figure.foto');
+    if (!fig) return;
+    const id = fig.getAttribute('data-foto');
+    fotoComentar(id, i.value).then((ok) => { if (ok) i.value = ''; });
+  });
 
   document.addEventListener('DOMContentLoaded', boot);
 

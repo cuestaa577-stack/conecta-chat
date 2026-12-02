@@ -3200,3 +3200,38 @@ body {
 }
 .fb-acc:active { background: #eef3fa; }
 .fb-acc svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+
+/* ---------------- reacciones, comentarios y compartir de las fotos ---------------- */
+.foto-social{
+  padding: 10px 12px 12px; border-top: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.fs-resumen{
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  font-size: 12.5px; color: #5b7290;
+}
+.fs-emos{ font-size: 14px; letter-spacing: -2px; }
+.fs-com-cuenta{ margin-left: auto; }
+.fs-acciones{ display: flex; gap: 6px; }
+.fs-btn{
+  flex: 1; border: 0; background: #eef4fc; color: var(--navy);
+  font: 700 12.5px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  padding: 10px 6px; border-radius: 10px; cursor: pointer;
+}
+.fs-btn.on{ background: var(--navy); color: #fff; }
+.fs-coms{ display: flex; flex-direction: column; gap: 6px; }
+.fs-com{
+  background: #f4f8fd; border-radius: 10px; padding: 8px 10px;
+  font-size: 13px; line-height: 1.4; color: #10233c;
+}
+.fs-com b{ display: block; font-size: 12.5px; color: var(--navy); margin-bottom: 2px; }
+.fs-escribir{ display: flex; gap: 6px; }
+.fs-input{
+  flex: 1; min-width: 0; border: 1px solid var(--border); border-radius: 10px;
+  padding: 10px 12px; font-size: 13.5px; font-family: inherit; color: #10233c; background: #fff;
+}
+.fs-enviar{
+  border: 0; background: var(--navy); color: #fff; border-radius: 10px;
+  padding: 0 14px; font: 700 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  cursor: pointer;
+}
