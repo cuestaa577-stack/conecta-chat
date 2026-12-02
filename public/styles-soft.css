@@ -22,7 +22,7 @@
   --c-amber: #C97A08;
   --c-red: #C0392B;
   --c-line: #DBE3EC;
-  --grad: linear-gradient(135deg, #003399 0%, #0066CC 100%);
+  --grad: linear-gradient(135deg, #003399 0%, #0066CC 52%, #00A9D6 100%);
 
   --r-sm: 12px;
   --r-md: 16px;
@@ -56,7 +56,7 @@ body {
 }
 
 /* La marca de agua del SAIME queda casi invisible: el fondo debe verse limpio. */
-body::before { opacity: .045 !important; }
+body::before { display: none !important; }
 
 /* En computadora la app se ve como una columna de telefono centrada. */
 .app {

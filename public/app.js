@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v10.1';
+  const APP_VERSION = 'v10.2';
 
   /* Marca del anuncio de Facebook, capturada AL CARGAR el script.
      ---------------------------------------------------------------------
@@ -933,10 +933,110 @@ const App = (() => {
 
   /* El boton de identificacion biometrica no lee el dedo del telefono: lleva
      el cursor al campo de la cedula, que es lo que de verdad se usa para entrar. */
-  function bioIdentificar() {
-    const campo = $('#loginCedula');
-    if (campo) { try { campo.focus(); } catch (e) {} }
-    toast('Escribe tu cédula y tu contraseña para entrar');
+  /* ---------------- Acceso con la huella del telefono ----------------
+     Usa el lector del propio aparato (WebAuthn). Si el telefono no lo tiene o
+     la persona no lo ha activado, NO se simula nada: se avisa y se entra con
+     cedula y contrasena. */
+  const BIO_KEY = 'tve_bio_id';
+
+  function bioGuardado() {
+    try { return localStorage.getItem(BIO_KEY) || ''; } catch (e) { return ''; }
+  }
+
+  async function bioSoportado() {
+    try {
+      if (!window.PublicKeyCredential || !navigator.credentials) return false;
+      if (typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable !== 'function') return false;
+      return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+    } catch (e) { return false; }
+  }
+
+  function bioB64(buf) {
+    let s = '';
+    const bytes = new Uint8Array(buf);
+    for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function bioDeB64(txt) {
+    const limpio = String(txt).replace(/-/g, '+').replace(/_/g, '/');
+    const relleno = limpio + '='.repeat((4 - (limpio.length % 4)) % 4);
+    const crudo = atob(relleno);
+    const arr = new Uint8Array(crudo.length);
+    for (let i = 0; i < crudo.length; i++) arr[i] = crudo.charCodeAt(i);
+    return arr;
+  }
+
+  /* Activar la huella en este telefono. Se hace con la sesion abierta. */
+  async function bioActivar() {
+    if (!state.me) return;
+    if (!(await bioSoportado())) {
+      return toast('Este telefono no tiene lector de huella disponible para la app', 'bad');
+    }
+    try {
+      const cred = await navigator.credentials.create({
+        publicKey: {
+          challenge: crypto.getRandomValues(new Uint8Array(32)),
+          rp: { name: 'Tramites Venezolanos', id: location.hostname },
+          user: {
+            id: new TextEncoder().encode(String(state.me.id || state.me.cedula || 'persona')),
+            name: String(state.me.cedula || 'persona'),
+            displayName: String(state.me.name || 'Persona'),
+          },
+          pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
+          timeout: 60000,
+          attestation: 'none',
+        },
+      });
+      if (!cred) return toast('No se pudo activar la huella', 'bad');
+      const id = bioB64(cred.rawId);
+      await api('/api/bio/registrar', { method: 'POST', body: JSON.stringify({ credentialId: id }) });
+      try { localStorage.setItem(BIO_KEY, id); } catch (e) {}
+      toast('Listo: ya puedes entrar con tu huella en este telefono');
+    } catch (e) {
+      toast('No se activo la huella. Puedes seguir entrando con tu contrasena', 'bad');
+    }
+  }
+
+  async function bioQuitar() {
+    try { await api('/api/bio/quitar', { method: 'POST', body: '{}' }); } catch (e) {}
+    try { localStorage.removeItem(BIO_KEY); } catch (e) {}
+    toast('Se quito el acceso con huella en este telefono');
+  }
+
+  /* Entrar con la huella: el aparato pide la huella de verdad y, si responde,
+     se pide la sesion con el id de esa credencial. */
+  async function bioIdentificar() {
+    const enfocar = () => { const c = $('#loginCedula'); if (c) { try { c.focus(); } catch (e) {} } };
+    const guardado = bioGuardado();
+    if (!(await bioSoportado())) {
+      enfocar();
+      return toast('Este telefono no tiene lector de huella para la app. Entra con tu cedula y contrasena', 'bad');
+    }
+    if (!guardado) {
+      enfocar();
+      return toast('Primero entra con tu cedula y contrasena; luego activa la huella en tu perfil');
+    }
+    try {
+      const r = await navigator.credentials.get({
+        publicKey: {
+          challenge: crypto.getRandomValues(new Uint8Array(32)),
+          allowCredentials: [{ type: 'public-key', id: bioDeB64(guardado) }],
+          userVerification: 'required',
+          timeout: 60000,
+        },
+      });
+      if (!r) throw new Error('No se pudo comprobar la huella');
+      const data = await api('/api/bio/entrar', {
+        method: 'POST',
+        body: JSON.stringify({ credentialId: bioB64(r.rawId) }),
+      });
+      await finishAuth(data, false);
+    } catch (e) {
+      enfocar();
+      toast((e && e.message) || 'No se pudo comprobar tu huella. Entra con tu contrasena', 'bad');
+    }
   }
 
   /* Entrar: cedula + contrasena */
@@ -8186,7 +8286,7 @@ const App = (() => {
   document.addEventListener('DOMContentLoaded', boot);
 
   return {
-    authTab, bioIdentificar, submitLogin, submitRegister, showAdminAuth, submitAdminLogin, submitRecover,
+    authTab, bioIdentificar, bioActivar, bioQuitar, submitLogin, submitRegister, showAdminAuth, submitAdminLogin, submitRecover,
     back, pickService, pickConfirm, pickModo, citaMes, pickCita, pickHora, continuarAgenda,
     __iconoSubtipo: iconoSubtipo,
     pickOption, pickGrade, continuarPrecio, pickBlood, guardarDatosFlow, startChat,

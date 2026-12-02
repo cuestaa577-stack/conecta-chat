@@ -1957,6 +1957,39 @@ app.post('/api/login', async (req, res) => {
 });
 
 /* Olvide mi contrasena: envia un codigo de 6 digitos al correo */
+/* Acceso con la huella del telefono (WebAuthn).
+   El telefono crea una credencial biometrica y aqui se guarda su id, atado a la
+   cuenta. Para entrar, la persona pone su huella, el telefono la comprueba y la
+   app manda el id de esa credencial: solo si coincide con la guardada se entrega
+   la sesion. No se guarda ninguna contrasena ni dato biometrico. */
+app.post('/api/bio/registrar', auth, (req, res) => {
+  const id = String((req.body && req.body.credentialId) || '').trim();
+  if (!id || id.length > 400) return res.status(400).json({ error: 'Credencial no valida' });
+  req.user.bio = { credentialId: id, ts: now() };
+  save();
+  res.json({ ok: true });
+});
+
+app.post('/api/bio/quitar', auth, (req, res) => {
+  delete req.user.bio;
+  save();
+  res.json({ ok: true });
+});
+
+app.post('/api/bio/entrar', (req, res) => {
+  const id = String((req.body && req.body.credentialId) || '').trim();
+  if (!id) return res.status(400).json({ error: 'Credencial no valida' });
+  const user = Object.values(db.users).find((u) => u.bio && u.bio.credentialId === id);
+  if (!user) {
+    return res.status(404).json({ error: 'Este telefono no tiene el acceso con huella activado. Entra con tu cedula y contrasena.' });
+  }
+  const bloqueo = bloqueoView(user);
+  if (bloqueo) return res.status(423).json({ error: bloqueoMensaje(bloqueo), bloqueado: true });
+  user.lastSeen = now();
+  save();
+  res.json({ token: tokenFor(user), user: publicUser(user) });
+});
+
 app.post('/api/forgot', async (req, res) => {
   const body = req.body || {};
   const cedula = normalizeCedula(body.cedula || body.identifier || '');
