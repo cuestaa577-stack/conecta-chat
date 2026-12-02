@@ -37,7 +37,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Tramites" />
   <meta name="application-name" content="Tramites en Linea" />
-  <link rel="stylesheet" href="styles.css?v=100" />
+  <link rel="stylesheet" href="styles.css?v=101" />
   <link rel="stylesheet" href="styles-agenda.css?v=77" />
   <style>
     /* Pantalla de inicio: la cedula sobre el mismo azul suave de la app, con
@@ -185,6 +185,10 @@
       </button>
     </div>
   </div>
+
+  <div class="auth-guest-wrap">
+    <button class="linkbtn auth-guest" type="button" onclick="App.verTramites()">Ver los trámites y los precios sin cuenta</button>
+  </div>
 </section>
 
 <!-- ============================ APP ============================ -->
@@ -210,6 +214,7 @@
           <svg viewBox="0 0 24 24" class="ico"><path d="M20.5 14.4a3 3 0 01-3 3H8.2L3.5 21V6.6a3 3 0 013-3h11a3 3 0 013 3z"/><path d="M8.3 9.3h.01M12 9.3h.01M15.7 9.3h.01"/></svg>
           <span class="badge" id="chatsBadge" hidden></span>
         </button>
+        <button class="iconbtn" id="guestLoginBtn" style="display:none;width:auto;padding:0 12px;font-size:13px;font-weight:700" onclick="App.abrirAcceso()">Entrar</button>
         <button class="iconbtn avatar-btn" onclick="App.openProfile()" title="Mi perfil" id="myAvatarBtn">A</button>
       </div>
     </header>
@@ -1030,7 +1035,7 @@
 <script src="pdf-normalize.js"></script>
 <script src="huella.js"></script>
 <script src="paises.js"></script>
-<script src="app.js?v=99"></script>
+<script src="app.js?v=100"></script>
 <script src="fileviewer.js"></script>
 <script>
   (function(){
