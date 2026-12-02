@@ -2899,3 +2899,22 @@ body {
   box-shadow: 0 4px 16px rgba(0, 0, 0, .32) !important;
 }
 .view, .scroll { background: transparent !important; }
+
+
+/* ===== Dos píldoras de confianza, bien repartidas ===== */
+.trust-row { justify-content: center; gap: 8px; }
+.trust-row .trust { flex: 0 1 auto; }
+/* La fila de abajo no tenia estilo: se veia como texto suelto. */
+.soft-trust {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+  gap: 8px; margin: 10px 14px 6px;
+}
+.soft-trust > span {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11.5px; font-weight: 700; color: #17418f;
+  background: #eaf1fb; border: 1px solid #d5e3f6; border-radius: 999px;
+  padding: 5px 11px; line-height: 1.2;
+}
+.soft-trust svg { width: 13px; height: 13px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+/* Mensajes y perfil con más aire en la barra de arriba. */
+.top-actions { gap: 9px; align-items: center; }
