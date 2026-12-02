@@ -2357,6 +2357,36 @@ app.post('/api/chats/start', auth, (req, res) => {
   }
   save();
 
+  /* Los requisitos (foto, firma y huella) se habilitan SOLOS en cuanto el
+     tramite con los datos personales llega al gestor. Antes habia que
+     enviarlos a mano desde el chat; ahora la persona los recibe al instante
+     y puede hacer su foto, su firma y su huella sin esperar. */
+  if (tramite && req.user.role !== 'admin' && !(chat.requisitos && chat.requisitos.habilitado)) {
+    const servicioReq = String(tramite.service || '').slice(0, 40);
+    chat.requisitos = {
+      habilitado: true,
+      servicio: servicioReq,
+      nota: '',
+      enviadoPor: 'sistema',
+      enviadoAt: now(),
+    };
+    db.messages[chat.id] = db.messages[chat.id] || [];
+    db.messages[chat.id].push({
+      id: uid('m_'),
+      chatId: chat.id,
+      senderId: admin.id,
+      type: 'requisitos',
+      text: 'Requisitos para ' + String(tramite.serviceLabel || 'tu tramite') + ': foto, firma y huella.',
+      servicio: servicioReq,
+      ts: now(),
+      deliveredBy: [admin.id],
+      readBy: [admin.id],
+    });
+    chat.updatedAt = now();
+    save();
+    chat.members.forEach((mem) => sendToUser(mem, { type: 'requisitos:on', chatId: chat.id, requisitos: chat.requisitos }));
+  }
+
   // El tramite que se abre por el chat aparece tambien en "Mis tramites"
   if (tramite && req.user.role !== 'admin') {
     const igual = (x, y) => String(x || '') === String(y || '');
