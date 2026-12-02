@@ -832,7 +832,7 @@ const App = (() => {
     if (active && active.id === 'flowView') {
       state.flowSteps = [];
       showView('home', false);
-    try { pintarFotos(); } catch (e) {}
+      try { pintarFotos(); } catch (e) {}
       return;
     }
     // El gestor de trámites no debe caer en la portada del cliente al retroceder
@@ -1603,6 +1603,7 @@ const App = (() => {
     const navPanel = document.getElementById('navPanelBtn');
     if (navPanel) navPanel.hidden = state.me.role !== 'admin';
     showView('home', false);
+    try { pintarFotos(); } catch (e) {}
     state.viewStack = [];
     renderMyData();
     await loadChats();
