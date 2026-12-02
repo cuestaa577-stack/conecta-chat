@@ -1558,9 +1558,12 @@ app.post('/api/visit', async (req, res) => {
   /* El gestor no se cuenta a si mismo. */
   if (user && user.role === 'admin') return res.json({ ok: true, contada: false, motivo: 'admin' });
 
-  /* Solo el trafico que viene del anuncio de Facebook. */
-  const delAnuncio = !!(req.body && req.body.fb);
-  if (!delAnuncio) return res.json({ ok: true, contada: false, motivo: 'sin_anuncio' });
+  /* Atribucion de campañas y enlaces compartidos. Se conserva fb como
+     indicador historico para que el panel siga contando los registros antiguos. */
+  const fuenteCruda = String((req.body && req.body.source) || '').toLowerCase().trim();
+  const source = /^[a-z0-9_-]{2,30}$/.test(fuenteCruda)
+    ? fuenteCruda : ((req.body && req.body.fb) ? 'facebook' : '');
+  if (!source) return res.json({ ok: true, contada: false, motivo: 'sin_atribucion' });
 
   const clave = user ? user.id : ('ip:' + ip);
   const vid = String((req.body && req.body.vid) || '').slice(0, 60);
@@ -1581,6 +1584,7 @@ app.post('/api/visit', async (req, res) => {
     visit.ua = ua;
     visit.path = ruta;
     visit.fb = true;
+    visit.source = source;
     if (vid) visit.vid = vid;
     if (pais) visit.country = pais;
     if (user) { visit.userId = user.id; visit.tipo = 'registro'; }
@@ -1596,6 +1600,7 @@ app.post('/api/visit', async (req, res) => {
       userId: user ? user.id : '',
       count: 1,
       fb: true,
+      source: source,
       vid: vid,
       tipo: user ? 'registro' : 'abrio',
     };
@@ -1760,12 +1765,28 @@ app.post('/api/register', async (req, res) => {
   try {
     const ipReg = clientIp(req);
     const vidReg = String((body && body.vid) || '').slice(0, 60);
+    const fuenteRegCruda = String((body && body.source) || '').toLowerCase().trim();
+    const fuenteReg = /^[a-z0-9_-]{2,30}$/.test(fuenteRegCruda) ? fuenteRegCruda : '';
     const v = (db.visits || []).find((x) => x && x.fb && (
       (vidReg && x.vid === vidReg) ||
       (x.userId && x.userId === user.id) ||
       (!x.userId && x.ip === ipReg)
     ));
-    if (v) { v.userId = user.id; v.tipo = 'registro'; v.ts = now(); save(); }
+    if (v) {
+      v.userId = user.id;
+      v.tipo = 'registro';
+      v.ts = now();
+      if (fuenteReg) v.source = fuenteReg;
+      save();
+    } else if (fuenteReg) {
+      db.visits.push({
+        id: uid('v_'), ts: now(), ip: ipReg, ua: String(req.headers['user-agent'] || '').slice(0, 220),
+        country: paisTelefono, path: '/', userId: user.id, count: 1,
+        fb: true, source: fuenteReg, vid: vidReg, tipo: 'registro'
+      });
+      if (db.visits.length > 5000) db.visits = db.visits.slice(-5000);
+      save();
+    }
   } catch (e) {}
 
   /* Cuenta nueva de verdad: se avisa al administrador al telefono. Va aqui y
@@ -3349,6 +3370,11 @@ app.get('/api/admin/overview', auth, adminOnly, (req, res) => {
     && (!v.userId || v.userId !== req.user.id));
   const visits = visitasReales.slice(-500);
   const visitasRegistro = visitasReales.filter((v) => v.tipo === 'registro').length;
+  const visitsBySource = {};
+  visitasReales.forEach((v) => {
+    const source = String(v.source || 'facebook').toLowerCase();
+    visitsBySource[source] = (visitsBySource[source] || 0) + 1;
+  });
 
   const adminUser = req.user;
   const conversations = Object.values(db.chats)
@@ -3387,7 +3413,8 @@ app.get('/api/admin/overview', auth, adminOnly, (req, res) => {
       messages: users.reduce((a, u) => a + u.messages, 0),
       visits: visitasReales.length,
       visitsRegistro: visitasRegistro,
-      visitsToday: visitasReales.filter((v) => v.ts >= today.getTime()).length
+      visitsToday: visitasReales.filter((v) => v.ts >= today.getTime()).length,
+      visitsBySource
     },
     byCountry: Object.values(byCountry).sort((a, b) => b.people - a.people),
     users,
