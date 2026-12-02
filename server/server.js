@@ -2100,9 +2100,13 @@ app.post('/api/profile', auth, (req, res) => {
     const tel = PaisesTel.detectar(phone, req.user.country);
     if (!tel.ok) return res.status(400).json({ error: tel.error, code: 'phone_invalid' });
     req.user.phone = tel.internacional;
-    req.user.country = tel.pais;
-    req.user.phonePais = tel.pais;
     req.user.phonePrefijo = tel.prefijo;
+    /* El pais de la cuenta NO cambia al cambiar el telefono: solo el gestor
+       puede mover a una persona de pais (POST /api/admin/usuarios/:id/pais). */
+    if (!req.user.country) {
+      req.user.country = tel.pais;
+      req.user.phonePais = tel.pais;
+    }
   }
 
   /* El pais NO se acepta del cliente: sale del telefono. Si llega uno distinto
@@ -4437,6 +4441,18 @@ app.post('/api/tramites/:id/comprobante', auth, (req, res) => {
 /* --- administrador: gestion de tramites --- */
 /* El gestor registra a una persona desde el panel, con los mismos datos que
    pide el registro y eligiendo el pais de la persona. */
+/* Cambio de pais: solo el gestor. La persona no puede moverlo desde el perfil. */
+app.post('/api/admin/usuarios/:id/pais', auth, adminOnly, (req, res) => {
+  const u = db.users[req.params.id];
+  if (!u) return res.status(404).json({ error: 'Persona no encontrada' });
+  const pais = normalizarPais((req.body && req.body.country) || '');
+  if (!pais) return res.status(400).json({ error: 'Escribe un pais valido' });
+  u.country = pais;
+  u.phonePais = pais;
+  save();
+  res.json({ ok: true, user: publicUser(u) });
+});
+
 app.post('/api/admin/personas', auth, adminOnly, (req, res) => {
   const b = req.body || {};
   const nombres = String(b.nombres || '').trim();

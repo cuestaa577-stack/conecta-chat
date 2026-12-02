@@ -469,7 +469,9 @@ const App = (() => {
     const capa = $('#pagoSheet');
     if (!capa) return;
     capa.classList.remove('hidden');
-    pintarPagoSheet();
+    /* Si los datos del pais fallan, la hoja se abre igual con lo que haya:
+       antes un error dejaba la pantalla como si el boton no hiciera nada. */
+    try { pintarPagoSheet(); } catch (e) {}
     /* Los datos buenos los manda el servidor: si aun no llegaron, se piden. */
     if (!state.payDetails || !Object.keys(state.payDetails).length) {
       try { await loadTramites(); } catch (e) {}
@@ -3898,9 +3900,30 @@ const App = (() => {
               ${p.bloqueo
                 ? `<button class="mini" onclick="App.adminDesbloquear('${esc(p.id)}')">Desbloquear</button><span class="pill bad">Bloqueada ${esc(String(p.bloqueo.restanteMin))} min</span>`
                 : `<span class="pill">${p.messages} msj</span>`}
+              <button class="mini" onclick="App.adminCambiarPais('${esc(p.id)}','${esc(p.name)}','${esc(p.country || '')}')">Pais</button>
               <button class="mini danger" onclick="App.adminQuitarPersona('${esc(p.id)}','${esc(p.name)}')">Quitar</button>
             </span>
           </div>`).join('') || '<div class="panel-row"><span>Sin personas</span></div>';
+  }
+
+  /* Cambio de pais de una persona: solo lo hace el gestor desde el panel. */
+  async function adminCambiarPais(id, nombre, actual) {
+    const nuevo = window.prompt(
+      'Pais de ' + nombre + '. Escribelo completo, por ejemplo Venezuela o Colombia.\n\n' +
+      'Ahora esta en: ' + (actual || 'sin pais'),
+      actual || ''
+    );
+    if (nuevo === null) return;
+    const pais = String(nuevo).trim();
+    if (!pais) return toast('Escribe un pais');
+    try {
+      await api('/api/admin/usuarios/' + encodeURIComponent(id) + '/pais', {
+        method: 'POST',
+        body: JSON.stringify({ country: pais }),
+      });
+      toast(nombre + ' ahora esta en ' + pais);
+      refreshAdminLive();
+    } catch (e) { toast(e.message, 'bad'); }
   }
 
   /* Quita una persona del registro. Pide confirmacion escribiendo el nombre,
@@ -8305,7 +8328,7 @@ const App = (() => {
     abrirBorrarMensaje, cerrarBorrarMensaje, borrarMensaje,
     pedirConfirmacion, cerrarConfirmar, confirmarSi, borrarTramite, bloquearPersona, borrarCita,
     openAdmin, openChatFromAdmin, openFirstChat,
-    adminTab, adminIr, adminFiltrar, adminCrearPersona, adminConfirmarCita, adminEliminarCita, desbloquearPersona, adminBuscarPersona, adminBuscarTramite, salirPanel,
+    adminCambiarPais, adminTab, adminIr, adminFiltrar, adminCrearPersona, adminConfirmarCita, adminEliminarCita, desbloquearPersona, adminBuscarPersona, adminBuscarTramite, salirPanel,
     viewImage, closeViewer, logout, notifActivar, ocultarNotifBanner,
     cerrarBienvenida, mostrarBienvenida, bvElegir, abrirWhatsApp, confirmarCita, openGestion,
     installApp, dismissInstall, closeIosSheet, testMail, shareApp, consultarPrecio, countryChanged, cargarPaisDetectado, editCountryChanged, regPhoneChanged, editPhoneChanged,
