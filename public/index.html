@@ -62,12 +62,21 @@
     <!-- Cabecera del acceso, igual a la maqueta venezolana -->
     <div class="auth-login-head" id="authLoginHead">
       <div class="auth-top">
-        <img class="auth-bandera" src="bandera-ve.png?v=1" alt="Bandera de Venezuela" />
-        <span class="auth-sep" aria-hidden="true"></span>
-        <div class="auth-min">Tr&aacute;mites Venezolanos<span>En l&iacute;nea, gestiona el tuyo</span></div>
+        <span class="auth-bandera-circ"><img src="bandera-ve.png?v=1" alt="Bandera de Venezuela" /></span>
+        <div class="auth-min">Tr&aacute;mites Venezolanos<span>Portal Ciudadano</span></div>
       </div>
-      <h1 class="auth-title">Portal Ciudadano</h1>
-      <div class="auth-huella"><img src="huella-identificacion.png?v=1" alt="Identificación" /></div>
+
+      <div class="auth-bio">
+        <div class="auth-bio-lbl">Identificaci&oacute;n</div>
+        <div class="auth-bio-row">
+          <span class="auth-bio-ic" aria-hidden="true"><svg viewBox="0 0 48 50"><path d="M22.87 27.12 A2.40 2.40 0 1 1 25.13 27.12"/><path d="M21.24 29.41 A5.20 5.20 0 1 1 26.76 29.41"/><path d="M19.30 31.47 A8.00 8.00 0 1 1 28.70 31.47"/><path d="M17.06 33.27 A10.80 10.80 0 1 1 30.94 33.27"/><path d="M14.55 34.78 A13.60 13.60 0 1 1 33.45 34.78"/><path d="M11.81 35.97 A16.40 16.40 0 1 1 36.19 35.97"/><path d="M8.87 36.82 A19.20 19.20 0 1 1 39.13 36.82"/></svg></span>
+          <span class="auth-bio-txt">Acceso Biom&eacute;trico</span>
+          <button type="button" class="auth-bio-btn" onclick="App.bioIdentificar()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.6" y="10.6" width="14.8" height="9.4" rx="2.4"/><path d="M8.3 10.6V8.2a3.7 3.7 0 017.4 0v2.4"/></svg>
+            Identificaci&oacute;n
+          </button>
+        </div>
+      </div>
     </div>
     <!-- Cabecera de Crear cuenta: queda igual que siempre -->
     <div class="auth-reg-head hidden" id="authRegHead">
@@ -176,7 +185,7 @@
       <button class="linkbtn" type="button" onclick="App.authTab('login')">Volver al acceso</button>
     </div>
 
-    <p class="auth-note muted">Tu sesión queda guardada en este dispositivo.</p>
+    <div class="auth-note-box"><p class="auth-note muted">Tu sesión queda guardada en este dispositivo.</p></div>
 
     <div class="auth-divider" id="staffEntry">
       <button class="auth-staff" type="button" onclick="App.showAdminAuth()">

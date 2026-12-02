@@ -931,6 +931,14 @@ const App = (() => {
     } catch (e) {}
   }
 
+  /* El boton de identificacion biometrica no lee el dedo del telefono: lleva
+     el cursor al campo de la cedula, que es lo que de verdad se usa para entrar. */
+  function bioIdentificar() {
+    const campo = $('#loginCedula');
+    if (campo) { try { campo.focus(); } catch (e) {} }
+    toast('Escribe tu cédula y tu contraseña para entrar');
+  }
+
   /* Entrar: cedula + contrasena */
   async function submitLogin() {
     const cedula = cedulaText($('#loginCedula').value);
@@ -8099,7 +8107,7 @@ const App = (() => {
   document.addEventListener('DOMContentLoaded', boot);
 
   return {
-    authTab, submitLogin, submitRegister, showAdminAuth, submitAdminLogin, submitRecover,
+    authTab, bioIdentificar, submitLogin, submitRegister, showAdminAuth, submitAdminLogin, submitRecover,
     back, pickService, pickConfirm, pickModo, citaMes, pickCita, pickHora, continuarAgenda,
     __iconoSubtipo: iconoSubtipo,
     pickOption, pickGrade, continuarPrecio, pickBlood, guardarDatosFlow, startChat,

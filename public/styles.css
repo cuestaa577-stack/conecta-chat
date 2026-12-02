@@ -2812,3 +2812,89 @@ body::before { opacity: .11; }
   width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border);
   background: #fff; color: var(--text); font: inherit; font-size: 15.5px;
 }
+
+
+/* ============ Acceso con vidrio esmerilado (modelo elegido) ============ */
+body {
+  background:
+    radial-gradient(90% 55% at 8% 0%, #dce9ff 0%, rgba(220, 233, 255, 0) 62%),
+    radial-gradient(85% 50% at 100% 12%, #e6f4ff 0%, rgba(230, 244, 255, 0) 60%),
+    linear-gradient(180deg, #eef4fd 0%, #f6faff 55%, #eef3fb 100%) fixed !important;
+}
+.auth {
+  background: transparent !important;
+  padding: max(18px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)) !important;
+}
+.auth-card, .auth-card.modo-registro {
+  background: rgba(255, 255, 255, .58) !important;
+  border: 1px solid rgba(255, 255, 255, .85) !important;
+  border-radius: 26px !important;
+  box-shadow: 0 24px 60px rgba(23, 65, 143, .13), inset 0 1px 0 rgba(255, 255, 255, .9) !important;
+  backdrop-filter: blur(22px) saturate(1.1); -webkit-backdrop-filter: blur(22px) saturate(1.1);
+  padding: 20px 16px 18px !important;
+  max-width: 420px !important;
+}
+/* Cabecera: bandera en circulo y nombre del servicio */
+.auth-top { justify-content: flex-start !important; gap: 11px !important; margin: 0 0 18px !important; }
+.auth-bandera-circ {
+  width: 46px; height: 46px; border-radius: 50%; overflow: hidden; flex: 0 0 auto;
+  border: 2px solid #fff; box-shadow: 0 4px 14px rgba(23, 65, 143, .22);
+  display: flex; align-items: center; justify-content: center; background: #fff;
+}
+.auth-bandera-circ img { width: 100%; height: 100%; object-fit: cover; }
+.auth-sep { display: none !important; }
+.auth-min { font-size: 15px !important; font-weight: 800 !important; color: #0b1220 !important; letter-spacing: -.01em !important; line-height: 1.2 !important; }
+.auth-min span { display: block; font-size: 12px !important; font-weight: 600 !important; color: #64748b !important; margin-top: 2px; }
+/* Bloque de identificacion biometrica */
+.auth-bio {
+  background: rgba(255, 255, 255, .66); border: 1px solid rgba(255, 255, 255, .9);
+  border-radius: 18px; padding: 12px 13px 13px; box-shadow: 0 8px 22px rgba(23, 65, 143, .08);
+}
+.auth-bio-lbl {
+  font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+  color: #7b8aa1; margin-bottom: 9px;
+}
+.auth-bio-row { display: flex; align-items: center; gap: 10px; }
+.auth-bio-ic { width: 30px; height: 32px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; }
+.auth-bio-ic svg { width: 28px; height: 30px; fill: none; stroke: #17418f; stroke-width: 2.4; stroke-linecap: round; }
+.auth-bio-txt { font-size: 13.5px; font-weight: 700; color: #33415c; }
+.auth-bio-btn {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 6px;
+  border: 0; border-radius: 999px; padding: 9px 14px; cursor: pointer;
+  background: linear-gradient(135deg, #2f6bff, #17418f); color: #fff;
+  font: inherit; font-size: 12.5px; font-weight: 800; letter-spacing: .01em;
+  box-shadow: 0 8px 18px rgba(23, 65, 143, .28);
+}
+.auth-bio-btn svg { width: 14px; height: 14px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
+/* Pestanas y campos */
+.auth .auth-tabs { background: rgba(255, 255, 255, .6) !important; border: 1px solid rgba(255, 255, 255, .9) !important; border-radius: 14px !important; padding: 4px !important; margin: 16px 0 16px !important; }
+.auth .auth-tab { border-radius: 11px !important; font-size: 14px !important; font-weight: 800 !important; color: #64748b !important; }
+.auth .auth-tab.active { background: linear-gradient(135deg, #2f6bff, #17418f) !important; color: #fff !important; box-shadow: 0 6px 16px rgba(23, 65, 143, .26) !important; }
+.auth .auth-field > span { color: #7b8aa1 !important; font-size: 10.5px !important; font-weight: 800 !important; letter-spacing: .1em !important; }
+.auth .field input, .auth .field select {
+  background: rgba(255, 255, 255, .82) !important; border: 1px solid rgba(255, 255, 255, .95) !important;
+  border-radius: 14px !important; box-shadow: 0 4px 14px rgba(23, 65, 143, .06) !important;
+}
+.auth .field input:focus { border-color: #2f6bff !important; box-shadow: 0 0 0 4px rgba(47, 107, 255, .14) !important; background: #fff !important; }
+.auth-go, .auth-card #registerBtn {
+  background: linear-gradient(135deg, #2f6bff 0%, #17418f 100%) !important;
+  border-radius: 16px !important; box-shadow: 0 16px 30px rgba(23, 65, 143, .28) !important;
+}
+.auth-note-box {
+  background: rgba(255, 255, 255, .55); border: 1px solid rgba(255, 255, 255, .85);
+  border-radius: 14px; padding: 10px 12px; margin-top: 14px; text-align: center;
+}
+.auth .auth-note { margin: 0 !important; color: #7b8aa1 !important; font-size: 11.5px !important; }
+.auth-staff {
+  background: rgba(255, 255, 255, .72) !important; border: 1px solid rgba(255, 255, 255, .95) !important;
+  border-radius: 999px !important; box-shadow: 0 6px 18px rgba(23, 65, 143, .1) !important;
+  color: #33415c !important; font-weight: 800 !important;
+}
+/* Interior: mismo fondo y textura que el acceso */
+.topbar {
+  background: rgba(255, 255, 255, .74) !important;
+  backdrop-filter: blur(16px) saturate(1.05); -webkit-backdrop-filter: blur(16px) saturate(1.05);
+  border-bottom: 1px solid rgba(255, 255, 255, .9) !important;
+  box-shadow: 0 6px 20px rgba(23, 65, 143, .07) !important;
+}
+.view, .scroll { background: transparent !important; }
