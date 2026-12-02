@@ -1792,6 +1792,19 @@ const App = (() => {
     return dias[d.getDay()] + ' ' + d.getDate() + ' de ' + meses[d.getMonth()] + ' de ' + d.getFullYear();
   }
 
+  /* Solo se abre UNA semana por mes, de lunes a viernes (5 dias), para que
+     nadie agarre una cita lejisimos: la semana del primer lunes del mes. */
+  function semanaAbiertaDelMes(y, m) {
+    const primero = new Date(y, m, 1);
+    const offset = (8 - primero.getDay()) % 7;   // dias hasta el lunes
+    const lunes = new Date(y, m, 1 + offset);
+    const dias = [];
+    for (let i = 0; i < 5; i++) {
+      dias.push(isoDeFecha(new Date(lunes.getFullYear(), lunes.getMonth(), lunes.getDate() + i)));
+    }
+    return dias;
+  }
+
   function calendarioHtml() {
     const hoy = new Date();
     const hoyIso = isoDeFecha(hoy);
@@ -1808,11 +1821,14 @@ const App = (() => {
     const esMesActual = (y === hoy.getFullYear() && m === hoy.getMonth());
     let celdas = '';
     for (let i = 0; i < primerDia; i++) celdas += '<span class="cal-vacio"></span>';
+    const semanaAbierta = semanaAbiertaDelMes(y, m);
     for (let d = 1; d <= diasMes; d++) {
       const iso = y + '-' + dosDigitos(m + 1) + '-' + dosDigitos(d);
       const pasado = iso < hoyIso;
+      const abierto = semanaAbierta.indexOf(iso) >= 0;
+      const cerrado = pasado || !abierto;
       const on = cita.fecha === iso;
-      celdas += `<button type="button" class="cal-dia${on ? ' on' : ''}${pasado ? ' off' : ''}"${pasado ? ' disabled' : ''} onclick="App.pickCita('${iso}')">${d}</button>`;
+      celdas += `<button type="button" class="cal-dia${on ? ' on' : ''}${cerrado ? ' off' : ''}"${cerrado ? ' disabled' : ''} onclick="App.pickCita('${iso}')">${d}</button>`;
     }
     return `
       <div class="calendario">
@@ -1827,6 +1843,7 @@ const App = (() => {
         </div>
         <div class="cal-semana">${['D', 'L', 'M', 'M', 'J', 'V', 'S'].map((x) => '<span>' + x + '</span>').join('')}</div>
         <div class="cal-dias">${celdas}</div>
+        <p class="cal-nota">Cada mes se abren solo 5 días, de lunes a viernes. Si no quieres esperar, elige <b>trámite de inmediato</b>.</p>
       </div>`;
   }
 
