@@ -1400,6 +1400,25 @@ const App = (() => {
       '<img class="greet-logo" src="logos/saime-mini.png" alt="SAIME" />' +
       '<span class="greet-txt">' + esc(texto) + '</span>';
     el.style.display = 'flex';
+    /* El cuadro tipo Facebook del inicio saluda con el nombre real. */
+    const pensando = document.getElementById('fbPensando');
+    if (pensando) pensando.textContent = '¿Qué estás pensando, ' + primerNombre(nombre) + '?';
+    const ava = document.getElementById('fbAva');
+    if (ava) {
+      ava.textContent = String(nombre).trim().split(/\s+/).slice(0, 2).map((w) => (w[0] || '')).join('').toUpperCase() || '?';
+      if (state.me && state.me.avatar) ava.style.backgroundImage = "url('" + state.me.avatar + "')";
+    }
+  }
+
+  /* El cuadro del inicio lleva al formulario de opinion que ya existe: baja
+     hasta el, enfoca el texto y avisa si pidio foto. */
+  function abrirComposer(que) {
+    const form = document.getElementById('refForm');
+    if (!form) return;
+    try { form.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+    const txt = document.getElementById('refTexto');
+    if (txt) setTimeout(() => { try { txt.focus(); } catch (e) {} }, 350);
+    if (que === 'foto') setTimeout(() => { toast('Cuenta tu experiencia y adjunta la foto al publicar'); }, 500);
   }
   let saludoTimer = null;
 
@@ -8575,7 +8594,7 @@ const App = (() => {
     pickOption, pickGrade, continuarPrecio, pickBlood, guardarDatosFlow, startChat,
     openChats, openChat, filtrarChats, reloadChats, sendText, onType, openAttach, closeAttach, pickFile,
     openProfile, pickAvatar, saveProfileChanges, renderMyData, toggleMyData, autoVerifyCedula, openEditData, closeEditData, savePersonalData, deleteChat, borrarChatDeLista,
-    refAbrirReacciones, refReaccionar, refComentarios, refEnviarComentario, refCompartir,
+    refAbrirReacciones, refReaccionar, refComentarios, refEnviarComentario, refCompartir, abrirComposer,
     abrirPago, cerrarPago, cambiarPagoSheet, copiarPago,
     abrirBorrarChat, cerrarBorrarChat, confirmarBorrarChat,
     abrirBorrarMensaje, cerrarBorrarMensaje, borrarMensaje,

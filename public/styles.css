@@ -3166,3 +3166,37 @@ body {
   background: var(--navy); color: #fff; border: 0; border-radius: 12px;
   padding: 0 14px; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer;
 }
+
+/* ---------------- Cuadro tipo Facebook entre las fotos ----------------
+   "¿Qué estás pensando, Nombre?" con las acciones Foto, Opinión y Estado.
+   Al tocarlo baja hasta el formulario de opinión que ya existe. */
+.fb-composer {
+  background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+  padding: 12px 14px; margin: 0 0 14px; cursor: pointer;
+  box-shadow: 0 3px 14px rgba(11, 27, 58, .07);
+  -webkit-user-select: none; user-select: none;
+}
+.fb-composer:active { background: #f7faff; }
+.fb-top { display: flex; align-items: center; gap: 10px; }
+.fb-ava {
+  width: 40px; height: 40px; border-radius: 50%; flex: 0 0 auto;
+  background: linear-gradient(135deg, var(--navy), #3b8ad9) center/cover no-repeat;
+  color: #fff; font-size: 14px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+}
+.fb-pensando {
+  flex: 1; min-width: 0; font-size: 14px; color: #7b8ea6;
+  background: #f2f6fc; border-radius: 999px; padding: 11px 15px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.fb-acciones {
+  display: flex; gap: 6px; margin-top: 10px; padding-top: 9px;
+  border-top: 1px solid var(--border);
+}
+.fb-acc {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
+  background: none; border: 0; border-radius: 11px; padding: 8px 4px;
+  font: inherit; font-size: 12.5px; font-weight: 700; color: #55708c; cursor: pointer;
+}
+.fb-acc:active { background: #eef3fa; }
+.fb-acc svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.8; }
