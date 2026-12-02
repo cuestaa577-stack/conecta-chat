@@ -9,13 +9,30 @@ const App = (() => {
      que borra el "?fbclid=..." de la direccion. Si se leyera despues, la marca
      ya no estaria y la visita del anuncio no se contaria. Por eso se guarda
      aqui, en cuanto el archivo se carga, antes de que corra boot(). */
-  const MARCA_ANUNCIO = (() => {
+  const ATRIBUCION = (() => {
     try {
       const q = new URLSearchParams(location.search || '');
-      const trae = q.get('fbclid') || q.get('utm_source') || q.get('utm_campaign') || '';
-      if (trae) { localStorage.setItem('tve_fb', '1'); return true; }
-      return localStorage.getItem('tve_fb') === '1';
-    } catch (e) { return false; }
+      const ua = String(navigator.userAgent || '');
+      const ref = String(document.referrer || '').toLowerCase();
+      let source = String(q.get('utm_source') || q.get('source') || '').toLowerCase().trim();
+      if (!source && q.get('fbclid')) source = 'facebook';
+      if (!source && /WhatsApp/i.test(ua)) source = 'whatsapp';
+      if (!source && /facebook|fb\.com|l\.facebook\.com/.test(ref)) source = 'facebook';
+      if (!source && /instagram/.test(ref)) source = 'instagram';
+      if (!source && /whatsapp/.test(ref)) source = 'whatsapp';
+      if (!source && /t\.me|telegram/.test(ref)) source = 'telegram';
+      if (!source && localStorage.getItem('tve_fb') === '1') source = 'facebook';
+      if (!/^[a-z0-9_-]{2,30}$/.test(source)) source = '';
+      if (source) {
+        localStorage.setItem('tve_attribution', JSON.stringify({ source, ts: Date.now() }));
+        return source;
+      }
+      const saved = JSON.parse(localStorage.getItem('tve_attribution') || 'null');
+      if (saved && saved.source && Date.now() - Number(saved.ts || 0) < 30 * 24 * 60 * 60 * 1000 &&
+          /^[a-z0-9_-]{2,30}$/.test(saved.source)) return saved.source;
+      localStorage.removeItem('tve_attribution');
+      return '';
+    } catch (e) { return ''; }
   })();
 
   /* Tamano maximo de un documento (PDF o foto) que la app acepta.
@@ -1168,7 +1185,7 @@ const App = (() => {
     try {
       const data = await api('/api/register', {
         method: 'POST',
-        body: JSON.stringify({ name, nombres, apellidos, cedula, birthDate, password, country, phone, vid: idVisitante() }),
+        body: JSON.stringify({ name, nombres, apellidos, cedula, birthDate, password, country, phone, vid: idVisitante(), source: ATRIBUCION }),
       });
       // Si el servidor ya entrego sesion (correo opcional), se entra de una.
       if (data && data.token) {
@@ -1567,7 +1584,7 @@ const App = (() => {
      Se guardan dos tipos: "abrio" (abrio el enlace) y "registro" (ademas se
      registro). Al registrarse, la misma visita pasa de "abrio" a "registro". */
   function marcaAnuncio() {
-    return MARCA_ANUNCIO;
+    return !!ATRIBUCION;
   }
 
   /* Identificador estable del visitante: la IP cambia en el movil (datos,
@@ -1589,7 +1606,7 @@ const App = (() => {
       await fetch('/api/visit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fb: true, path: location.pathname || '/', vid: idVisitante() }),
+        body: JSON.stringify({ fb: true, source: ATRIBUCION || 'facebook', path: location.pathname || '/', vid: idVisitante() }),
       });
     } catch (e) {}
   }
@@ -3361,10 +3378,15 @@ const App = (() => {
   }
 
   function adminVisitasHtml(visits) {
-    return (visits || []).slice(0, 4).map((v) => `<div class="panel-row">
+    const nombres = { facebook: 'Facebook', whatsapp: 'WhatsApp', instagram: 'Instagram', telegram: 'Telegram', tiktok: 'TikTok', google: 'Google' };
+    return (visits || []).slice(0, 4).map((v) => {
+      const source = String(v.source || 'facebook').toLowerCase();
+      const label = nombres[source] || source.charAt(0).toUpperCase() + source.slice(1);
+      return `<div class="panel-row">
             <div class="who"><b>${esc(v.country || 'Sin pais')}</b><small>${new Date(v.ts).toLocaleString('es')}</small></div>
-            <span class="pill">Web</span>
-          </div>`).join('') || '<div class="panel-row"><span>Sin visitas</span></div>';
+            <span class="pill">${esc(label)}</span>
+          </div>`;
+    }).join('') || '<div class="panel-row"><span>Sin visitas</span></div>';
   }
 
   function stopAdminLive() {
@@ -8095,7 +8117,7 @@ const App = (() => {
       try { await enterApp(); } catch (e) {}
     } else {
       // Si ya la tiene instalada y aun no tiene cuenta, empieza en el registro
-      authTab(isStandalone() && !state.token ? 'register' : 'login');
+      authTab((marcaAnuncio() || isStandalone()) && !state.token ? 'register' : 'login');
     }
     logVisit();
     /* Service worker: se busca una version nueva al arrancar y, si la hay, se
