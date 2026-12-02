@@ -39,7 +39,7 @@
   <meta name="application-name" content="Tramites en Linea" />
   <link rel="stylesheet" href="styles.css?v=100" />
   <link rel="stylesheet" href="styles-agenda.css?v=77" />
-  <link rel="stylesheet" href="styles-soft.css?v=1" />
+  <link rel="stylesheet" href="styles-soft.css?v=100" />
   <style>
     /* Pantalla de inicio: la cedula sobre el mismo azul suave de la app, con
        el titulo en el azul de marca. Nada de logos de organismos aqui. */
@@ -203,13 +203,13 @@
   <!-- Portada de servicios -->
   <section class="view active" id="homeView">
     <header class="topbar">
-      <img class="brand-logo" src="icon-192.png?v=97" srcset="icon-192.png?v=97 1x, icon-512.png?v=97 2x" alt="Trámites en Línea" />
+      <span class="brand-logo-wrap"><img class="brand-logo" src="bandera-ve.png?v=1" alt="Bandera de Venezuela" /></span>
       <div class="brand-block">
         <div class="brand-line">
-          <div class="brand">Trámites en Línea</div>
+          <div class="brand">Portal Ciudadano</div>
           <span class="verified" id="brandVerified" hidden title="Cuenta verificada"></span>
         </div>
-        <div class="brand-sub">Cédula, licencia y antecedentes penales</div>
+        <div class="brand-sub">Trámites Venezolanos</div>
       </div>
       <div class="top-actions">
         <button class="iconbtn" onclick="App.openTramites()" title="Mis trámites" id="tramitesBtn">
@@ -225,7 +225,18 @@
     </header>
 
     <div class="scroll">
-      <h2 id="homeGreeting" class="home-greeting" style="display: none;"></h2>
+      <div class="welcome-card" id="welcomeCard">
+        <div class="wc-txt">
+          <span class="wc-hola">Hola,</span>
+          <b id="homeGreeting" class="wc-nombre">Bienvenido</b>
+        </div>
+        <div class="wc-right">
+          <button class="greet-voice" type="button" aria-label="Escuchar el saludo" onclick="App.repetirSaludo()">
+            <svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.2L12 18.5V5.5L7.2 9.5H4z"/><path d="M15.5 8.6a4.6 4.6 0 010 6.8M18 6a8 8 0 010 12"/></svg>
+          </button>
+          <button class="wc-avatar" type="button" id="welcomeAvatar" onclick="App.openProfile()" aria-label="Mi perfil">A</button>
+        </div>
+      </div>
 
       <div class="home-banner">
         <span class="hb-ic" aria-hidden="true">
@@ -254,11 +265,17 @@
         <span><svg viewBox="0 0 24 24"><path d="M20.5 14.4a3 3 0 01-3 3H8.2L3.5 21V6.6a3 3 0 013-3h11a3 3 0 013 3z"/></svg>Atención por chat</span>
       </div>
 
-      <div class="cita-home" id="citaHome" hidden>
-        <div class="ch-lbl">Tu próxima cita</div>
-        <div class="ch-fecha" id="citaHomeFecha"></div>
-        <div class="ch-tram" id="citaHomeTram"></div>
-        <button class="ch-btn" type="button" onclick="App.openTramites()">Ver detalles</button>
+      <div class="cita-card2" id="citaHome" hidden>
+        <div class="cc-head">
+          <span class="cc-lbl">Tu Próxima Cita</span>
+          <span class="cc-pill" id="citaHomeEstado"></span>
+        </div>
+        <div class="cc-rows" id="citaHomeRows"></div>
+        <button class="btn primary cc-btn" type="button" onclick="App.openTramites()">Ver Detalles</button>
+      </div>
+      <div class="cita-vacia" id="citaVacia">
+        <b>No tienes citas agendadas</b>
+        <span>Cuando agendes una, aquí verás la fecha, la hora y el trámite.</span>
       </div>
 
       <div class="svc-grid">
@@ -268,7 +285,7 @@
         </button>
         <button class="svc-card" onclick="App.pickService('licencia')">
           <span class="sv-ic"><svg viewBox="0 0 24 24"><rect x="2.6" y="5" width="18.8" height="14" rx="2.6"/><circle cx="8" cy="12" r="2.2"/><path d="M13 10h5.4M13 13.2h5.4M13 16.2h3.2"/></svg></span>
-          <b>Licencia</b><small>Renovación, Duplicado</small>
+          <b>Licencia</b><small>Renovación</small>
         </button>
         <button class="svc-card" onclick="App.pickService('antecedentes')">
           <span class="sv-ic"><svg viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20a1 1 0 01-1 1H6a1 1 0 01-1-1V4.5a1 1 0 011-1z"/><path d="M14 3.6V8h4"/><path d="M8.4 13.6l1.6 1.6 3.2-3.4"/></svg></span>
@@ -322,14 +339,14 @@
       <!-- Verificacion de cedula venezolana -->
       
 
-      <nav class="soft-nav">
-        <button class="on" type="button" onclick="App.irInicio()">
+      <nav class="soft-nav" id="softNav">
+        <button class="on" type="button" id="navInicio" onclick="App.irInicio()">
           <svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6.5 9.5V20h11V9.5"/></svg>Inicio
         </button>
-        <button type="button" onclick="App.openTramites()">
+        <button type="button" id="navTramites" onclick="App.openTramites()">
           <svg viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20H6z"/><path d="M14 3.6V8h4"/><path d="M9 12h6M9 15.5h6"/></svg>Trámites
         </button>
-        <button type="button" onclick="App.openProfile()">
+        <button type="button" id="navPerfil" onclick="App.openProfile()">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c.9-3.6 3.6-5.4 7.2-5.4s6.3 1.8 7.2 5.4"/></svg>Perfil
         </button>
       </nav>

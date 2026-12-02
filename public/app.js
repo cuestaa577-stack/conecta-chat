@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v9.50';
+  const APP_VERSION = 'v10.0';
 
   /* Marca del anuncio de Facebook, capturada AL CARGAR el script.
      ---------------------------------------------------------------------
@@ -1259,20 +1259,18 @@ const App = (() => {
      de la persona registrada y la franja del dia segun su hora local. */
   function pintarSaludo() {
     const el = $('#homeGreeting');
-    if (!el) return;
+    const card = $('#welcomeCard');
     const nombre = String((state.me && state.me.name) || '').trim();
-    if (!nombre) { el.style.display = 'none'; return; }
-    const texto = saludoPorHora() + ', ' + primerNombre(nombre);
-    /* Se repinta cada minuto por si cambia el nombre o la foto: si el texto es
-       el mismo no se toca nada, para no recargar el logo ni el boton. */
-    if (el.dataset.firma === texto && el.style.display === 'flex') return;
-    el.dataset.firma = texto;
-    /* Sin boton de altavoz: la voz del saludo se reproduce sola al entrar y en
-       el primer toque de la persona (el telefono exige ese toque para sonar). */
-    el.innerHTML =
-      '<img class="greet-logo" src="logos/saime-mini.png" alt="SAIME" />' +
-      '<span class="greet-txt">' + esc(texto) + '</span>';
-    el.style.display = 'flex';
+    if (!el) return;
+    if (!nombre) {
+      if (card) card.style.display = 'none';
+      return;
+    }
+    /* La tarjeta dice "Hola," y debajo el nombre completo de la persona. */
+    el.textContent = nombre;
+    if (card) card.style.display = 'flex';
+    const av = $('#welcomeAvatar');
+    if (av) pintarAvatar(av, state.me.avatar, nombre);
   }
   let saludoTimer = null;
 
@@ -1336,52 +1334,76 @@ const App = (() => {
   /* Portada nueva: la proxima cita y el avance de cada tramite con su barra.
      Se pinta con los tramites que ya estan en memoria, asi no hay que esperar
      otra peticion. */
-  const AVANCE_TRAMITE = {
-    recibido: 25, en_proceso: 45, listo: 60, pago_en_revision: 80,
-    aprobado: 100, entregado: 100, rechazado: 100,
+  /* Colores y texto de cada estado del tramite. La barra refleja el avance real
+     del proceso, no un porcentaje inventado. */
+  const ESTADOS_TRAMITE = {
+    recibido: { txt: 'Recibido', clase: 'azul', pct: 20 },
+    en_proceso: { txt: 'En proceso', clase: 'azul', pct: 40 },
+    pago_en_revision: { txt: 'En revisión', clase: 'ambar', pct: 60 },
+    listo: { txt: 'Documento listo', clase: 'ambar', pct: 75 },
+    aprobado: { txt: 'Aprobado', clase: 'verde', pct: 100 },
+    entregado: { txt: 'Entregado', clase: 'verde', pct: 100 },
+    rechazado: { txt: 'Rechazado', clase: 'rojo', pct: 100 },
   };
 
   function pintarPortadaSoft() {
     const lista = state.tramites || [];
 
-    /* Proxima cita: la primera que aun no paso y no esta cancelada. */
+    /* ---- Próxima cita: la primera que no esté cancelada ni pasada ---- */
     const caja = document.getElementById('citaHome');
+    const vacia = document.getElementById('citaVacia');
     if (caja) {
-      const conCita = lista.filter((x) => x && x.cita && x.cita.estado !== 'cancelada')
+      const ahora = Date.now();
+      const conCita = lista
+        .filter((x) => x && x.cita && x.cita.estado !== 'cancelada')
         .sort((a, b) => (a.cita.cuando || 0) - (b.cita.cuando || 0));
-      const c = conCita[0];
+      const futuras = conCita.filter((x) => !x.cita.cuando || x.cita.cuando >= ahora - 60 * 60 * 1000);
+      const c = futuras[0] || conCita[0];
       if (c) {
-        const f = document.getElementById('citaHomeFecha');
-        const tr = document.getElementById('citaHomeTram');
-        if (f) f.textContent = textoCita(c.cita);
-        if (tr) tr.textContent = [c.serviceLabel || c.title, c.subtypeLabel].filter(Boolean).join(' \u00b7 ');
+        const f = new Date(c.cita.cuando || 0);
+        const TZ = 'America/Caracas';
+        let fechaTxt = '';
+        let horaTxt = '';
+        try {
+          fechaTxt = new Intl.DateTimeFormat('es-VE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ }).format(f);
+          horaTxt = new Intl.DateTimeFormat('es-VE', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: TZ }).format(f);
+        } catch (e) { fechaTxt = fechaLegible(c.cita.fecha); horaTxt = horaLegible(c.cita.hora); }
+        const tramite = [c.serviceLabel || c.title, c.subtypeLabel].filter(Boolean).join(' · ');
+        const rows = document.getElementById('citaHomeRows');
+        if (rows) {
+          rows.innerHTML =
+            '<div class="cc-row"><span>Fecha</span><b>' + esc(fechaTxt) + '</b></div>' +
+            '<div class="cc-row"><span>Hora</span><b>' + esc(horaTxt) + '</b></div>' +
+            '<div class="cc-row"><span>Trámite</span><b>' + esc(tramite || 'Trámite') + '</b></div>';
+        }
+        const pill = document.getElementById('citaHomeEstado');
+        if (pill) {
+          const est = c.cita.estado === 'confirmada' ? 'ok' : 'warn';
+          pill.className = 'cc-pill ' + est;
+          pill.textContent = c.cita.estado === 'confirmada' ? 'Confirmada' : 'Sin confirmar';
+        }
         caja.hidden = false;
+        if (vacia) vacia.hidden = true;
       } else {
         caja.hidden = true;
+        if (vacia) vacia.hidden = false;
       }
     }
 
-    /* Mis tramites: hasta tres, cada uno con su barra. */
+    /* ---- Mis trámites: hasta tres, con su estado y su barra ---- */
     const cont = document.getElementById('misSoftLista');
     if (!cont) return;
     if (!lista.length) {
-      cont.innerHTML = '<div class="ms-item"><div class="ms-top"><b>Todavia no tienes tr\u00e1mites</b></div>'
+      cont.innerHTML = '<div class="ms-item"><div class="ms-top"><b>Todavía no tienes trámites</b></div>'
         + '<div class="pnote muted" style="margin:0">Elige uno arriba y te guiamos paso a paso.</div></div>';
       return;
     }
-    const ESTADO_TXT = {
-      recibido: 'En progreso', en_proceso: 'En progreso', listo: 'Documento listo',
-      pago_en_revision: 'Pago en revisi\u00f3n', aprobado: 'Aprobado', entregado: 'Entregado',
-      rechazado: 'Rechazado',
-    };
     cont.innerHTML = lista.slice(0, 3).map((x) => {
-      const pct = AVANCE_TRAMITE[x.status] || 20;
-      const ok = x.status === 'aprobado' || x.status === 'entregado';
-      const bad = x.status === 'rechazado';
-      const nombre = x.serviceLabel || x.title || 'Tr\u00e1mite';
-      return '<div class="ms-item' + (ok ? ' ok' : '') + (bad ? ' bad' : '') + '" onclick="App.openTramite(\'' + esc(x.id) + '\')">'
-        + '<div class="ms-top"><b>' + esc(nombre) + '</b><span>' + esc(ESTADO_TXT[x.status] || 'En proceso') + '</span></div>'
-        + '<div class="ms-barra"><i style="width:' + pct + '%"></i></div>'
+      const e = ESTADOS_TRAMITE[x.status] || ESTADOS_TRAMITE.recibido;
+      const nombre = x.serviceLabel || x.title || 'Trámite';
+      return '<div class="ms-item ' + e.clase + '" onclick="App.openTramite(\'' + esc(x.id) + '\')">'
+        + '<div class="ms-top"><b>' + esc(nombre) + '</b><span class="ms-estado ' + e.clase + '">' + esc(e.txt) + '</span></div>'
+        + '<div class="ms-barra"><i style="width:' + e.pct + '%"></i></div>'
         + '</div>';
     }).join('');
   }
