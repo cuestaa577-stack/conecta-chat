@@ -5043,7 +5043,31 @@ function cuentaMarcada(user) {
   return !!(user && user.moderacion && user.moderacion.bloqueado);
 }
 
-function referenciaPublica(r) {
+/* Reacciones tipo Facebook que se pueden dejar en una foto publicada. */
+const TIPOS_REACCION = ['meGusta', 'meEncanta', 'meDivierte', 'meAsombra', 'meEntristece', 'meEnoja'];
+
+function reaccionesDe(r) {
+  const cuenta = {};
+  TIPOS_REACCION.forEach((t) => { cuenta[t] = 0; });
+  const mapa = (r && r.reacciones && typeof r.reacciones === 'object') ? r.reacciones : {};
+  let total = 0;
+  Object.keys(mapa).forEach((uid) => {
+    const t = mapa[uid];
+    if (cuenta[t] === undefined) return;
+    cuenta[t]++;
+    total++;
+  });
+  return { cuenta: cuenta, total: total, mapa: mapa };
+}
+
+function comentariosDe(r) {
+  const lista = Array.isArray(r && r.comentarios) ? r.comentarios : [];
+  return lista.filter((c) => c && c.texto).slice(-30);
+}
+
+function referenciaPublica(r, paraUserId) {
+  const reac = reaccionesDe(r);
+  const coms = comentariosDe(r);
   return {
     id: r.id,
     nombre: r.nombre || 'Persona',
@@ -5055,6 +5079,13 @@ function referenciaPublica(r) {
     origen: r.origen === 'equipo' ? 'equipo' : 'persona',
     /* Foto real de la persona, si la referencia la tiene. */
     avatar: r.avatar || '',
+    /* Reacciones de la foto: conteo por tipo, total y la que dejo esta persona. */
+    reacciones: reac.cuenta,
+    totalReacciones: reac.total,
+    miReaccion: (paraUserId && reac.mapa[paraUserId]) ? reac.mapa[paraUserId] : '',
+    /* Comentarios publicos de la foto. */
+    comentarios: coms.map((c) => ({ id: c.id, nombre: c.nombre || 'Persona', texto: c.texto, ts: c.ts || 0 })),
+    totalComentarios: coms.length,
   };
 }
 
@@ -5155,7 +5186,11 @@ function sembrarReferenciasConFoto() {
 /* Feed publico de referencias. No requiere sesion: la portada se ve antes
    de entrar y las referencias son parte de la presentacion. */
 app.get('/api/referencias', (req, res) => {
-  const lista = referenciasPublicadas().map(referenciaPublica);
+  /* La lista es publica, pero si la persona tiene sesion se le dice cual
+     reaccion dejo en cada foto. */
+  const quiza = userFromReq(req);
+  const paraUserId = quiza ? quiza.id : '';
+  const lista = referenciasPublicadas().map((r) => referenciaPublica(r, paraUserId));
   const personas = Object.values(db.reviews || {}).filter((r) => r && r.estado === 'publicada');
   const suma = personas.reduce((acc, r) => acc + (Number(r.estrellas) || 0), 0);
   res.json({
@@ -5217,6 +5252,45 @@ app.post('/api/referencias', auth, (req, res) => {
   save();
   /* Misma respuesta en los dos casos: nada delata la moderacion. */
   res.json({ ok: true, mensaje: 'Gracias, recibimos tu opinion.' });
+});
+
+/* ------------------- reacciones y comentarios de las fotos -------------------
+   Solo en las referencias publicadas (las que tienen foto). Cada persona deja
+   una reaccion por foto y puede cambiarla o quitarla. */
+app.post('/api/referencias/:id/reaccion', auth, (req, res) => {
+  const r = db.reviews && db.reviews[req.params.id];
+  if (!r || r.estado !== 'publicada') return res.status(404).json({ error: 'Esa publicacion no existe' });
+  const tipo = String((req.body && req.body.tipo) || '');
+  if (tipo && TIPOS_REACCION.indexOf(tipo) < 0) return res.status(400).json({ error: 'Reaccion no valida' });
+  if (!r.reacciones || typeof r.reacciones !== 'object') r.reacciones = {};
+  /* Tocar la misma reaccion la quita; tocar otra la cambia. */
+  if (!tipo || r.reacciones[req.user.id] === tipo) delete r.reacciones[req.user.id];
+  else r.reacciones[req.user.id] = tipo;
+  save();
+  res.json({ ok: true, referencia: referenciaPublica(r, req.user.id) });
+});
+
+app.post('/api/referencias/:id/comentario', auth, (req, res) => {
+  const r = db.reviews && db.reviews[req.params.id];
+  if (!r || r.estado !== 'publicada') return res.status(404).json({ error: 'Esa publicacion no existe' });
+  const texto = String((req.body && req.body.texto) || '').replace(/\s+/g, ' ').trim();
+  if (texto.length < 2) return res.status(400).json({ error: 'Escribe un comentario' });
+  if (texto.length > 300) return res.status(400).json({ error: 'El comentario no puede pasar de 300 caracteres' });
+  const veredicto = moderarReferencia(texto);
+  if (veredicto.bloqueado || cuentaMarcada(req.user)) {
+    return res.status(400).json({ error: 'Ese comentario no se puede publicar' });
+  }
+  if (!Array.isArray(r.comentarios)) r.comentarios = [];
+  if (r.comentarios.length > 200) r.comentarios = r.comentarios.slice(-200);
+  r.comentarios.push({
+    id: uid('cm_'),
+    userId: req.user.id,
+    nombre: String(req.user.name || 'Persona').slice(0, 40),
+    texto: texto,
+    ts: now(),
+  });
+  save();
+  res.json({ ok: true, referencia: referenciaPublica(r, req.user.id) });
 });
 
 /* Moderacion: todo lo que la persona no ve. */

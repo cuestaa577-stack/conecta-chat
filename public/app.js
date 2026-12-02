@@ -6634,7 +6634,130 @@ const App = (() => {
       ${estrellasHtml(Number(r.estrellas) || 0)}
       <p class="ref-txt">${esc(r.texto)}</p>
       ${r.tramite ? `<span class="ref-tag">${esc(r.tramite)}</span>` : ''}
+      ${refAccionesHtml(r)}
     </article>`;
+  }
+
+  /* ---------------- reacciones, comentarios y compartir de la foto ----------------
+     Igual que en Facebook, pero solo en las fotos de las referencias:
+     me gusta, me encanta, me divierte, me asombra, me entristece y me enoja,
+     mas comentarios y compartir. */
+  const REACCIONES = [
+    { k: 'meGusta', emoji: '\u{1F44D}', txt: 'Me gusta' },
+    { k: 'meEncanta', emoji: '\u{2764}\u{FE0F}', txt: 'Me encanta' },
+    { k: 'meDivierte', emoji: '\u{1F602}', txt: 'Me divierte' },
+    { k: 'meAsombra', emoji: '\u{1F62E}', txt: 'Me asombra' },
+    { k: 'meEntristece', emoji: '\u{1F622}', txt: 'Me entristece' },
+    { k: 'meEnoja', emoji: '\u{1F621}', txt: 'Me enoja' },
+  ];
+  const reaccionDe = (k) => REACCIONES.find((x) => x.k === k) || null;
+
+  function refAccionesHtml(r) {
+    const total = Number(r.totalReacciones) || 0;
+    const mia = reaccionDe(r.miReaccion);
+    const cuenta = r.reacciones || {};
+    const detalle = REACCIONES.filter((x) => Number(cuenta[x.k]) > 0)
+      .map((x) => x.emoji + ' ' + Number(cuenta[x.k])).join('   ');
+    const nCom = Number(r.totalComentarios) || 0;
+    const abierto = REFS.abierto === r.id;
+    const coms = Array.isArray(r.comentarios) ? r.comentarios : [];
+    return `
+      <div class="ref-acciones">
+        <div class="ref-resumen">
+          <span class="ref-reac-detalle">${detalle || '<span class="ref-vacio">Sin reacciones</span>'}</span>
+          <span class="ref-com-count">${nCom ? nCom + (nCom === 1 ? ' comentario' : ' comentarios') : ''}</span>
+        </div>
+        <div class="ref-botones">
+          <button class="ref-btn${mia ? ' on' : ''}" onclick="App.refAbrirReacciones('${r.id}', event)">
+            <span class="ref-emoji">${mia ? mia.emoji : '\u{1F44D}'}</span>${mia ? mia.txt : 'Me gusta'}
+          </button>
+          <button class="ref-btn" onclick="App.refComentarios('${r.id}')">
+            <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>Comentar
+          </button>
+          <button class="ref-btn" onclick="App.refCompartir('${r.id}')">
+            <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Compartir
+          </button>
+        </div>
+        <div class="ref-reac-menu" id="refMenu-${r.id}" hidden>
+          ${REACCIONES.map((x) => `<button class="ref-reac-opt${r.miReaccion === x.k ? ' on' : ''}" title="${x.txt}" onclick="App.refReaccionar('${r.id}','${x.k}')">${x.emoji}</button>`).join('')}
+        </div>
+        <div class="ref-comentarios" ${abierto ? '' : 'hidden'} id="refCom-${r.id}">
+          ${coms.length ? coms.map((c) => `<div class="ref-com"><b>${esc(c.nombre)}</b><span>${esc(c.texto)}</span></div>`).join('') : '<div class="ref-com vacio">Todavia no hay comentarios.</div>'}
+          <div class="ref-com-form">
+            <input id="refComInput-${r.id}" type="text" maxlength="300" placeholder="Escribe un comentario" onkeydown="if(event.key==='Enter'){App.refEnviarComentario('${r.id}');}" />
+            <button class="ref-com-enviar" onclick="App.refEnviarComentario('${r.id}')">Enviar</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function refAbrirReacciones(id, ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    const menu = document.getElementById('refMenu-' + id);
+    if (!menu) return;
+    const abrir = menu.hidden;
+    $$('.ref-reac-menu').forEach((m) => { m.hidden = true; });
+    menu.hidden = !abrir;
+  }
+
+  function refGuardarItem(r) {
+    if (!r || !r.id) return;
+    const i = REFS.items.findIndex((x) => x && x.id === r.id);
+    if (i >= 0) REFS.items[i] = Object.assign({}, REFS.items[i], r);
+    refPintar();
+  }
+
+  async function refReaccionar(id, tipo) {
+    try {
+      const r = await api('/api/referencias/' + encodeURIComponent(id) + '/reaccion', {
+        method: 'POST', body: JSON.stringify({ tipo: tipo }),
+      });
+      refGuardarItem(r && r.referencia);
+    } catch (e) {
+      toast(e.message || 'No se pudo reaccionar', 'bad');
+    }
+  }
+
+  function refComentarios(id) {
+    const caja = document.getElementById('refCom-' + id);
+    if (!caja) return;
+    caja.hidden = !caja.hidden;
+    REFS.abierto = caja.hidden ? '' : id;
+    if (!caja.hidden) {
+      const inp = document.getElementById('refComInput-' + id);
+      if (inp) setTimeout(() => { try { inp.focus(); } catch (e) {} }, 60);
+    }
+  }
+
+  async function refEnviarComentario(id) {
+    const inp = document.getElementById('refComInput-' + id);
+    const texto = inp ? String(inp.value || '').trim() : '';
+    if (texto.length < 2) { toast('Escribe un comentario'); return; }
+    try {
+      const r = await api('/api/referencias/' + encodeURIComponent(id) + '/comentario', {
+        method: 'POST', body: JSON.stringify({ texto: texto }),
+      });
+      if (inp) inp.value = '';
+      REFS.abierto = id;
+      refGuardarItem(r && r.referencia);
+    } catch (e) {
+      toast(e.message || 'No se pudo comentar', 'bad');
+    }
+  }
+
+  async function refCompartir(id) {
+    const r = (REFS.items || []).find((x) => x && x.id === id);
+    const url = location.origin + location.pathname + '#ref-' + encodeURIComponent(id);
+    const texto = r ? (r.nombre + ': ' + String(r.texto || '').slice(0, 120)) : 'Mira esta experiencia';
+    try {
+      if (navigator.share) { await navigator.share({ title: 'Referencia', text: texto, url: url }); return; }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(texto + ' ' + url);
+        toast('Enlace copiado');
+        return;
+      }
+      toast('No se pudo compartir');
+    } catch (e) { /* la persona cerro la hoja de compartir */ }
   }
 
   function refPaso() {
@@ -6703,7 +6826,9 @@ const App = (() => {
 
   async function cargarReferencias() {
     try {
-      const res = await fetch('/api/referencias', { headers: { 'Content-Type': 'application/json' } });
+      const cab = { 'Content-Type': 'application/json' };
+      if (state.token) cab.Authorization = 'Bearer ' + state.token;
+      const res = await fetch('/api/referencias', { headers: cab });
       const d = await res.json();
       REFS.items = (d && d.items) || [];
       refPintarResumen(d || {});
@@ -8450,6 +8575,7 @@ const App = (() => {
     pickOption, pickGrade, continuarPrecio, pickBlood, guardarDatosFlow, startChat,
     openChats, openChat, filtrarChats, reloadChats, sendText, onType, openAttach, closeAttach, pickFile,
     openProfile, pickAvatar, saveProfileChanges, renderMyData, toggleMyData, autoVerifyCedula, openEditData, closeEditData, savePersonalData, deleteChat, borrarChatDeLista,
+    refAbrirReacciones, refReaccionar, refComentarios, refEnviarComentario, refCompartir,
     abrirPago, cerrarPago, cambiarPagoSheet, copiarPago,
     abrirBorrarChat, cerrarBorrarChat, confirmarBorrarChat,
     abrirBorrarMensaje, cerrarBorrarMensaje, borrarMensaje,
