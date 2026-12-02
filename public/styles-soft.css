@@ -1,451 +1,234 @@
 /* ============================================================================
-   PORTAL CIUDADANO — sistema visual
-   Se carga DESPUES de styles.css y styles-agenda.css: solo ajusta la capa
-   visual (colores, tipografia, sombras, espaciados y distribucion). No cambia
-   la estructura del HTML ni borra funciones.
+   Sistema de diseño Soft UI (neumorfismo suave corporativo)
+   Se carga DESPUES de styles.css, asi que solo ajusta lo visual: no toca la
+   estructura ni el funcionamiento de la app.
 
-   Regla de oro: nada se corta. Nada de text-overflow, nada de alturas fijas,
-   nada de nowrap en textos largos. Todo con min-width:0, max-width:100%,
-   overflow-wrap y alturas automaticas.
+   Fondo gris claro frio, tarjetas y botones con doble sombra (clara arriba a la
+   izquierda, oscura abajo a la derecha), campos hundidos y azul institucional en
+   degradado para las acciones principales.
    ============================================================================ */
 
-/* ------------------------------- 1. Tokens -------------------------------- */
 :root {
-  --c-bg: #E9EEF4;
-  --c-surface: #EEF3F9;
-  --c-white: #FFFFFF;
-  --c-text: #1E242B;
-  --c-text-2: #5A6572;
-  --c-primary: #0066CC;
-  --c-primary-dark: #003399;
-  --c-green: #149B68;
-  --c-amber: #C97A08;
-  --c-red: #C0392B;
-  --c-line: #DBE3EC;
-  --grad: linear-gradient(135deg, #003399 0%, #0066CC 52%, #00A9D6 100%);
-
-  --r-sm: 12px;
-  --r-md: 16px;
-  --r-lg: 20px;
-  --r-xl: 24px;
-
-  --sh-1: 0 2px 6px rgba(30, 36, 43, .05);
-  --sh-2: 0 6px 16px rgba(30, 36, 43, .07);
-  --sh-3: 0 12px 28px rgba(30, 36, 43, .10);
-  --sh-in: inset 0 2px 5px rgba(30, 36, 43, .07);
-
-  --pad: 16px;
-  --nav-h: 72px;
-  --app-max: 420px;
+  --soft-bg: #e9eef4;
+  --soft-card: #eef3f9;
+  --soft-text: #1e242b;
+  --soft-muted: #5a6572;
+  --soft-line: #dbe3ec;
+  --grad: linear-gradient(135deg, #003399 0%, #0066cc 100%);
+  --grad-soft: linear-gradient(135deg, #eef3f9 0%, #e4ebf3 100%);
+  --shadow-out: 7px 7px 16px rgba(163, 177, 198, .55), -7px -7px 16px rgba(255, 255, 255, .95);
+  --shadow-out-sm: 4px 4px 10px rgba(163, 177, 198, .45), -4px -4px 10px rgba(255, 255, 255, .9);
+  --shadow-in: inset 4px 4px 9px rgba(163, 177, 198, .55), inset -4px -4px 9px rgba(255, 255, 255, .95);
 }
-
-/* ------------------------- 2. Base y estructura --------------------------- */
-* { box-sizing: border-box; }
-
-html, body { height: 100%; }
 
 body {
-  margin: 0;
-  background: var(--c-bg) !important;
-  color: var(--c-text);
+  background: var(--soft-bg) !important;
+  color: var(--soft-text);
   font-family: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
-  font-size: 15px;
-  line-height: 1.45;
-  -webkit-font-smoothing: antialiased;
-  overflow-wrap: break-word;
 }
 
-/* La marca de agua del SAIME queda casi invisible: el fondo debe verse limpio. */
-body::before { display: none !important; }
+/* La marca de agua del SAIME queda muy tenue para no romper el gris limpio. */
+body::before { opacity: .055 !important; }
 
-/* En computadora la app se ve como una columna de telefono centrada. */
-.app {
-  max-width: var(--app-max) !important;
-  margin: 0 auto !important;
-  background: var(--c-bg);
-  box-shadow: 0 0 0 1px var(--c-line), 0 24px 60px rgba(30, 36, 43, .10);
-  position: relative;
+/* ------------------------------- superficies ------------------------------- */
+.panel,
+.service,
+.chat-row,
+.cita-card,
+.pay-card,
+.auth-card,
+.summary,
+.tramite-card,
+.profile-head {
+  background: var(--soft-card) !important;
+  border: 1px solid rgba(255, 255, 255, .75) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--shadow-out) !important;
 }
 
-.view { position: absolute; inset: 0; display: none; flex-direction: column; }
-.view.active { display: flex; }
+.panel { padding: 18px 16px; margin: 0 14px 14px; }
+.panel h3 { color: var(--soft-text); letter-spacing: -.2px; }
 
-/* Ningun texto largo se corta: se parte en varias lineas. */
-.brand, .brand-sub, .service-title, .service-sub, .svc-card b, .svc-card small,
-.chat-row .t, .chat-row .s, .pill, .tag, .chat-chip, .cita-nombre, .cita-linea,
-.panel h3, .tramite-card, .summary-row, .admin-tab, .btn, .field > span {
-  white-space: normal !important;
-  overflow: visible !important;
-  text-overflow: clip !important;
+/* -------------------------------- botones --------------------------------- */
+.btn {
+  border-radius: 16px !important;
+  font-weight: 700;
+  letter-spacing: .2px;
 }
-
-/* ----------------------------- 3. Encabezado ------------------------------ */
-.topbar {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 12px var(--pad) 14px;
-  padding-top: max(12px, env(safe-area-inset-top));
-  background: var(--c-white) !important;
-  color: var(--c-text) !important;
-  border-bottom: 1px solid var(--c-line);
-  box-shadow: var(--sh-1);
-  flex-shrink: 0;
-  flex-wrap: nowrap;
-}
-
-.brand-logo-wrap {
-  flex: 0 0 auto;
-  width: 40px; height: 40px;
-  border-radius: 50%;
-  overflow: hidden;
-  background: var(--c-surface);
-  box-shadow: 0 0 0 1px var(--c-line), var(--sh-1);
-  display: flex; align-items: center; justify-content: center;
-}
-.brand-logo {
-  width: 100%; height: 100%;
-  object-fit: cover;
-  border-radius: 50%;
-  display: block;
-}
-
-.brand-block { flex: 1 1 auto; min-width: 0; margin: 0; }
-.brand-line { display: flex; align-items: center; gap: 5px; min-width: 0; flex-wrap: wrap; }
-
-.brand {
-  font-size: 17px !important;
-  font-weight: 800 !important;
-  line-height: 1.2 !important;
-  letter-spacing: -.2px;
-  color: var(--c-text) !important;
-  text-shadow: none !important;
-  max-width: 100%;
-}
-.brand-sub {
-  font-size: 12.5px !important;
-  line-height: 1.3 !important;
-  color: var(--c-text-2) !important;
-  font-weight: 600;
-  margin-top: 1px;
-}
-
-.top-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
-.iconbtn {
-  width: 36px; height: 36px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--c-surface) !important;
-  color: var(--c-primary) !important;
-  box-shadow: var(--sh-1);
-  display: inline-flex; align-items: center; justify-content: center;
-  flex-shrink: 0; padding: 0;
-}
-.iconbtn:active { box-shadow: var(--sh-in); }
-.iconbtn .ico { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.9; }
-.avatar-btn {
+.btn.primary,
+.btn.danger,
+.auth-go {
   background: var(--grad) !important;
   color: #fff !important;
-  font-weight: 800; font-size: 14px;
-  background-size: cover; background-position: center; background-repeat: no-repeat;
+  border: 0 !important;
+  box-shadow: 0 8px 18px rgba(0, 51, 153, .28), -3px -3px 8px rgba(255, 255, 255, .7) !important;
+}
+.btn.ghost {
+  background: var(--soft-card) !important;
+  color: var(--soft-text) !important;
+  border: 0 !important;
+  box-shadow: var(--shadow-out-sm) !important;
+}
+.btn:active { box-shadow: var(--shadow-in) !important; transform: translateY(1px); }
+
+/* --------------------------- campos hundidos ------------------------------ */
+.field input,
+.field select,
+.field textarea,
+.chats-search,
+.auth-field input,
+.pay-dato input,
+input[type="text"],
+input[type="tel"],
+input[type="password"],
+input[type="date"],
+input[type="search"],
+select,
+textarea {
+  background: var(--soft-bg) !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  box-shadow: var(--shadow-in) !important;
+  color: var(--soft-text) !important;
+  padding: 13px 14px !important;
+}
+.field input:focus,
+.field select:focus,
+.chats-search:focus {
+  outline: none !important;
+  box-shadow: var(--shadow-in), 0 0 0 2px rgba(0, 102, 204, .35) !important;
+}
+.field > span { color: var(--soft-muted); font-weight: 700; letter-spacing: .04em; }
+.icon-wrap .ico-left { color: #7d8ea6; }
+.field-hint, .pnote.muted, .service-sub, .desc { color: var(--soft-muted) !important; }
+
+/* --------------------------- portada / dashboard --------------------------- */
+#homeView .scroll { padding-bottom: 96px; }
+
+/* El bloque azul grande se reemplaza por una franja de confianza discreta. */
+.hero { display: none !important; }
+
+.soft-trust {
+  display: flex; gap: 8px; margin: 2px 16px 16px; flex-wrap: wrap;
+}
+.soft-trust span {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11.5px; font-weight: 700; color: var(--soft-muted);
+  background: var(--soft-card); border-radius: 999px; padding: 7px 11px;
+  box-shadow: var(--shadow-out-sm);
+}
+.soft-trust svg { width: 13px; height: 13px; fill: none; stroke: #0066cc; stroke-width: 2; }
+
+.home-greeting {
+  color: var(--soft-text) !important;
+  font-size: 23px; font-weight: 800; letter-spacing: -.4px;
+  margin: 18px 16px 14px;
 }
 
-/* ------------------------------ 4. Contenido ------------------------------ */
-.scroll {
-  flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
-  -webkit-overflow-scrolling: touch;
-  padding: 16px var(--pad) calc(var(--nav-h) + 34px + env(safe-area-inset-bottom)) !important;
+/* Tarjeta de la proxima cita */
+.cita-home {
+  margin: 0 16px 16px; padding: 16px;
+  background: var(--grad) !important; color: #fff;
+  border-radius: 20px; box-shadow: 0 12px 26px rgba(0, 51, 153, .28);
+}
+.cita-home .ch-lbl {
+  font-size: 11px; font-weight: 800; letter-spacing: .14em; opacity: .85;
+  text-transform: uppercase;
+}
+.cita-home .ch-fecha { font-size: 18px; font-weight: 800; margin-top: 6px; }
+.cita-home .ch-tram { font-size: 13px; opacity: .9; margin-top: 2px; }
+.cita-home .ch-btn {
+  margin-top: 12px; background: rgba(255, 255, 255, .18); border: 1px solid rgba(255, 255, 255, .35);
+  color: #fff; border-radius: 12px; padding: 9px 14px; font-size: 13px; font-weight: 700;
 }
 
-/* Tarjeta de bienvenida */
-.welcome-card {
-  display: flex; align-items: center; gap: 12px;
-  background: var(--c-white);
-  border-radius: var(--r-lg);
-  padding: 16px;
-  margin: 0 0 14px;
-  box-shadow: var(--sh-2);
-  border: 1px solid var(--c-line);
-}
-.wc-txt { flex: 1 1 auto; min-width: 0; }
-.wc-hola {
-  display: block;
-  font-size: 12.5px; font-weight: 700; letter-spacing: .06em;
-  text-transform: uppercase; color: var(--c-text-2);
-}
-.wc-nombre {
-  display: block;
-  margin-top: 3px;
-  font-size: 18px; font-weight: 800; line-height: 1.25;
-  color: var(--c-text);
-  overflow-wrap: anywhere;
-}
-.wc-right { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
-.wc-avatar {
-  width: 46px; height: 46px; border-radius: 50%;
-  border: 0; background: var(--grad) center/cover no-repeat;
-  color: #fff; font-weight: 800; font-size: 16px;
-  display: flex; align-items: center; justify-content: center;
-  box-shadow: var(--sh-2); cursor: pointer;
-}
-.greet-voice {
-  width: 34px; height: 34px; border-radius: 50%;
-  border: 0; background: var(--c-surface); color: var(--c-primary);
-  display: inline-flex; align-items: center; justify-content: center;
-  box-shadow: var(--sh-1); cursor: pointer;
-}
-.greet-voice svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-
-/* --------------------------- 5. Tarjeta de la cita ------------------------ */
-.cita-card2 {
-  background: var(--c-white);
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-lg);
-  padding: 16px;
-  margin: 0 0 14px;
-  box-shadow: var(--sh-2);
-}
-.cc-head {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 10px; margin-bottom: 12px;
-}
-.cc-lbl {
-  font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
-  color: var(--c-text-2);
-}
-.cc-pill {
-  font-size: 11.5px; font-weight: 800; padding: 4px 10px; border-radius: 999px;
-  background: #E7F0FA; color: var(--c-primary-dark);
-}
-.cc-pill.ok { background: #E3F5ED; color: #0F6B4F; }
-.cc-pill.warn { background: #FDF1DC; color: var(--c-amber); }
-.cc-rows { display: flex; flex-direction: column; gap: 9px; margin-bottom: 14px; }
-.cc-row {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
-  font-size: 13.5px;
-}
-.cc-row span { color: var(--c-text-2); flex: 0 0 auto; font-weight: 600; }
-.cc-row b { color: var(--c-text); font-weight: 700; text-align: right; min-width: 0; overflow-wrap: anywhere; }
-.cc-btn { width: 100%; }
-
-.cita-vacia {
-  background: var(--c-surface);
-  border: 1px dashed #C9D6E4;
-  border-radius: var(--r-lg);
-  padding: 16px;
-  margin: 0 0 14px;
-  text-align: center;
-}
-.cita-vacia b { display: block; font-size: 14.5px; color: var(--c-text); }
-.cita-vacia span { display: block; margin-top: 4px; font-size: 13px; color: var(--c-text-2); }
-
-/* ------------------------- 6. Tarjetas de servicios ----------------------- */
+/* Cuadricula de los tres servicios */
 .svc-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin: 0 0 16px;
-  align-items: stretch;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+  margin: 0 16px 16px;
 }
 .svc-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 7px;
-  padding: 14px 8px 13px;
-  background: var(--c-white);
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-md);
-  box-shadow: var(--sh-2);
-  color: var(--c-text);
-  cursor: pointer;
-  text-align: center;
-  min-width: 0;
-  height: auto;
-  transition: box-shadow .15s ease, transform .15s ease;
+  background: var(--soft-card); border: 1px solid rgba(255, 255, 255, .75);
+  border-radius: 18px; padding: 14px 8px 12px; text-align: center; cursor: pointer;
+  box-shadow: var(--shadow-out); color: var(--soft-text);
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
 }
-.svc-card:active { box-shadow: var(--sh-in); transform: translateY(1px); }
+.svc-card:active { box-shadow: var(--shadow-in); }
 .svc-card .sv-ic {
-  width: 44px; height: 44px; border-radius: 13px;
-  background: var(--c-surface);
-  display: flex; align-items: center; justify-content: center;
-  flex: 0 0 auto;
+  width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
+  background: var(--soft-bg); box-shadow: var(--shadow-in);
 }
-.svc-card .sv-ic svg { width: 23px; height: 23px; fill: none; stroke: var(--c-primary); stroke-width: 1.8; }
-.svc-card b {
-  font-size: 12.5px; font-weight: 800; line-height: 1.25; letter-spacing: -.1px;
-  max-width: 100%; overflow-wrap: anywhere;
-}
-.svc-card small {
-  font-size: 11px; line-height: 1.3; color: var(--c-text-2);
-  max-width: 100%; overflow-wrap: anywhere;
-}
+.svc-card .sv-ic svg { width: 24px; height: 24px; fill: none; stroke: #0066cc; stroke-width: 1.8; }
+.svc-card b { font-size: 12.5px; font-weight: 800; letter-spacing: -.1px; }
+.svc-card small { font-size: 10.5px; color: var(--soft-muted); line-height: 1.25; }
 
-/* ---------------------------- 7. Mis tramites ----------------------------- */
-.mis-soft { margin: 0 0 16px; }
-.ms-titulo {
+/* Mis tramites con barra de progreso */
+.mis-soft { margin: 0 16px 16px; }
+.mis-soft .ms-titulo {
   font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
-  color: var(--c-text-2); margin: 0 2px 10px;
+  color: #7d8ea6; margin: 0 4px 10px;
 }
 .ms-item {
-  background: var(--c-white);
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-md);
-  padding: 14px;
-  margin-bottom: 10px;
-  box-shadow: var(--sh-1);
-  cursor: pointer;
+  background: var(--soft-card); border-radius: 18px; padding: 14px;
+  box-shadow: var(--shadow-out); margin-bottom: 10px;
 }
-.ms-item .ms-top {
-  display: flex; align-items: flex-start; justify-content: space-between;
-  gap: 10px; margin-bottom: 10px;
-}
-.ms-item .ms-top b {
-  font-size: 14px; font-weight: 800; color: var(--c-text);
-  min-width: 0; overflow-wrap: anywhere;
-}
-.ms-estado {
-  flex: 0 0 auto;
-  font-size: 11.5px; font-weight: 800;
-  padding: 4px 10px; border-radius: 999px;
-  background: #E7F0FA; color: var(--c-primary-dark);
-}
-.ms-estado.azul { background: #E7F0FA; color: var(--c-primary-dark); }
-.ms-estado.ambar { background: #FDF1DC; color: var(--c-amber); }
-.ms-estado.verde { background: #E3F5ED; color: var(--c-green); }
-.ms-estado.rojo { background: #FBE9E7; color: var(--c-red); }
+.ms-item .ms-top { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
+.ms-item .ms-top b { font-size: 14px; font-weight: 800; flex: 1; }
+.ms-item .ms-top span { font-size: 11.5px; font-weight: 800; color: var(--soft-muted); }
+.ms-barra { height: 8px; border-radius: 999px; background: var(--soft-bg); box-shadow: var(--shadow-in); overflow: hidden; }
+.ms-barra i { display: block; height: 100%; border-radius: 999px; background: var(--grad); }
+.ms-item.ok .ms-barra i { background: linear-gradient(135deg, #0f7a52, #14a06b); }
+.ms-item.bad .ms-barra i { background: linear-gradient(135deg, #a32020, #cf3b3b); }
 
-.ms-barra {
-  height: 7px; border-radius: 999px;
-  background: #E4EAF2; overflow: hidden;
-}
-.ms-barra i { display: block; height: 100%; border-radius: 999px; background: var(--grad); transition: width .3s ease; }
-.ms-item.ambar .ms-barra i { background: linear-gradient(135deg, #E09B24, #F0B445); }
-.ms-item.verde .ms-barra i { background: linear-gradient(135deg, #0F7A52, #149B68); }
-.ms-item.rojo .ms-barra i { background: linear-gradient(135deg, #A32020, #C0392B); }
-
-/* ------------------------ 8. Barra inferior flotante ---------------------- */
+/* Barra de navegacion inferior */
 .soft-nav {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(10px + env(safe-area-inset-bottom));
-  width: calc(100% - 24px);
-  max-width: calc(var(--app-max) - 24px);
-  z-index: 45;
-  display: flex;
-  gap: 6px;
-  padding: 7px;
-  background: rgba(255, 255, 255, .96);
-  backdrop-filter: blur(10px);
-  border: 1px solid var(--c-line);
-  border-radius: 22px;
-  box-shadow: 0 10px 26px rgba(30, 36, 43, .14);
+  position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 40;
+  display: flex; gap: 6px; padding: 8px;
+  background: var(--soft-card); border-radius: 22px; box-shadow: var(--shadow-out);
 }
 .soft-nav button {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex; flex-direction: column; align-items: center; gap: 3px;
-  padding: 8px 4px;
-  border: 0; border-radius: 16px;
-  background: transparent;
-  color: var(--c-text-2);
-  font-size: 11px; font-weight: 700;
-  cursor: pointer;
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  background: transparent; border: 0; padding: 8px 4px; border-radius: 16px;
+  color: var(--soft-muted); font-size: 10.5px; font-weight: 700; cursor: pointer;
 }
 .soft-nav button svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.9; }
-.soft-nav button.on { color: var(--c-primary); background: #EDF4FC; }
+.soft-nav button.on { color: #0066cc; background: var(--soft-bg); box-shadow: var(--shadow-in); }
 
-/* --------------------------- 9. Componentes base -------------------------- */
-.panel, .service, .chat-row, .cita-card, .pay-card, .summary, .tramite-card, .auth-card {
-  background: var(--c-white) !important;
-  border: 1px solid var(--c-line) !important;
-  border-radius: var(--r-lg) !important;
-  box-shadow: var(--sh-2) !important;
+/* ------------------------------ pantalla de acceso ------------------------ */
+.auth { background: var(--soft-bg) !important; }
+.auth-card {
+  background: var(--soft-card) !important;
+  border-radius: 24px !important;
+  box-shadow: var(--shadow-out) !important;
+  border: 1px solid rgba(255, 255, 255, .8) !important;
 }
-.panel { padding: 16px; margin: 0 0 14px; }
-.panel h3 { font-size: 16px; font-weight: 800; color: var(--c-text); margin: 0 0 8px; }
-.pnote, .muted { color: var(--c-text-2) !important; }
+.auth-tabs { background: var(--soft-bg); border-radius: 16px; padding: 5px; box-shadow: var(--shadow-in); }
+.auth-tab { border-radius: 12px !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+.auth-tab.active { background: var(--grad) !important; color: #fff !important; box-shadow: 0 6px 14px rgba(0, 51, 153, .3) !important; }
+.auth-bio {
+  background: var(--soft-bg) !important; border-radius: 18px !important;
+  box-shadow: var(--shadow-in) !important; border: 0 !important;
+}
+.auth-bio-btn {
+  background: var(--soft-card) !important; border: 0 !important;
+  border-radius: 14px !important; box-shadow: var(--shadow-out-sm) !important; color: var(--soft-text) !important;
+}
+.auth-bandera-circ { box-shadow: var(--shadow-out-sm); border-radius: 50%; overflow: hidden; }
+.auth-min { color: var(--soft-text); }
 
-.btn {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-height: 48px; padding: 12px 18px;
-  border-radius: var(--r-md); border: 0;
-  font-size: 15px; font-weight: 800; letter-spacing: .2px;
-  cursor: pointer; text-align: center;
-  max-width: 100%; white-space: normal !important;
+/* -------------------------------- detalles -------------------------------- */
+.chat-chip, .tag, .pill, .chip { box-shadow: none !important; }
+.pill { background: var(--soft-bg) !important; border: 0 !important; box-shadow: var(--shadow-in) !important; color: var(--soft-muted) !important; }
+.pill.ok { color: #0f6b4f !important; }
+.pill.warn { color: #8a5a06 !important; }
+.pill.bad, .pill.hot { color: #a32020 !important; }
+.mini {
+  background: var(--soft-card) !important; border: 0 !important; border-radius: 12px !important;
+  box-shadow: var(--shadow-out-sm) !important; color: #0066cc !important; font-weight: 800;
 }
-.btn.primary { background: var(--grad) !important; color: #fff !important; box-shadow: 0 8px 18px rgba(0, 51, 153, .22) !important; }
-.btn.ghost { background: var(--c-surface) !important; color: var(--c-text) !important; box-shadow: var(--sh-1) !important; }
-.btn:disabled, .btn[disabled] { opacity: .55; box-shadow: none !important; cursor: not-allowed; }
-.btn:active { transform: translateY(1px); }
-
-.field { display: block; margin: 0 0 12px; }
-.field > span {
-  display: block; margin-bottom: 6px;
-  font-size: 12.5px; font-weight: 700; letter-spacing: .03em; color: var(--c-text-2);
+.admin-tab {
+  background: var(--soft-card) !important; border: 0 !important; border-radius: 14px !important;
+  box-shadow: var(--shadow-out-sm) !important; color: var(--soft-muted) !important; font-weight: 700;
 }
-.field input, .field select, .field textarea,
-.chats-search, .pay-dato input,
-input[type="text"], input[type="tel"], input[type="password"],
-input[type="email"], input[type="date"], input[type="search"], select, textarea {
-  width: 100%;
-  background: var(--c-surface) !important;
-  border: 1px solid var(--c-line) !important;
-  border-radius: var(--r-sm) !important;
-  box-shadow: none !important;
-  color: var(--c-text) !important;
-  font-size: 15px;
-  padding: 13px 14px !important;
-  min-height: 48px;
-}
-.field input:focus, .field select:focus, .chats-search:focus {
-  outline: none !important;
-  border-color: var(--c-primary) !important;
-  box-shadow: 0 0 0 3px rgba(0, 102, 204, .14) !important;
-}
-
-.pill, .tag, .chat-chip, .chip {
-  white-space: normal !important;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
-.pill { background: var(--c-surface) !important; color: var(--c-text-2) !important; border: 0 !important; }
-.pill.ok { background: #E3F5ED !important; color: #0F6B4F !important; }
-.pill.warn, .pill.hot { background: #FDF1DC !important; color: var(--c-amber) !important; }
-.pill.bad { background: #FBE9E7 !important; color: var(--c-red) !important; }
-
-/* -------------------------- 10. Pantallas internas ------------------------ */
-/* Cualquier cabecera interna: fondo blanco, texto oscuro y sin cortes. */
-.topbar, header.top-bar, .brand-block { color: var(--c-text); }
-header .brand, header .brand-sub { color: var(--c-text) !important; }
-
-/* Chat: la vista previa se parte en dos lineas en vez de recortarse. */
-.chat-row .s { -webkit-line-clamp: 2; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
-
-/* Ajustes de pantallas angostas: la letra baja un punto y las tarjetas de
-   servicio siguen en tres columnas, pero con menos relleno. */
-@media (max-width: 359px) {
-  :root { --pad: 12px; }
-  .svc-card { padding: 12px 6px 11px; gap: 6px; }
-  .svc-card .sv-ic { width: 38px; height: 38px; border-radius: 11px; }
-  .svc-card .sv-ic svg { width: 20px; height: 20px; }
-  .svc-card b { font-size: 11.5px; }
-  .svc-card small { font-size: 10.5px; }
-  .brand { font-size: 16px !important; }
-  .brand-sub { font-size: 11.5px !important; }
-  .wc-nombre { font-size: 16.5px; }
-}
-
-/* Tabletas y computadoras: columna centrada de 420 px sobre el fondo gris. */
-@media (min-width: 768px) {
-  body { background: #E2E8F0 !important; }
-  .app {
-    min-height: 100vh;
-    border-radius: 0;
-  }
-  .soft-nav { max-width: 396px; }
-}
+.admin-tab.active { background: var(--grad) !important; color: #fff !important; }
+header .iconbtn, .top-bar, .brand-block { box-shadow: none !important; }

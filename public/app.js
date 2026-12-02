@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v10.2';
+  const APP_VERSION = 'v9.50';
 
   /* Marca del anuncio de Facebook, capturada AL CARGAR el script.
      ---------------------------------------------------------------------
@@ -933,110 +933,10 @@ const App = (() => {
 
   /* El boton de identificacion biometrica no lee el dedo del telefono: lleva
      el cursor al campo de la cedula, que es lo que de verdad se usa para entrar. */
-  /* ---------------- Acceso con la huella del telefono ----------------
-     Usa el lector del propio aparato (WebAuthn). Si el telefono no lo tiene o
-     la persona no lo ha activado, NO se simula nada: se avisa y se entra con
-     cedula y contrasena. */
-  const BIO_KEY = 'tve_bio_id';
-
-  function bioGuardado() {
-    try { return localStorage.getItem(BIO_KEY) || ''; } catch (e) { return ''; }
-  }
-
-  async function bioSoportado() {
-    try {
-      if (!window.PublicKeyCredential || !navigator.credentials) return false;
-      if (typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable !== 'function') return false;
-      return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
-    } catch (e) { return false; }
-  }
-
-  function bioB64(buf) {
-    let s = '';
-    const bytes = new Uint8Array(buf);
-    for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
-    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  }
-
-  function bioDeB64(txt) {
-    const limpio = String(txt).replace(/-/g, '+').replace(/_/g, '/');
-    const relleno = limpio + '='.repeat((4 - (limpio.length % 4)) % 4);
-    const crudo = atob(relleno);
-    const arr = new Uint8Array(crudo.length);
-    for (let i = 0; i < crudo.length; i++) arr[i] = crudo.charCodeAt(i);
-    return arr;
-  }
-
-  /* Activar la huella en este telefono. Se hace con la sesion abierta. */
-  async function bioActivar() {
-    if (!state.me) return;
-    if (!(await bioSoportado())) {
-      return toast('Este telefono no tiene lector de huella disponible para la app', 'bad');
-    }
-    try {
-      const cred = await navigator.credentials.create({
-        publicKey: {
-          challenge: crypto.getRandomValues(new Uint8Array(32)),
-          rp: { name: 'Tramites Venezolanos', id: location.hostname },
-          user: {
-            id: new TextEncoder().encode(String(state.me.id || state.me.cedula || 'persona')),
-            name: String(state.me.cedula || 'persona'),
-            displayName: String(state.me.name || 'Persona'),
-          },
-          pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
-          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
-          timeout: 60000,
-          attestation: 'none',
-        },
-      });
-      if (!cred) return toast('No se pudo activar la huella', 'bad');
-      const id = bioB64(cred.rawId);
-      await api('/api/bio/registrar', { method: 'POST', body: JSON.stringify({ credentialId: id }) });
-      try { localStorage.setItem(BIO_KEY, id); } catch (e) {}
-      toast('Listo: ya puedes entrar con tu huella en este telefono');
-    } catch (e) {
-      toast('No se activo la huella. Puedes seguir entrando con tu contrasena', 'bad');
-    }
-  }
-
-  async function bioQuitar() {
-    try { await api('/api/bio/quitar', { method: 'POST', body: '{}' }); } catch (e) {}
-    try { localStorage.removeItem(BIO_KEY); } catch (e) {}
-    toast('Se quito el acceso con huella en este telefono');
-  }
-
-  /* Entrar con la huella: el aparato pide la huella de verdad y, si responde,
-     se pide la sesion con el id de esa credencial. */
-  async function bioIdentificar() {
-    const enfocar = () => { const c = $('#loginCedula'); if (c) { try { c.focus(); } catch (e) {} } };
-    const guardado = bioGuardado();
-    if (!(await bioSoportado())) {
-      enfocar();
-      return toast('Este telefono no tiene lector de huella para la app. Entra con tu cedula y contrasena', 'bad');
-    }
-    if (!guardado) {
-      enfocar();
-      return toast('Primero entra con tu cedula y contrasena; luego activa la huella en tu perfil');
-    }
-    try {
-      const r = await navigator.credentials.get({
-        publicKey: {
-          challenge: crypto.getRandomValues(new Uint8Array(32)),
-          allowCredentials: [{ type: 'public-key', id: bioDeB64(guardado) }],
-          userVerification: 'required',
-          timeout: 60000,
-        },
-      });
-      if (!r) throw new Error('No se pudo comprobar la huella');
-      const data = await api('/api/bio/entrar', {
-        method: 'POST',
-        body: JSON.stringify({ credentialId: bioB64(r.rawId) }),
-      });
-      await finishAuth(data, false);
-    } catch (e) {
-      enfocar();
-      toast((e && e.message) || 'No se pudo comprobar tu huella. Entra con tu contrasena', 'bad');
-    }
+  function bioIdentificar() {
+    const campo = $('#loginCedula');
+    if (campo) { try { campo.focus(); } catch (e) {} }
+    toast('Escribe tu cédula y tu contraseña para entrar');
   }
 
   /* Entrar: cedula + contrasena */
@@ -1359,18 +1259,20 @@ const App = (() => {
      de la persona registrada y la franja del dia segun su hora local. */
   function pintarSaludo() {
     const el = $('#homeGreeting');
-    const card = $('#welcomeCard');
-    const nombre = String((state.me && state.me.name) || '').trim();
     if (!el) return;
-    if (!nombre) {
-      if (card) card.style.display = 'none';
-      return;
-    }
-    /* La tarjeta dice "Hola," y debajo el nombre completo de la persona. */
-    el.textContent = nombre;
-    if (card) card.style.display = 'flex';
-    const av = $('#welcomeAvatar');
-    if (av) pintarAvatar(av, state.me.avatar, nombre);
+    const nombre = String((state.me && state.me.name) || '').trim();
+    if (!nombre) { el.style.display = 'none'; return; }
+    const texto = saludoPorHora() + ', ' + primerNombre(nombre);
+    /* Se repinta cada minuto por si cambia el nombre o la foto: si el texto es
+       el mismo no se toca nada, para no recargar el logo ni el boton. */
+    if (el.dataset.firma === texto && el.style.display === 'flex') return;
+    el.dataset.firma = texto;
+    /* Sin boton de altavoz: la voz del saludo se reproduce sola al entrar y en
+       el primer toque de la persona (el telefono exige ese toque para sonar). */
+    el.innerHTML =
+      '<img class="greet-logo" src="logos/saime-mini.png" alt="SAIME" />' +
+      '<span class="greet-txt">' + esc(texto) + '</span>';
+    el.style.display = 'flex';
   }
   let saludoTimer = null;
 
@@ -1434,76 +1336,52 @@ const App = (() => {
   /* Portada nueva: la proxima cita y el avance de cada tramite con su barra.
      Se pinta con los tramites que ya estan en memoria, asi no hay que esperar
      otra peticion. */
-  /* Colores y texto de cada estado del tramite. La barra refleja el avance real
-     del proceso, no un porcentaje inventado. */
-  const ESTADOS_TRAMITE = {
-    recibido: { txt: 'Recibido', clase: 'azul', pct: 20 },
-    en_proceso: { txt: 'En proceso', clase: 'azul', pct: 40 },
-    pago_en_revision: { txt: 'En revisión', clase: 'ambar', pct: 60 },
-    listo: { txt: 'Documento listo', clase: 'ambar', pct: 75 },
-    aprobado: { txt: 'Aprobado', clase: 'verde', pct: 100 },
-    entregado: { txt: 'Entregado', clase: 'verde', pct: 100 },
-    rechazado: { txt: 'Rechazado', clase: 'rojo', pct: 100 },
+  const AVANCE_TRAMITE = {
+    recibido: 25, en_proceso: 45, listo: 60, pago_en_revision: 80,
+    aprobado: 100, entregado: 100, rechazado: 100,
   };
 
   function pintarPortadaSoft() {
     const lista = state.tramites || [];
 
-    /* ---- Próxima cita: la primera que no esté cancelada ni pasada ---- */
+    /* Proxima cita: la primera que aun no paso y no esta cancelada. */
     const caja = document.getElementById('citaHome');
-    const vacia = document.getElementById('citaVacia');
     if (caja) {
-      const ahora = Date.now();
-      const conCita = lista
-        .filter((x) => x && x.cita && x.cita.estado !== 'cancelada')
+      const conCita = lista.filter((x) => x && x.cita && x.cita.estado !== 'cancelada')
         .sort((a, b) => (a.cita.cuando || 0) - (b.cita.cuando || 0));
-      const futuras = conCita.filter((x) => !x.cita.cuando || x.cita.cuando >= ahora - 60 * 60 * 1000);
-      const c = futuras[0] || conCita[0];
+      const c = conCita[0];
       if (c) {
-        const f = new Date(c.cita.cuando || 0);
-        const TZ = 'America/Caracas';
-        let fechaTxt = '';
-        let horaTxt = '';
-        try {
-          fechaTxt = new Intl.DateTimeFormat('es-VE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ }).format(f);
-          horaTxt = new Intl.DateTimeFormat('es-VE', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: TZ }).format(f);
-        } catch (e) { fechaTxt = fechaLegible(c.cita.fecha); horaTxt = horaLegible(c.cita.hora); }
-        const tramite = [c.serviceLabel || c.title, c.subtypeLabel].filter(Boolean).join(' · ');
-        const rows = document.getElementById('citaHomeRows');
-        if (rows) {
-          rows.innerHTML =
-            '<div class="cc-row"><span>Fecha</span><b>' + esc(fechaTxt) + '</b></div>' +
-            '<div class="cc-row"><span>Hora</span><b>' + esc(horaTxt) + '</b></div>' +
-            '<div class="cc-row"><span>Trámite</span><b>' + esc(tramite || 'Trámite') + '</b></div>';
-        }
-        const pill = document.getElementById('citaHomeEstado');
-        if (pill) {
-          const est = c.cita.estado === 'confirmada' ? 'ok' : 'warn';
-          pill.className = 'cc-pill ' + est;
-          pill.textContent = c.cita.estado === 'confirmada' ? 'Confirmada' : 'Sin confirmar';
-        }
+        const f = document.getElementById('citaHomeFecha');
+        const tr = document.getElementById('citaHomeTram');
+        if (f) f.textContent = textoCita(c.cita);
+        if (tr) tr.textContent = [c.serviceLabel || c.title, c.subtypeLabel].filter(Boolean).join(' \u00b7 ');
         caja.hidden = false;
-        if (vacia) vacia.hidden = true;
       } else {
         caja.hidden = true;
-        if (vacia) vacia.hidden = false;
       }
     }
 
-    /* ---- Mis trámites: hasta tres, con su estado y su barra ---- */
+    /* Mis tramites: hasta tres, cada uno con su barra. */
     const cont = document.getElementById('misSoftLista');
     if (!cont) return;
     if (!lista.length) {
-      cont.innerHTML = '<div class="ms-item"><div class="ms-top"><b>Todavía no tienes trámites</b></div>'
+      cont.innerHTML = '<div class="ms-item"><div class="ms-top"><b>Todavia no tienes tr\u00e1mites</b></div>'
         + '<div class="pnote muted" style="margin:0">Elige uno arriba y te guiamos paso a paso.</div></div>';
       return;
     }
+    const ESTADO_TXT = {
+      recibido: 'En progreso', en_proceso: 'En progreso', listo: 'Documento listo',
+      pago_en_revision: 'Pago en revisi\u00f3n', aprobado: 'Aprobado', entregado: 'Entregado',
+      rechazado: 'Rechazado',
+    };
     cont.innerHTML = lista.slice(0, 3).map((x) => {
-      const e = ESTADOS_TRAMITE[x.status] || ESTADOS_TRAMITE.recibido;
-      const nombre = x.serviceLabel || x.title || 'Trámite';
-      return '<div class="ms-item ' + e.clase + '" onclick="App.openTramite(\'' + esc(x.id) + '\')">'
-        + '<div class="ms-top"><b>' + esc(nombre) + '</b><span class="ms-estado ' + e.clase + '">' + esc(e.txt) + '</span></div>'
-        + '<div class="ms-barra"><i style="width:' + e.pct + '%"></i></div>'
+      const pct = AVANCE_TRAMITE[x.status] || 20;
+      const ok = x.status === 'aprobado' || x.status === 'entregado';
+      const bad = x.status === 'rechazado';
+      const nombre = x.serviceLabel || x.title || 'Tr\u00e1mite';
+      return '<div class="ms-item' + (ok ? ' ok' : '') + (bad ? ' bad' : '') + '" onclick="App.openTramite(\'' + esc(x.id) + '\')">'
+        + '<div class="ms-top"><b>' + esc(nombre) + '</b><span>' + esc(ESTADO_TXT[x.status] || 'En proceso') + '</span></div>'
+        + '<div class="ms-barra"><i style="width:' + pct + '%"></i></div>'
         + '</div>';
     }).join('');
   }
@@ -8286,7 +8164,7 @@ const App = (() => {
   document.addEventListener('DOMContentLoaded', boot);
 
   return {
-    authTab, bioIdentificar, bioActivar, bioQuitar, submitLogin, submitRegister, showAdminAuth, submitAdminLogin, submitRecover,
+    authTab, bioIdentificar, submitLogin, submitRegister, showAdminAuth, submitAdminLogin, submitRecover,
     back, pickService, pickConfirm, pickModo, citaMes, pickCita, pickHora, continuarAgenda,
     __iconoSubtipo: iconoSubtipo,
     pickOption, pickGrade, continuarPrecio, pickBlood, guardarDatosFlow, startChat,
