@@ -2422,6 +2422,13 @@ const App = (() => {
     pintarBadges();
   }
 
+  /* Mensajes sin leer de una conversacion: el servidor ya manda el conteo en
+     `unread`. Esta funcion faltaba y rompia el pintado de la lista completa. */
+  function sinLeerDe(c) {
+    const n = Number(c && c.unread);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+
   function renderChats() {
     const list = $('#chatsList');
     if (!list) return;
@@ -2475,7 +2482,7 @@ const App = (() => {
          como vista previa y el servicio y la cita como etiquetas. El boton de
          eliminar va SIEMPRE visible a la derecha: al pulsarlo sale la opcion
          "Eliminar" con su confirmacion. */
-      return `<div class="chat-row${sinLeer ? ' sin-leer' : ''}">
+      return `<div class="chat-row${sinLeer ? ' sin-leer' : ''}" data-chat="${esc(c.id)}">
         <button class="chat-open" onclick="App.openChat('${c.id}')">
           <span class="avatar-wrap">
             <span class="avatar" data-avatar="${esc(other && other.avatar ? other.avatar : '')}" data-nombre="${esc(name)}" style="width:46px;height:46px;font-size:16px">${other && other.avatar ? '' : initials(name)}</span>
@@ -3473,6 +3480,41 @@ const App = (() => {
   }
 
   /* Borra una conversacion desde la lista, sin tener que abrirla. */
+  /* Borrar sin boton al lado: mantener presionada la tarjeta (0,6 s) abre la
+     misma hoja con la opcion "Eliminar" y su confirmacion. Un toque normal
+     sigue abriendo la conversacion. */
+  let toqueLargoInit = false;
+  function iniciarToqueLargoChats() {
+    if (toqueLargoInit) return;
+    toqueLargoInit = true;
+    let timer = null, abrio = false, x0 = 0, y0 = 0;
+    const objetivo = (t) => (t && t.closest) ? t.closest('.chat-card[data-chat], .chat-row[data-chat]') : null;
+    const cancelar = () => { if (timer) { clearTimeout(timer); timer = null; } };
+    document.addEventListener('touchstart', (e) => {
+      const el = objetivo(e.target);
+      if (!el) return;
+      abrio = false;
+      const p = e.touches && e.touches[0];
+      x0 = p ? p.clientX : 0; y0 = p ? p.clientY : 0;
+      cancelar();
+      timer = setTimeout(() => {
+        timer = null; abrio = true;
+        try { if (navigator.vibrate) navigator.vibrate(15); } catch (err) {}
+        abrirBorrarChat(el.getAttribute('data-chat'));
+      }, 600);
+    }, { passive: true });
+    document.addEventListener('touchmove', (e) => {
+      const p = e.touches && e.touches[0];
+      if (p && (Math.abs(p.clientX - x0) > 10 || Math.abs(p.clientY - y0) > 10)) cancelar();
+    }, { passive: true });
+    document.addEventListener('touchend', cancelar, { passive: true });
+    document.addEventListener('touchcancel', cancelar, { passive: true });
+    /* Si se abrio la hoja por toque largo, el "click" que sigue no debe abrir el chat. */
+    document.addEventListener('click', (e) => {
+      if (abrio && objetivo(e.target)) { e.stopPropagation(); e.preventDefault(); abrio = false; }
+    }, true);
+  }
+
   async function borrarChatDeLista(chatId, yaConfirmado) {
     if (!chatId) return;
     /* Si viene del boton de la fila, se abre la hoja con la opcion "Eliminar".
@@ -3812,23 +3854,24 @@ const App = (() => {
         <div class="panel">
           <h3>Conversaciones</h3>
           <p class="pnote muted">Primero las que tienen mensajes sin leer.</p>
-          <div class="chat-list">${lista.map((c) => `<div class="chat-card${c.unread ? ' has-unread' : ''}">
+          <div class="chat-list">${lista.map((c) => `<div class="chat-card${c.unread ? ' has-unread' : ''}" data-chat="${esc(c.chatId)}">
             <button class="cc-open" onclick="App.openChatFromAdmin('${c.chatId}')">
               <span class="cc-avatar">${esc(initials(c.name))}</span>
               <span class="cc-body">
                 <span class="cc-top">
-                  <b>${esc(c.name)}</b>
+                  <b class="cc-name">${esc(c.name)}</b>
                   <span class="cc-time">${c.lastAt ? esc(clock(c.lastAt)) : ''}</span>
                 </span>
                 <span class="cc-pres">${marcaPresencia({ online: c.online, lastSeen: c.lastSeen })}</span>
                 <span class="cc-last">${esc(c.lastText || 'Todavía no hay mensajes')}</span>
-                <span class="cc-sub">${esc(c.country || 'Sin país')}${c.tramite ? ' · ' + esc([c.tramite.serviceLabel, c.tramite.subtypeLabel].filter(Boolean).join(' · ')) : ''}</span>
-              ${citaDe(c) ? `<span class="cc-cita"><b>Cita:</b> ${esc(textoCita(citaDe(c)))}${citaDe(c).estado === 'cancelada' ? ' (cancelada)' : ''}</span>` : ''}
+                <span class="cc-chips">
+                  <span class="cc-chip">${esc(c.country || 'Sin país')}</span>
+                  ${c.tramite && c.tramite.serviceLabel ? `<span class="cc-chip">${esc(c.tramite.serviceLabel)}</span>` : ''}
+                  ${c.tramite && c.tramite.subtypeLabel ? `<span class="cc-chip sub">${esc(c.tramite.subtypeLabel)}</span>` : ''}
+                  ${citaDe(c) ? `<span class="cc-chip cita">Cita: ${esc(textoCita(citaDe(c)))}${citaDe(c).estado === 'cancelada' ? ' (cancelada)' : ''}</span>` : ''}
+                </span>
               </span>
-              ${c.unread ? `<span class="cc-badge">${c.unread}</span>` : `<span class="cc-count">${c.messages}</span>`}
-            </button>
-            <button class="cc-del" onclick="App.borrarChatDeLista('${c.chatId}')" title="Eliminar conversacion" aria-label="Eliminar conversacion">
-              <svg viewBox="0 0 24 24" class="ico"><path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13"/></svg>
+              ${c.unread ? `<span class="cc-badge">${c.unread}</span>` : ''}
             </button>
           </div>`).join('')}</div>${lista.length ? '' : '<div class="panel-row"><span>Todavía nadie te ha escrito</span></div>'}
         </div>`;
@@ -8229,6 +8272,8 @@ const App = (() => {
     const r = ev && ev.reason;
     avisarErrorSistema((r && (r.message || r)) || 'promesa rechazada');
   });
+
+  try { iniciarToqueLargoChats(); } catch (e) {}
 
   async function boot() {
     bindAuthKeys();
