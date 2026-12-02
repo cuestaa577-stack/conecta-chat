@@ -2434,9 +2434,12 @@ const App = (() => {
         return txt.toLowerCase().indexOf(filtro) >= 0;
       });
     }
-    const sinLeerDe = (c) => Number(c.unread) || 0;
-    lista.sort((a, b) => (sinLeerDe(b) > 0) - (sinLeerDe(a) > 0)
-      || ((b.lastMessage && b.lastMessage.ts) || 0) - ((a.lastMessage && a.lastMessage.ts) || 0));
+    /* Orden por hora: la conversacion con el mensaje mas reciente va arriba.
+       Lo de "sin leer" queda como aviso en la tarjeta, pero ya no desordena la
+       lista: antes las que tenian mensajes sin leer saltaban por encima de la
+       conversacion mas nueva. */
+    const horaDe = (c) => (c.lastMessage && c.lastMessage.ts) || c.updatedAt || c.createdAt || 0;
+    lista.sort((a, b) => horaDe(b) - horaDe(a));
 
     if (!lista.length) {
       list.innerHTML = `<div class="empty">No hay conversaciones con ese nombre.</div>`;
@@ -3782,15 +3785,11 @@ const App = (() => {
       return (d.citas || []).find((c) => c.userId && c.userId === conv.userId) || null;
     };
     (d.citas || []).forEach((c) => { if (c.chatId) citasPorChat[c.chatId] = c; });
-    const lista = (d.conversations || []).slice().sort((a, b) => {
-      const na = Number(a.unread) || 0, nb = Number(b.unread) || 0;
-      if (na !== nb) return nb - na;
-      const ca = citaDe(a), cb = citaDe(b);
-      if (ca && cb) return ca.cuando - cb.cuando;
-      if (ca) return -1;
-      if (cb) return 1;
-      return 0;
-    });
+    /* Por hora de la ultima actividad: la mas nueva arriba. Antes las que
+       tenian cita se amontonaban primero y las conversaciones nuevas quedaban
+       enterradas abajo. */
+    const horaDeConv = (c) => (c.lastAt || 0) || ((c.cita && c.cita.cuando) || 0) || 0;
+    const lista = (d.conversations || []).slice().sort((a, b) => horaDeConv(b) - horaDeConv(a));
     return `
         <div class="panel">
           <h3>Conversaciones</h3>

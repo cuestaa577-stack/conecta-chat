@@ -2626,7 +2626,10 @@ app.get('/api/chats/:id/messages', auth, (req, res) => {
   if (leidos.length) {
     chat.members.filter((x) => x !== req.user.id).forEach((x) => sendToUser(x, { type: 'message:read', chatId: chat.id, messageIds: leidos, userId: req.user.id, ts: now() }));
   }
-  const messages = todos.filter((m) => !(m.deletedFor || []).includes(req.user.id));
+  /* Siempre en orden de llegada por la hora del mensaje: antes se devolvian
+     como estaban guardados y una ficha o un acuse podian salir corridos. */
+  const messages = todos.filter((m) => !(m.deletedFor || []).includes(req.user.id))
+    .slice().sort((a, b) => (a.ts || 0) - (b.ts || 0));
   res.json({ messages, chat: chatView(chat, req.user.id), requisitos: chat.requisitos || { habilitado: false } });
 });
 
