@@ -291,12 +291,6 @@
       <!-- Verificacion de cedula venezolana -->
       
 
-      <div class="registrados">
-        <div class="reg-ic" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path d="M16.5 20v-1.8a4.2 4.2 0 00-4.2-4.2H7.2A4.2 4.2 0 003 18.2V20"/><circle cx="9.7" cy="7.6" r="3.6"/><path d="M21 20v-1.8a4.2 4.2 0 00-3.2-4.1"/><path d="M15.6 4.2a3.6 3.6 0 010 6.9"/></svg>
-        </div>
-        <div class="reg-txt"><b>195.456.00</b><span>registrados</span></div>
-      </div>
 
       <nav class="soft-nav">
         <button class="on" type="button" onclick="App.irInicio()">
@@ -365,17 +359,15 @@
         </figure>
       </div>
 
-      <!-- Resenas de personas ya atendidas -->
-      <section class="resenas" id="resenasSection">
-        <div class="res-head">
-          <div class="res-titulo">Reseñas</div>
-          <div class="res-nota"><b>4.9</b> <span class="res-estrellas">★★★★★</span> · <span id="resTotal">600</span> reseñas de 8 países</div>
-        </div>
-        <div class="res-lista" id="resLista"></div>
-        <button class="btn ghost res-mas" id="resMas" type="button" onclick="verMasResenas()">Ver más reseñas</button>
-      </section>
 
       <!-- Referencias de tramites ya realizados: carrusel automatico -->
+      <div class="registrados">
+        <div class="reg-ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M16.5 20v-1.8a4.2 4.2 0 00-4.2-4.2H7.2A4.2 4.2 0 003 18.2V20"/><circle cx="9.7" cy="7.6" r="3.6"/><path d="M21 20v-1.8a4.2 4.2 0 00-3.2-4.1"/><path d="M15.6 4.2a3.6 3.6 0 010 6.9"/></svg>
+        </div>
+        <div class="reg-txt"><b>195.456.00</b><span>personas registradas</span></div>
+      </div>
+
       <section class="refs" id="refsSection">
         <div class="refs-head">
           <div class="refs-title">Referencias de trámites realizados</div>
@@ -445,6 +437,16 @@
           </ul>
         </div>
       </section>
+      <!-- Resenas de personas ya atendidas -->
+      <section class="resenas" id="resenasSection">
+        <div class="res-head">
+          <div class="res-titulo">Reseñas</div>
+          <div class="res-nota"><b>4.9</b> <span class="res-estrellas">★★★★★</span> · <span id="resTotal">600</span> reseñas de 8 países</div>
+        </div>
+        <div class="res-lista" id="resLista"></div>
+        <button class="btn ghost res-mas" id="resMas" type="button" onclick="verMasResenas()">Ver más reseñas</button>
+      </section>
+
 
       <footer class="site-footer">
         <div class="footer-brand">Trámites en Línea</div>
