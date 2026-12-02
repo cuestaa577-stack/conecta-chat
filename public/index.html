@@ -26,7 +26,7 @@
   <meta name="twitter:image" content="__BASE__/galeria/07-portal-venezolano.jpg" />
   <meta name="twitter:image:alt" content="Portal Ciudadano de Trámites Venezolanos en Línea, con la bandera de Venezuela" />
   <link rel="image_src" href="__BASE__/galeria/07-portal-venezolano.jpg" />
-  <link rel="manifest" href="manifest.json?v=96" />
+  <link rel="manifest" href="manifest.json?v=97" />
   <link rel="icon" href="app-favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="icon" href="app-favicon-16.png" sizes="16x16" type="image/png" />
   <link rel="icon" href="inicio-192.png" sizes="192x192" type="image/png" />
@@ -523,6 +523,9 @@
       <button class="iconbtn hidden" id="chatBlockBtn" onclick="App.bloquearPersona()" title="Bloquear a esta persona">
         <svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="12" r="8.5"/><path d="M6.2 6.2l11.6 11.6"/></svg>
       </button>
+      <button class="iconbtn hidden" id="chatUnblockBtn" onclick="App.desbloquearPersona()" title="Quitar el bloqueo">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+      </button>
       <button class="iconbtn" onclick="App.deleteChat()" title="Eliminar conversacion">
         <svg viewBox="0 0 24 24" class="ico"><path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13"/></svg>
       </button>
@@ -904,14 +907,16 @@
   <!-- Panel del gestor de trámites -->
   <section class="view" id="adminView">
     <header class="topbar">
+      <button class="iconbtn back" onclick="App.salirPanel()" title="Volver">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
       <div class="brand-block">
         <div class="brand-line">
-          <div class="brand">Panel</div>
+          <div class="brand">Centro de control</div>
           <span class="verified" title="Cuenta verificada"></span>
         </div>
-        <div class="brand-sub">Control de personas y paises</div>
+        <div class="brand-sub">Gestion de tramites y personas</div>
       </div>
-      <button class="panel-exit" onclick="App.salirPanel()" title="Salir del panel">Salir</button>
     </header>
     <div class="scroll" id="adminContent"></div>
   </section>
