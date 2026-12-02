@@ -1549,7 +1549,7 @@ const App = (() => {
   /* Al volver a la app desde el fondo el temporizador puede venir atrasado:
      se repinta el saludo en cuanto la pantalla vuelve a estar visible. */
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) { pintarSaludo(); refrescarPresencia(); }
+    if (!document.hidden) { pintarSaludo(); refrescarPresencia(); try { pintarFotos(); } catch (e) {} }
     /* Si la persona sale de la app con la foto, la firma o la huella ya tomadas,
        al volver NO deben seguir ahi: son datos biometricos y no tienen por que
        quedarse en pantalla. Se limpian al ocultarse y otra vez al entrar. */
