@@ -2890,11 +2890,12 @@ body {
   border-radius: 999px !important; box-shadow: 0 6px 18px rgba(23, 65, 143, .1) !important;
   color: #33415c !important; font-weight: 800 !important;
 }
-/* Interior: mismo fondo y textura que el acceso */
+/* Interior: la barra de arriba va en azul noche con filo dorado, para que el
+   titulo blanco se lea. Antes era blanca translucida y el texto blanco
+   desaparecia: parecia que la barra estaba vacia. */
 .topbar {
-  background: rgba(255, 255, 255, .74) !important;
-  backdrop-filter: blur(16px) saturate(1.05); -webkit-backdrop-filter: blur(16px) saturate(1.05);
-  border-bottom: 1px solid rgba(255, 255, 255, .9) !important;
-  box-shadow: 0 6px 20px rgba(23, 65, 143, .07) !important;
+  background: linear-gradient(180deg, #13233f 0%, #0b1b3a 100%) !important;
+  border-bottom: 2px solid #d9a92b !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .32) !important;
 }
 .view, .scroll { background: transparent !important; }
