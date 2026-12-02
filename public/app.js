@@ -2260,11 +2260,17 @@ const App = (() => {
   async function loadChats() {
     try {
       const data = await api('/api/chats');
+      state.chatsError = null;
       state.chats = data.chats || [];
       (data.chats || []).forEach((c) => { if (c.other) state.users[c.other.id] = c.other; });
       renderChats();
       pintarBadges();
-    } catch (e) { /* silencioso */ }
+    } catch (e) {
+      /* Si el servidor no responde NO se vacia la lista: antes quedaba en
+         blanco y parecia que se habian perdido los chats y los datos. */
+      state.chatsError = String((e && (e.message || e.status)) || 'No se pudo conectar');
+      renderChats();
+    }
   }
 
   function otherOf(chat) {
@@ -2419,6 +2425,12 @@ const App = (() => {
   function renderChats() {
     const list = $('#chatsList');
     if (!list) return;
+    if (state.chatsError && !state.chats.length) {
+      list.innerHTML = `<div class="empty">No se pudieron cargar tus conversaciones.<br>` +
+        `<span class="muted" style="font-size:12px">${esc(String(state.chatsError))}</span><br>` +
+        `<button class="btn ghost" style="margin-top:12px" onclick="App.reloadChats()">Reintentar</button></div>`;
+      return;
+    }
     if (!state.chats.length) {
       list.innerHTML = `<div class="empty">Todavia no tienes conversaciones.<br>Elige un tramite en la portada y el chat se abre solo.</div>`;
       return;
@@ -2494,6 +2506,12 @@ const App = (() => {
   function filtrarChats(v) {
     state.chatsFiltro = v;
     renderChats();
+  }
+
+  /* Reintentar la carga de conversaciones desde el boton del aviso. */
+  async function reloadChats() {
+    state.chatsError = null;
+    await loadChats();
   }
 
   function openChats() {
@@ -8362,7 +8380,7 @@ const App = (() => {
     back, pickService, pickConfirm, pickModo, citaMes, pickCita, pickHora, continuarAgenda,
     __iconoSubtipo: iconoSubtipo,
     pickOption, pickGrade, continuarPrecio, pickBlood, guardarDatosFlow, startChat,
-    openChats, openChat, filtrarChats, sendText, onType, openAttach, closeAttach, pickFile,
+    openChats, openChat, filtrarChats, reloadChats, sendText, onType, openAttach, closeAttach, pickFile,
     openProfile, pickAvatar, saveProfileChanges, renderMyData, toggleMyData, autoVerifyCedula, openEditData, closeEditData, savePersonalData, deleteChat, borrarChatDeLista,
     abrirPago, cerrarPago, cambiarPagoSheet, copiarPago,
     abrirBorrarChat, cerrarBorrarChat, confirmarBorrarChat,
