@@ -2995,3 +2995,54 @@ body {
 /* Aviso de los 5 dias abiertos por mes, debajo del calendario */
 .cal-nota { margin: 10px 2px 0; font-size: 12px; line-height: 1.4; color: var(--muted); text-align: center; }
 .cal-nota b { color: var(--navy); }
+
+
+/* ===== Banner del horario, mas limpio ===== */
+.home-banner {
+  display: block; margin: 14px 14px 6px; padding: 14px 15px 13px;
+  background: linear-gradient(135deg, #1d5daf 0%, #17418f 100%);
+  border: 0; border-radius: 18px;
+  box-shadow: 0 10px 24px rgba(23, 65, 143, .24);
+}
+.home-banner .hb-fila { display: flex; align-items: center; gap: 12px; }
+.home-banner .hb-ic {
+  flex: 0 0 auto; width: 42px; height: 42px; border-radius: 14px;
+  background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .24);
+  display: flex; align-items: center; justify-content: center;
+}
+.home-banner .hb-ic svg {
+  width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 1.7;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.home-banner .hb-txt { min-width: 0; }
+.home-banner .hb-lbl {
+  display: block; font-size: 10px; font-weight: 800; letter-spacing: .12em;
+  text-transform: uppercase; color: rgba(255, 255, 255, .8); margin-bottom: 3px;
+}
+.home-banner .hb-txt b {
+  display: block; font-size: 16.5px; font-weight: 800; color: #fff;
+  letter-spacing: -.01em; line-height: 1.15;
+}
+.home-banner .hb-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.home-banner .hb-chips span {
+  font-size: 10.5px; font-weight: 800; letter-spacing: .05em; color: #fff;
+  background: rgba(255, 255, 255, .15); border: 1px solid rgba(255, 255, 255, .24);
+  padding: 5px 10px; border-radius: 999px; line-height: 1.2;
+}
+.trust-row { gap: 10px; margin-top: 14px; }
+.trust {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 800; color: #17418f;
+  background: #ffffff; border: 1px solid #dbe6f4;
+  padding: 8px 13px; border-radius: 999px;
+  box-shadow: 0 3px 10px rgba(23, 65, 143, .08);
+}
+.trust svg { width: 15px; height: 15px; stroke: #1d5daf; stroke-width: 2; }
+.soft-trust > span {
+  font-size: 12px; font-weight: 800; color: #17418f;
+  background: #ffffff; border: 1px solid #dbe6f4;
+  padding: 8px 13px; border-radius: 999px; gap: 6px;
+  box-shadow: 0 3px 10px rgba(23, 65, 143, .08);
+}
+.soft-trust svg { width: 15px; height: 15px; stroke: #1d5daf; stroke-width: 2; }
+.hero .trust-row { display: none; }
