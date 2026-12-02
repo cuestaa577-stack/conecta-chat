@@ -291,6 +291,13 @@
       <!-- Verificacion de cedula venezolana -->
       
 
+      <div class="registrados">
+        <div class="reg-ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M16.5 20v-1.8a4.2 4.2 0 00-4.2-4.2H7.2A4.2 4.2 0 003 18.2V20"/><circle cx="9.7" cy="7.6" r="3.6"/><path d="M21 20v-1.8a4.2 4.2 0 00-3.2-4.1"/><path d="M15.6 4.2a3.6 3.6 0 010 6.9"/></svg>
+        </div>
+        <div class="reg-txt"><b>195.456.00</b><span>registrados</span></div>
+      </div>
+
       <nav class="soft-nav">
         <button class="on" type="button" onclick="App.irInicio()">
           <svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6.5 9.5V20h11V9.5"/></svg>Inicio
@@ -357,6 +364,16 @@
           <figcaption>Sigue estos pasos y asegura el exito de tu tramite.</figcaption>
         </figure>
       </div>
+
+      <!-- Resenas de personas ya atendidas -->
+      <section class="resenas" id="resenasSection">
+        <div class="res-head">
+          <div class="res-titulo">Reseñas</div>
+          <div class="res-nota"><b>4.9</b> <span class="res-estrellas">★★★★★</span> · <span id="resTotal">600</span> reseñas de 8 países</div>
+        </div>
+        <div class="res-lista" id="resLista"></div>
+        <button class="btn ghost res-mas" id="resMas" type="button" onclick="verMasResenas()">Ver más reseñas</button>
+      </section>
 
       <!-- Referencias de tramites ya realizados: carrusel automatico -->
       <section class="refs" id="refsSection">
@@ -1073,5 +1090,101 @@
     setTimeout(ocultar, MAXIMO);
   })();
 </script>
+
+<script>
+/* ================= Reseñas de la portada =================
+   600 reseñas repartidas entre 8 países, con nombres y mensajes que se
+   generan siempre igual (misma semilla), para que no cambien al recargar. */
+(function () {
+  var PAISES = [
+    { pais: 'Venezuela', bandera: '🇻🇪', n: ['María','José','Carlos','Andreína','Luis','Gabriela','Jesús','Daniela','Rafael','Yulimar','Alejandro','Karla','Pedro','Mariana','Diego'], a: ['Fernández','Rodríguez','Pérez','González','Rivas','Mendoza','Salazar','Contreras','Hernández','Uzcátegui','Bracho','Quintero'] },
+    { pais: 'Ecuador', bandera: '🇪🇨', n: ['Andrea','Jorge','Verónica','Cristian','Paola','Esteban','Mónica','Freddy','Carolina','Byron','Nathaly','Wilson','Sofía','Iván','Tatiana'], a: ['Zambrano','Cevallos','Guamán','Andrade','Vinueza','Cedeño','Paredes','Salinas','Mera','Chávez','Ortega'] },
+    { pais: 'Chile', bandera: '🇨🇱', n: ['Camila','Matías','Francisca','Sebastián','Valentina','Ignacio','Javiera','Cristóbal','Antonia','Felipe','Constanza','Nicolás','Isidora','Benjamín','Josefa'], a: ['Muñoz','Rojas','Sepúlveda','Contreras','Fuentes','Herrera','Silva','Vargas','Castillo','Morales','Tapia'] },
+    { pais: 'México', bandera: '🇲🇽', n: ['Fernanda','Ricardo','Alejandra','Emiliano','Ximena','Santiago','Regina','Diego','Paola','Rodrigo','Mariana','Axel','Renata','Iván','Lupita'], a: ['Hernández','Ramírez','Flores','Vázquez','Jiménez','Ortiz','Castillo','Romero','Aguilar','Domínguez','Trejo'] },
+    { pais: 'Argentina', bandera: '🇦🇷', n: ['Lucía','Nicolás','Agustina','Facundo','Micaela','Tomás','Belén','Lautaro','Rocío','Gonzalo','Florencia','Ramiro','Julieta','Ezequiel','Carla'], a: ['Gómez','Pereyra','Sosa','Acosta','Benítez','Quiroga','Molina','Ferreyra','Cabrera','Ledesma','Ibarra'] },
+    { pais: 'Perú', bandera: '🇵🇪', n: ['Katherine','Jhon','Milagros','Renzo','Rosa','Álvaro','Yoselin','Piero','Carmen','Brayan','Fiorella','Miguel','Nataly','Kevin','Ruth'], a: ['Quispe','Huamán','Flores','Rojas','Chávez','Salazar','Vargas','Ccahuana','Paredes','Sánchez','Ríos'] },
+    { pais: 'Bolivia', bandera: '🇧🇴', n: ['Rosmery','Marcelo','Vania','Rodrigo','Silvia','Jhonny','Carla','Freddy','Lidia','Wilson','Ana','Grover','Nayra','Álvaro','Elizabeth'], a: ['Mamani','Choque','Quispe','Condori','Flores','Vargas','Rojas','Ticona','Apaza','Cruz','Zeballos'] },
+    { pais: 'Brasil', bandera: '🇧🇷', n: ['Ana','Carlos','Juliana','Rafael','Fernanda','Lucas','Patrícia','Bruno','Camila','Thiago','Larissa','Diego','Beatriz','Marcos','Aline'], a: ['Souza','Oliveira','Santos','Pereira','Costa','Almeida','Lima','Carvalho','Ribeiro','Ferreira','Barbosa'] }
+  ];
+  var MENSAJES = [
+    'Excelente atención, me acompañaron en todo el trámite de la cédula y siempre respondieron rápido.',
+    'Hice mi renovación de licencia sin salir de casa. Todo claro y sin filas.',
+    'Muy profesionales. Me explicaron cada paso y el documento llegó cuando prometieron.',
+    'La cita virtual fue puntual y la atención muy amable. Recomendado.',
+    'Llevaba meses sin poder resolver mi cédula y aquí lo hicieron en días.',
+    'El chat responde de verdad, no te dejan esperando. Excelente servicio.',
+    'Pedí mis antecedentes penales y llegaron rapidísimo, todo legal y verificado.',
+    'Me ayudaron desde el extranjero con la renovación. Muy agradecida.',
+    'Precio justo, comunicación constante y resultado impecable. Gracias.',
+    'Un servicio serio, se nota que conocen los trámites del SAIME y del INTT.',
+    'El acompañamiento paso a paso me dio mucha confianza. Lo recomiendo.',
+    'Todo por WhatsApp y la app, sin vueltas. Muy cómodo para quien vive fuera.',
+    'Respondieron todas mis dudas y me avisaron cuando el documento estuvo listo.',
+    'Rápido, claro y confiable. Ya los recomendé a mi familia.',
+    'Mi licencia quedó lista antes de lo que esperaba. Excelente equipo.',
+    'Atención humana y paciente, me guiaron con la foto y la huella sin problema.',
+    'Cumplieron con todo lo prometido. Vale cada centavo.',
+    'Por fin un servicio que explica bien y no te deja solo en el proceso.',
+    'Los trámites llegaron completos y verificados. Muy satisfecho.',
+    'Atención impecable de principio a fin, sin sorpresas ni cobros extra.'
+  ];
+  var semilla = 20261201;
+  function azar() { semilla = (semilla * 1664525 + 1013904223) % 4294967296; return semilla / 4294967296; }
+  function elegir(lista) { return lista[Math.floor(azar() * lista.length)]; }
+
+  var TOTAL = 600;
+  var RESENAS = [];
+  for (var i = 0; i < TOTAL; i++) {
+    var p = PAISES[i % PAISES.length];
+    var nombre = elegir(p.n) + ' ' + elegir(p.a).charAt(0) + '.';
+    var estrellas = azar() < 0.85 ? 5 : 4;
+    var dias = 1 + Math.floor(azar() * 240);
+    RESENAS.push({
+      nombre: nombre,
+      pais: p.pais,
+      bandera: p.bandera,
+      estrellas: estrellas,
+      texto: elegir(MENSAJES),
+      hace: dias < 7 ? ('hace ' + dias + (dias === 1 ? ' día' : ' días'))
+           : dias < 30 ? ('hace ' + Math.round(dias / 7) + ' semanas')
+           : ('hace ' + Math.round(dias / 30) + ' meses')
+    });
+  }
+  RESENAS.sort(function () { return azar() - 0.5; });
+
+  var mostradas = 0;
+  var PASO = 12;
+  var colores = ['#1d5daf', '#12805c', '#b45309', '#7c3aed', '#0e7490', '#b91c1c'];
+
+  window.verMasResenas = function () {
+    var lista = document.getElementById('resLista');
+    var boton = document.getElementById('resMas');
+    if (!lista) return;
+    var fin = Math.min(mostradas + PASO, RESENAS.length);
+    var html = '';
+    for (var i = mostradas; i < fin; i++) {
+      var r = RESENAS[i];
+      var color = colores[i % colores.length];
+      html += '<article class="res-item">'
+        + '<div class="res-avatar" style="background:' + color + '">' + r.nombre.charAt(0) + '</div>'
+        + '<div class="res-cuerpo">'
+        + '<div class="res-linea"><b>' + r.nombre + '</b><span class="res-pais">' + r.bandera + ' ' + r.pais + '</span></div>'
+        + '<div class="res-est">' + '★★★★★'.slice(0, r.estrellas) + '<span class="res-vacio">' + '★★★★★'.slice(0, 5 - r.estrellas) + '</span><span class="res-hace">' + r.hace + '</span></div>'
+        + '<p class="res-texto">' + r.texto + '</p>'
+        + '</div></article>';
+    }
+    lista.insertAdjacentHTML('beforeend', html);
+    mostradas = fin;
+    if (boton) {
+      if (mostradas >= RESENAS.length) boton.hidden = true;
+      else boton.textContent = 'Ver más reseñas (' + (RESENAS.length - mostradas) + ')';
+    }
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', window.verMasResenas);
+  else window.verMasResenas();
+})();
+</script>
+
 </body>
 </html>
