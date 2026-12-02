@@ -182,7 +182,7 @@ textarea {
 
 /* Barra de navegacion inferior */
 .soft-nav {
-  position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 40;
+  position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 62;
   display: flex; gap: 6px; padding: 8px;
   background: var(--soft-card); border-radius: 22px; box-shadow: var(--shadow-out);
 }
@@ -239,3 +239,12 @@ textarea {
 }
 .admin-tab.active { background: var(--grad) !important; color: #fff !important; }
 header .iconbtn, .top-bar, .brand-block { box-shadow: none !important; }
+
+
+/* Los avisos de instalar y de notificaciones flotan abajo y tapaban la barra:
+   el toque caia en el aviso y "Haz tu pago aqui" parecia no hacer nada. Ahora
+   la barra sube por encima de ellos mientras esten visibles. */
+body.has-install .soft-nav,
+body.has-notif .soft-nav {
+  bottom: calc(12px + var(--stack-h, 0px) + 8px);
+}

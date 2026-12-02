@@ -738,7 +738,7 @@ body.has-notif #chatMessages { padding-bottom: calc(var(--stack-h, 0px) + 24px);
 }
 .ios-step b { color: var(--navy); }
 
-.sheet { position: fixed; inset: 0; background: rgba(6, 16, 38, .55); display: flex; align-items: flex-end; z-index: 60; }
+.sheet { position: fixed; inset: 0; background: rgba(6, 16, 38, .55); display: flex; align-items: flex-end; z-index: 70; }
 .sheet-card { width: 100%; background: var(--card); border-radius: 18px 18px 0 0; padding: 14px 14px max(14px, env(safe-area-inset-bottom)); }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-weight: 700; font-size: 15.5px; }
 .sheet-head .iconbtn { background: var(--bg); color: var(--navy); }
