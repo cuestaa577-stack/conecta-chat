@@ -49,6 +49,19 @@
     .splash-logo{width:min(52vw,240px);height:auto;display:block;border-radius:22%;border:1px solid var(--border);box-shadow:var(--shadow)}
     .splash-sub{color:var(--muted);font-size:14px;font-weight:600;letter-spacing:.3px}
   </style>
+<script>
+/* Atras del telefono: la aplicacion no se cierra. Se deja una entrada de
+   historial propia desde el primer instante (antes de que cargue app.js), y
+   cada vez que el atras la consume se vuelve a poner. Asi el gesto de atras
+   se queda dentro de la app, igual que al recargar. */
+(function () {
+  var CENTINELA = { tve: 'centinela' };
+  function poner() { try { history.pushState(CENTINELA, '', location.pathname); } catch (e) {} }
+  poner();
+  window.addEventListener('popstate', poner);
+  window.addEventListener('pageshow', poner);
+})();
+</script>
 </head>
 <body>
 
