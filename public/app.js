@@ -2384,6 +2384,12 @@ const App = (() => {
       tEl.classList.add('hidden');
     }
 
+    /* Escribir solo cuando el tramite ya paso al gestor. Antes de eso la
+       persona ve la confirmacion y los pasos, pero no escribe: el clip de
+       adjuntar si queda. */
+    const cajaChat = document.querySelector('#chatView .chat-input');
+    if (cajaChat) cajaChat.classList.toggle('sin-escribir', !(chat && chat.tramite));
+
     /* Marca de cita en la cabecera: quien va por cita se ve al abrir el chat. */
     const citaEl = $('#chatCita');
     if (citaEl) {
