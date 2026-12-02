@@ -2990,3 +2990,8 @@ body {
 
 /* Las dos pildoras con aire entre si y respecto al horario */
 .trust-row .trust, .soft-trust > span { margin: 0; }
+
+
+/* Aviso de los 5 dias abiertos por mes, debajo del calendario */
+.cal-nota { margin: 10px 2px 0; font-size: 12px; line-height: 1.4; color: var(--muted); text-align: center; }
+.cal-nota b { color: var(--navy); }
