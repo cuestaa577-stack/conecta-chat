@@ -2462,11 +2462,17 @@ const App = (() => {
     if (!body) return;
     const msgs = state.messages[state.currentChatId] || [];
     if (!msgs.length) {
-      body.innerHTML = `<div class="chat-empty">
-        <div class="chat-empty-ic"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-5.4A8 8 0 1121 12z"/></svg></div>
-        <b>Escribe tu primer mensaje</b>
-        <span>El gestor de trámites te responde por aquí.</span>
-      </div>`;
+      /* Sin textos de relleno: solo los sellos del organismo que toca, de
+         fondo y separados, para que el aviso del tramite quede limpio. */
+      const chatVacio = (state.chats || []).find((c) => c && c.id === state.currentChatId);
+      const svcVacio = (chatVacio && chatVacio.tramite && chatVacio.tramite.service)
+        || (state.flowSteps && state.flowSteps[0] && state.flowSteps[0].service) || '';
+      const logoPropio = ICONO_TRAMITE[String(svcVacio).toLowerCase()];
+      const logos = logoPropio
+        ? [logoPropio, logoPropio, logoPropio]
+        : ['logos/saime.png', 'logos/intt.png', 'logos/justicia-paz.svg'];
+      body.innerHTML = '<div class="chat-watermark">' + logos.map((src) =>
+        '<img class="wm" src="' + esc(src) + '" alt="" loading="lazy" />').join('') + '</div>';
       return;
     }
     const chat = (state.chats || []).find((c) => c && c.id === state.currentChatId);
