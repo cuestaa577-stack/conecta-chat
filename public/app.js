@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v9.50';
+  const APP_VERSION = 'v9.51';
 
   /* Marca del anuncio de Facebook, capturada AL CARGAR el script.
      ---------------------------------------------------------------------
@@ -15,7 +15,7 @@ const App = (() => {
       const ua = String(navigator.userAgent || '');
       const ref = String(document.referrer || '').toLowerCase();
       let source = String(q.get('utm_source') || q.get('source') || '').toLowerCase().trim();
-      if (!source && q.get('fbclid')) source = 'facebook';
+      if (!source && (q.get('fbclid') || q.get('utm_campaign'))) source = 'facebook';
       if (!source && /WhatsApp/i.test(ua)) source = 'whatsapp';
       if (!source && /facebook|fb\.com|l\.facebook\.com/.test(ref)) source = 'facebook';
       if (!source && /instagram/.test(ref)) source = 'instagram';
