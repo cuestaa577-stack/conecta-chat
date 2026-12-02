@@ -3320,12 +3320,12 @@ const App = (() => {
   async function saveProfileChanges() {
     if (!state.me) return;
     const phone = ($('#profilePhone').value || '').trim();
-    const country = ($('#profileCountry').value || '').trim();
+    /* El pais no se manda: lo fija el numero y solo el administrador lo cambia. */
     if (phone.replace(/\D/g, '').length < 7) return toast('Escribe un numero de celular valido');
     try {
       const data = await api('/api/profile', {
         method: 'POST',
-        body: JSON.stringify({ phone, country }),
+        body: JSON.stringify({ phone }),
       });
       state.me = data.user;
       $('#profilePhone').value = state.me.phone || '';

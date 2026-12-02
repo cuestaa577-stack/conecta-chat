@@ -3070,3 +3070,15 @@ body {
   border-radius: 9px; padding: 7px 11px; cursor: pointer;
 }
 .pago-copiar:active { transform: scale(.97); }
+
+/* Perfil: cabecera de datos con el lapiz */
+.datos-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 2px 0 14px; }
+.datos-titulo { font-size: 11.5px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: #7b8aa1; }
+.datos-edit {
+  display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto;
+  background: rgba(255, 255, 255, .85); border: 1px solid #dfe8f4; border-radius: 999px;
+  padding: 8px 13px; font: inherit; font-size: 11.5px; font-weight: 800; color: #17418f;
+  cursor: pointer; box-shadow: 0 4px 12px rgba(23, 65, 143, .08);
+}
+.datos-edit svg { width: 14px; height: 14px; fill: none; stroke: #17418f; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.datos-edit:active { transform: translateY(1px); }
