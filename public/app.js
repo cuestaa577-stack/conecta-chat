@@ -1661,6 +1661,20 @@ const App = (() => {
         const tid = localStorage.getItem('tve_tramite') || '';
         if (tid && (state.tramites || []).some((t) => t && t.id === tid)) { await openTramite(tid, false); return; }
       }
+      /* El tramite a medias (elegir servicio, opcion, precio, datos) se
+         rehace con los pasos guardados: antes al recargar se volvia al inicio. */
+      if (vista === 'flow') {
+        try {
+          const g = JSON.parse(localStorage.getItem('tve_flow') || 'null');
+          if (g && Array.isArray(g.steps) && g.steps.length) {
+            state.flowSteps = g.steps;
+            state.flowCita = g.cita || null;
+            showView('flow', false);
+            renderFlow();
+          }
+        } catch (e) {}
+        return;
+      }
       if (!vista || vista === 'home' || vista === 'auth' || vista === 'chat') return;
       if (!document.getElementById(vista + 'View')) return;
       showView(vista, false);
@@ -2045,12 +2059,24 @@ const App = (() => {
     };
   }
 
+  /* Guarda el tramite a medias para poder volver a el si la app se recarga. */
+  function guardarFlujo() {
+    try {
+      if (state.flowSteps && state.flowSteps.length) {
+        localStorage.setItem('tve_flow', JSON.stringify({ steps: state.flowSteps, cita: state.flowCita || null }));
+      } else {
+        localStorage.removeItem('tve_flow');
+      }
+    } catch (e) {}
+  }
+
   function renderFlow() {
     const wrap = state.flowInChat ? $('#chatFlow') : $('#flowContent');
     const title = $('#flowTitle');
     const sub = $('#flowSub');
     if (!wrap || !state.flowSteps.length) return;
 
+    guardarFlujo();
     const step = state.flowSteps[state.flowSteps.length - 1];
     const svc = state.flowSteps[0].service;
     const svcDef = SERVICES[svc];
@@ -8225,7 +8251,14 @@ const App = (() => {
     const cuentaGuardada = state.token ? leerMe() : null;
     if (cuentaGuardada) {
       state.me = cuentaGuardada;
+      /* La pantalla donde estaba se lee ANTES de enterApp (que abre la
+         portada) y se restaura despues: asi al recargar o actualizar la app
+         la persona sigue en el mismo sitio y no vuelve al inicio. */
+      const vistaGuardada = (function () {
+        try { return localStorage.getItem('tve_vista') || ''; } catch (e) { return ''; }
+      })();
       try { await enterApp(); } catch (e) {}
+      try { await restaurarVista(vistaGuardada); } catch (e) {}
     } else {
       // Si ya la tiene instalada y aun no tiene cuenta, empieza en el registro
       authTab((marcaAnuncio() || isStandalone()) && !state.token ? 'register' : 'login');
