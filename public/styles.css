@@ -2896,7 +2896,7 @@ body {
    desaparecia: parecia que la barra estaba vacia. */
 .topbar {
   background: #1d5daf !important;
-  border-bottom: 2px solid #d9a92b !important;
+  border-bottom: none !important;
   box-shadow: 0 4px 16px rgba(0, 0, 0, .32) !important;
 }
 .view, .scroll { background: transparent !important; }
@@ -3056,3 +3056,17 @@ body {
 }
 .soft-trust svg { width: 15px; height: 15px; stroke: #1d5daf; stroke-width: 2; }
 .hero .trust-row { display: none; }
+
+/* ------------------- hoja "Haz tu pago aqui" ------------------- */
+.pago-lista { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 4px; }
+.pago-fila {
+  display: flex; align-items: center; gap: 10px;
+  background: #f5f8fc; border: 1px solid #e1e9f3; border-radius: 13px; padding: 11px 12px;
+}
+.pago-k { flex: 0 0 40%; font-size: 12px; color: #6b7c90; font-weight: 600; }
+.pago-v { flex: 1; min-width: 0; font-size: 14px; color: #10233c; font-weight: 700; word-break: break-word; }
+.pago-copiar {
+  flex: 0 0 auto; border: 0; background: #1d5daf; color: #fff; font-size: 12px; font-weight: 700;
+  border-radius: 9px; padding: 7px 11px; cursor: pointer;
+}
+.pago-copiar:active { transform: scale(.97); }

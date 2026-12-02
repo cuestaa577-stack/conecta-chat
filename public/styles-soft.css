@@ -193,6 +193,13 @@ textarea {
 }
 .soft-nav button svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.9; }
 .soft-nav button.on { color: #0066cc; background: var(--soft-bg); box-shadow: var(--shadow-in); }
+/* Con el pago y el panel la barra lleva 4 o 5 opciones: se aprieta un poco la
+   letra para que quepan todas sin cortarse. */
+.soft-nav { gap: 3px; padding: 7px 6px; }
+.soft-nav button { font-size: 9.5px; padding: 7px 2px; line-height: 1.15; text-align: center; }
+.soft-nav button svg { width: 20px; height: 20px; }
+.soft-nav button.nav-pago { color: #0b7a3b; }
+.soft-nav button.nav-pago svg { stroke: #0b7a3b; }
 
 /* ------------------------------ pantalla de acceso ------------------------ */
 .auth { background: var(--soft-bg) !important; }

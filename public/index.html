@@ -37,9 +37,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Tramites" />
   <meta name="application-name" content="Tramites en Linea" />
-  <link rel="stylesheet" href="styles.css?v=100" />
+  <link rel="stylesheet" href="styles.css?v=101" />
   <link rel="stylesheet" href="styles-agenda.css?v=77" />
-  <link rel="stylesheet" href="styles-soft.css?v=1" />
+  <link rel="stylesheet" href="styles-soft.css?v=2" />
   <style>
     /* Pantalla de inicio: la cedula sobre el mismo azul suave de la app, con
        el titulo en el azul de marca. Nada de logos de organismos aqui. */
@@ -294,17 +294,7 @@
       </div>
 
       <div class="services">
-        <button class="service" id="adminServiceCard" style="display:none" onclick="App.openAdmin()">
-          <span class="service-ic t-slate">
-            <svg viewBox="0 0 24 24"><path d="M12 3l7 3v5.4c0 4.2-2.9 7.7-7 8.6-4.1-.9-7-4.4-7-8.6V6z"/><path d="M9.2 11.8l1.9 1.9 3.7-3.9"/></svg>
-          </span>
-          <span class="service-txt">
-            <span class="service-title">Panel del gestor de trámites</span>
-            <span class="service-sub">Citas, personas y documentos · Solo tú lo ves</span>
-          </span>
-          <span class="badge" id="adminCitasBadge" hidden></span>
-          <span class="chev"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
-        </button>
+
 
       </div>
 
@@ -319,8 +309,14 @@
         <button type="button" onclick="App.openTramites()">
           <svg viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20H6z"/><path d="M14 3.6V8h4"/><path d="M9 12h6M9 15.5h6"/></svg>Trámites
         </button>
+        <button type="button" class="nav-pago" onclick="App.abrirPago()">
+          <svg viewBox="0 0 24 24"><rect x="2.5" y="6.2" width="19" height="11.6" rx="2.6"/><path d="M2.5 10.4h19"/></svg>Haz tu pago aquí
+        </button>
         <button type="button" onclick="App.openProfile()">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c.9-3.6 3.6-5.4 7.2-5.4s6.3 1.8 7.2 5.4"/></svg>Perfil
+        </button>
+        <button type="button" id="navPanelBtn" hidden onclick="App.openAdmin()">
+          <svg viewBox="0 0 24 24"><path d="M12 3l7 3v5.4c0 4.2-2.9 7.7-7 8.6-4.1-.9-7-4.4-7-8.6V6z"/><path d="M9.2 11.8l1.9 1.9 3.7-3.9"/></svg>Panel
         </button>
       </nav>
 
@@ -541,6 +537,19 @@
 <!-- Requisitos DENTRO del chat: la toma de foto, firma y huella se hace
      en la misma conversacion, sin abrir otra pantalla ni otro chat.
      Foto con fondo blanco, firma en tinta negra y huella del pulgar derecho. -->
+<!-- Datos de pago del pais de la persona -->
+<div class="sheet hidden" id="pagoSheet">
+  <div class="sheet-card">
+    <div class="sheet-head">
+      <span>Haz tu pago aquí</span>
+      <button class="iconbtn" onclick="App.cerrarPago()" title="Cerrar">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M7 7l10 10M17 7L7 17"/></svg>
+      </button>
+    </div>
+    <div id="pagoSheetBody"></div>
+  </div>
+</div>
+
 <div class="req-inline hidden" id="reqSheet">
   <div class="req-card">
     <div class="sheet-head">
@@ -1092,7 +1101,7 @@
 <script src="pdf-normalize.js"></script>
 <script src="huella.js"></script>
 <script src="paises.js"></script>
-<script src="app.js?v=100"></script>
+<script src="app.js?v=101"></script>
 <script src="fileviewer.js"></script>
 <script>
   (function(){

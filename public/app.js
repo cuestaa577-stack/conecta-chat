@@ -423,6 +423,82 @@ const App = (() => {
     return PAY_DETAILS[m] || [];
   }
 
+  /* ------------------- hoja "Haz tu pago aqui" -------------------
+     Se abre desde la barra de abajo y muestra, sin que la persona elija nada,
+     los datos de pago del pais con el que se registro. */
+  function paisDeLaPersona() {
+    return String((state.me && state.me.country) || '').trim();
+  }
+
+  function filaPagoHtml(f) {
+    const k = String((f && f.k) || '');
+    const v = String((f && f.v) || '');
+    if (!k && !v) return '';
+    return '<div class="pago-fila">'
+      + '<span class="pago-k">' + esc(k) + '</span>'
+      + '<span class="pago-v">' + esc(v) + '</span>'
+      + '<button class="pago-copiar" type="button" onclick="App.copiarPago(\'' + esc(v.replace(/'/g, "")) + '\')">Copiar</button>'
+      + '</div>';
+  }
+
+  function pagoSheetHtml(metodo) {
+    const pais = paisDeLaPersona();
+    const metodos = metodosDePago(pais);
+    const elegido = metodo || metodos[0] || '';
+    const filas = datosDePago(elegido);
+    const selector = metodos.length > 1
+      ? '<label class="field"><span>¿Con qué vas a pagar?</span><select onchange="App.cambiarPagoSheet(this.value)">'
+        + metodos.map((m) => '<option value="' + esc(m) + '"' + (m === elegido ? ' selected' : '') + '>' + esc(m) + '</option>').join('')
+        + '</select></label>'
+      : '';
+    const cuerpo = filas.length
+      ? filas.map(filaPagoHtml).join('')
+      : '<p class="pnote muted">Los datos de pago de ' + esc(pais || 'tu país') + ' se piden por el chat, con el gestor de trámites.</p>';
+    return '<p class="pnote">Datos para pagar en ' + esc(pais || 'tu país') + '. Toca <b>Copiar</b> y pega el dato en tu banco.</p>'
+      + selector
+      + '<div class="pago-lista">' + cuerpo + '</div>'
+      + '<p class="pnote muted">Cuando termines, sube tu comprobante desde <b>Mis trámites</b> para que el gestor lo valide y se habilite tu descarga.</p>';
+  }
+
+  function pintarPagoSheet(metodo) {
+    const box = $('#pagoSheetBody');
+    if (box) box.innerHTML = pagoSheetHtml(metodo);
+  }
+
+  async function abrirPago() {
+    const capa = $('#pagoSheet');
+    if (!capa) return;
+    capa.classList.remove('hidden');
+    pintarPagoSheet();
+    /* Los datos buenos los manda el servidor: si aun no llegaron, se piden. */
+    if (!state.payDetails || !Object.keys(state.payDetails).length) {
+      try { await loadTramites(); } catch (e) {}
+      pintarPagoSheet();
+    }
+  }
+
+  function cerrarPago() {
+    const capa = $('#pagoSheet');
+    if (capa) capa.classList.add('hidden');
+  }
+
+  function cambiarPagoSheet(metodo) {
+    pintarPagoSheet(metodo);
+  }
+
+  async function copiarPago(texto) {
+    const t = String(texto || '');
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(t);
+      else {
+        const ta = document.createElement('textarea');
+        ta.value = t; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); ta.remove();
+      }
+      toast('Dato copiado');
+    } catch (e) { toast('No se pudo copiar, anótalo a mano', 'bad'); }
+  }
+
   /* Ejemplo que aparece en la nota opcional, con el nombre del metodo que la
      persona tiene delante: "Ej: pagué por Nequi", "Ej: pagué por Pago Movil"...
      Asi el ejemplo siempre tiene sentido para su pais. */
@@ -1469,6 +1545,9 @@ const App = (() => {
        administrador. */
     const marca = $('#brandVerified');
     if (marca) marca.hidden = state.me.role !== 'admin';
+    /* El panel vive en la barra de abajo y solo lo ve el administrador. */
+    const navPanel = document.getElementById('navPanelBtn');
+    if (navPanel) navPanel.hidden = state.me.role !== 'admin';
     showView('home', false);
     state.viewStack = [];
     renderMyData();
@@ -8221,6 +8300,7 @@ const App = (() => {
     pickOption, pickGrade, continuarPrecio, pickBlood, guardarDatosFlow, startChat,
     openChats, openChat, filtrarChats, sendText, onType, openAttach, closeAttach, pickFile,
     openProfile, pickAvatar, saveProfileChanges, renderMyData, toggleMyData, autoVerifyCedula, openEditData, closeEditData, savePersonalData, deleteChat, borrarChatDeLista,
+    abrirPago, cerrarPago, cambiarPagoSheet, copiarPago,
     abrirBorrarChat, cerrarBorrarChat, confirmarBorrarChat,
     abrirBorrarMensaje, cerrarBorrarMensaje, borrarMensaje,
     pedirConfirmacion, cerrarConfirmar, confirmarSi, borrarTramite, bloquearPersona, borrarCita,
