@@ -353,8 +353,8 @@ body::before {
 
 /* Franja de confianza bajo el hero */
 .trust-row {
-  display: flex; flex-wrap: wrap; justify-content: center; gap: 5px;
-  margin: 11px auto 0; max-width: 100%; width: 100%;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;
+  margin: 20px auto 0; max-width: 100%; width: 100%;
 }
 .trust {
   display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%;
@@ -1895,6 +1895,7 @@ body.con-actualizacion .view.active { padding-top: 54px; }
 .step .stxt { font-size: 13px; }
 .steps.seis .step .stxt { font-size: 10.5px; }
 .brand-sub { font-size: clamp(10px, 2.9vw, 12.5px); }
+.topbar .brand-sub { color: #ffffff !important; }
 
 /* Textos de apoyo cortos (horas, pildoras, notas al pie de cada panel). */
 .chat-row .time, .pill, .tc-doc, .tc-date, .at-pay, .at-note, .ref-note,
@@ -1952,7 +1953,7 @@ body.con-actualizacion .view.active { padding-top: 54px; }
 }
 .hero h2 { font-size: 19px; letter-spacing: .04em; margin-bottom: 6px; }
 .hero p { font-size: 13.5px; }
-.trust-row { gap: 6px; margin-top: 14px; justify-content: flex-start; }
+.trust-row { gap: 12px; margin-top: 20px; margin-bottom: 4px; justify-content: center; }
 .trust {
   background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .22);
   font-size: 11.5px; padding: 5px 9px;
@@ -2581,7 +2582,7 @@ body::before { opacity: .11; }
   border-bottom: 2px solid var(--gold);
   box-shadow: 0 4px 16px rgba(0, 0, 0, .32);
 }
-.topbar .brand-sub { color: rgba(232, 184, 59, .95); }
+.topbar .brand-sub { color: #ffffff; }
 .topbar .iconbtn { color: #fff; }
 .topbar .iconbtn svg, .topbar .iconbtn .ico { stroke: currentColor; }
 
@@ -2972,7 +2973,7 @@ body {
 /* ===== Contador de registrados, cerca del pie ===== */
 .registrados {
   display: flex; align-items: center; justify-content: center; gap: 11px;
-  margin: 18px 14px 6px; padding: 13px 15px;
+  margin: 20px 14px 18px; padding: 13px 15px;
   background: linear-gradient(135deg, #1d5daf 0%, #17418f 100%);
   border-radius: 16px; box-shadow: 0 10px 24px rgba(23, 65, 143, .22);
 }
@@ -2981,3 +2982,11 @@ body {
 .reg-txt { display: flex; flex-direction: column; line-height: 1.1; }
 .reg-txt b { color: #fff; font-size: 19px; font-weight: 800; letter-spacing: -.01em; }
 .reg-txt span { color: rgba(255, 255, 255, .82); font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+
+
+/* La seccion de resenas va pegada a las referencias: mismo bloque visual. */
+.refs + .resenas, .resenas { margin-top: 10px; }
+
+
+/* Las dos pildoras con aire entre si y respecto al horario */
+.trust-row .trust, .soft-trust > span { margin: 0; }
