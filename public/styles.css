@@ -2938,8 +2938,18 @@ body {
 }
 .chat-watermark .wm { width: 80px; height: 80px; object-fit: contain; filter: grayscale(.2); }
 /* El aviso del tramite va en el centro de la pantalla, no pegado abajo. */
-.chat-flow { display: flex; flex-direction: column; justify-content: center; }
+/* El panel del flujo se centra SOLO si el contenido cabe. Con
+   justify-content: center a secas, cuando la ficha es larga el contenido se
+   recortaba por arriba y por abajo y no habia forma de leerlo entero. */
+.chat-flow {
+  display: flex; flex-direction: column;
+  justify-content: flex-start;      /* respaldo para navegadores viejos */
+  justify-content: safe center;     /* centra si cabe, si no deja hacer scroll */
+  max-height: 74vh;
+  padding-bottom: 22px;
+}
 .chat-flow > * { flex-shrink: 0; }
+.chat-flow .summary-note { margin-bottom: 6px; }
 /* Mientras el tramite no pase al gestor no hay clip de adjuntar. */
 .chat-input.sin-escribir .attach { display: none !important; }
 
