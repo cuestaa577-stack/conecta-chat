@@ -64,19 +64,17 @@
     <div class="auth-login-head" id="authLoginHead">
       <div class="auth-top">
         <span class="auth-bandera-circ"><img src="bandera-ve.png?v=2" alt="Bandera de Venezuela" /></span>
-        <div class="auth-min">Tr&aacute;mites Venezolanos<span>Portal Ciudadano</span></div>
+        <div class="auth-min">Portal de Tr&aacute;mites Venezolanos<span>Portal Ciudadano</span></div>
       </div>
 
-      <div class="auth-bio">
-        <div class="auth-bio-lbl">Identificaci&oacute;n</div>
-        <div class="auth-bio-row">
-          <span class="auth-bio-ic" aria-hidden="true"><svg viewBox="0 0 48 50"><path d="M22.87 27.12 A2.40 2.40 0 1 1 25.13 27.12"/><path d="M21.24 29.41 A5.20 5.20 0 1 1 26.76 29.41"/><path d="M19.30 31.47 A8.00 8.00 0 1 1 28.70 31.47"/><path d="M17.06 33.27 A10.80 10.80 0 1 1 30.94 33.27"/><path d="M14.55 34.78 A13.60 13.60 0 1 1 33.45 34.78"/><path d="M11.81 35.97 A16.40 16.40 0 1 1 36.19 35.97"/><path d="M8.87 36.82 A19.20 19.20 0 1 1 39.13 36.82"/></svg></span>
-          <span class="auth-bio-txt">Acceso Biom&eacute;trico</span>
-          <button type="button" class="auth-bio-btn" onclick="App.bioIdentificar()">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.6" y="10.6" width="14.8" height="9.4" rx="2.4"/><path d="M8.3 10.6V8.2a3.7 3.7 0 017.4 0v2.4"/></svg>
-            Identificaci&oacute;n
-          </button>
-        </div>
+      <div class="auth-info">
+        <span class="auth-info-ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 3l7 3v5.4c0 4.2-2.9 7.7-7 8.6-4.1-.9-7-4.4-7-8.6V6z"/><path d="M9.2 11.8l1.9 1.9 3.7-3.9"/></svg>
+        </span>
+        <span class="auth-info-txt">
+          <b>Acceso seguro</b>
+          <small>Entra con tu c&eacute;dula y contrase&ntilde;a. Si es tu primera vez, toca <b>Registrar</b>.</small>
+        </span>
       </div>
     </div>
     <!-- Cabecera de Crear cuenta: queda igual que siempre -->
@@ -88,7 +86,7 @@
 
     <div class="auth-tabs" id="authTabs">
       <button class="auth-tab active" id="tabLogin" type="button" onclick="App.authTab('login')">Entrar</button>
-      <button class="auth-tab" id="tabRegister" type="button" onclick="App.authTab('register')">Crear cuenta</button>
+      <button class="auth-tab" id="tabRegister" type="button" onclick="App.authTab('register')">Registrar</button>
     </div>
 
     <!-- Entrar con cedula -->
@@ -148,7 +146,7 @@
       </label>
       <p class="geo-hint" id="geoHint"></p>
       <p class="geo-alert hidden" id="geoAlert"></p>
-      <button class="btn primary" id="registerBtn" onclick="App.submitRegister()">Crear cuenta</button>
+      <button class="btn primary" id="registerBtn" onclick="App.submitRegister()">Registrar</button>
       <p class="auth-note muted">Con tu cédula y la contraseña que crees entras de inmediato, sin códigos por correo. Esa contraseña es la única llave de tu cuenta.</p>
     </div>
 
