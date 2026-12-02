@@ -787,6 +787,9 @@ const App = (() => {
   }
 
   /* ------------------------------ navegacion ------------------------------ */
+  /* Marca que el cambio de pantalla viene del gesto/boton de atras. */
+  let navegandoAtras = false;
+
   function showView(name, remember = true) {
     /* Se guarda donde esta la persona: al recargar o deslizar para actualizar
        vuelve al mismo sitio, no al inicio. */
@@ -803,7 +806,11 @@ const App = (() => {
     $$('.view').forEach((v) => v.classList.remove('active'));
     const el = $('#' + name + 'View');
     if (el) el.classList.add('active');
-    try { history.pushState({ v: name }, '', location.pathname); } catch (e) {}
+    /* Si venimos del gesto de atras NO se empuja otra entrada: antes cada
+       atras agregaba una y la app parecia saltar de pantalla. */
+    if (!navegandoAtras) {
+      try { history.pushState({ v: name }, '', location.pathname); } catch (e) {}
+    }
   }
 
   function back() {
@@ -848,8 +855,12 @@ const App = (() => {
      siempre queda una entrada que consumir y el telefono no cierra la app. */
   const HIST_CENTINELA = { tve: 'centinela' };
 
-  function histPonerCentinela() {
-    try { history.pushState(HIST_CENTINELA, '', location.pathname); } catch (e) {}
+  /* Se dejan DOS entradas centinela: con una sola, un gesto rapido o el
+     "atras predictivo" de Android alcanzaba a cerrar la aplicacion. */
+  function histPonerCentinela(veces = 2) {
+    for (let i = 0; i < veces; i++) {
+      try { history.pushState(HIST_CENTINELA, '', location.pathname); } catch (e) { break; }
+    }
   }
 
   /* Capas que se abren encima de la pantalla (hojas, visor, avisos). El atras
@@ -878,14 +889,26 @@ const App = (() => {
   }
 
   window.addEventListener('popstate', () => {
-    /* Se repone el centinela ANTES de navegar: asi el proximo atras tambien
-       se queda dentro de la aplicacion. */
-    histPonerCentinela();
-    if (cerrarCapaAbierta()) return;
-    const active = $('.view.active');
-    if (!active) return;
-    if (active.id === 'homeView') return;
-    back();
+    navegandoAtras = true;
+    try {
+      /* Las hojas, el visor y los avisos se cierran primero. */
+      if (cerrarCapaAbierta()) return;
+      const active = $('.view.active');
+      if (!active) return;
+      /* En la portada no hay pagina anterior: la app se queda donde esta. */
+      if (active.id === 'homeView') return;
+      back();
+    } finally {
+      /* El centinela se repone DESPUES de navegar y en el siguiente ciclo:
+         si se empuja dentro del mismo evento, Android a veces lo descarta y
+         el gesto termina cerrando la aplicacion. */
+      setTimeout(() => {
+        navegandoAtras = false;
+        /* Se repone UNA sola entrada por gesto: reponer dos haria crecer el
+           historial sin fin y salir de la app costaria decenas de atras. */
+        histPonerCentinela(1);
+      }, 0);
+    }
   });
 
   /* ------------------------------ acceso ------------------------------ */
