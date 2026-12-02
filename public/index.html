@@ -56,7 +56,7 @@
    se queda dentro de la app, igual que al recargar. */
 (function () {
   var CENTINELA = { tve: 'centinela' };
-  function poner() { try { history.pushState(CENTINELA, '', location.pathname); } catch (e) {} }
+  function poner() { try { history.pushState(CENTINELA, '', location.pathname + location.search + location.hash); } catch (e) {} }
   poner();
   window.addEventListener('popstate', poner);
   window.addEventListener('pageshow', poner);
@@ -1092,7 +1092,7 @@
 <script src="pdf-normalize.js"></script>
 <script src="huella.js"></script>
 <script src="paises.js"></script>
-<script src="app.js?v=99"></script>
+<script src="app.js?v=100"></script>
 <script src="fileviewer.js"></script>
 <script>
   (function(){
