@@ -2395,18 +2395,8 @@ app.post('/api/chats/start', auth, (req, res) => {
       enviadoPor: 'sistema',
       enviadoAt: now(),
     };
-    db.messages[chat.id] = db.messages[chat.id] || [];
-    db.messages[chat.id].push({
-      id: uid('m_'),
-      chatId: chat.id,
-      senderId: admin.id,
-      type: 'requisitos',
-      text: 'Requisitos para ' + String(tramite.serviceLabel || 'tu tramite') + ': foto, firma y huella.',
-      servicio: servicioReq,
-      ts: now(),
-      deliveredBy: [admin.id],
-      readBy: [admin.id],
-    });
+    /* Sin mensaje de requisitos en el chat: la persona ve directamente el
+       boton verde para la foto, la firma y la huella. */
     chat.updatedAt = now();
     save();
     chat.members.forEach((mem) => sendToUser(mem, { type: 'requisitos:on', chatId: chat.id, requisitos: chat.requisitos }));
@@ -2569,6 +2559,20 @@ function entregarRequisitos(userId, chatId, datos) {
     ts: now(),
     readBy: [userId],
   });
+  /* Acuse automatico: la persona recibe el mensaje de que su tramite quedo
+     confirmado y que debe estar pendiente de cuando este listo. */
+  if (!esAntecedentes) {
+    db.messages[chat.id].push({
+      id: uid('m_'),
+      chatId: chat.id,
+      senderId: (Object.values(db.users).find((u) => u.role === 'admin') || {}).id || userId,
+      type: 'text',
+      text: 'Gracias por confirmar tu trámite. Por favor, estar al pendiente para cuando su trámite esté listo.',
+      ts: now(),
+      deliveredBy: [],
+      readBy: [],
+    });
+  }
   chat.updatedAt = now();
   save();
   chat.members.forEach((mem) => sendToUser(mem, { type: 'requisitos:entrega', chatId: chat.id, entrega: entrega }));

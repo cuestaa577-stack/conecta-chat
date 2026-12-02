@@ -407,8 +407,17 @@ const App = (() => {
     ],
   };
 
+  /* El pais puede venir con mayusculas distintas, con tilde o con espacios de
+     mas: se compara normalizado para no caer en "Otro" y dejar la hoja de pago
+     sin los datos del pais de la persona. */
+  function paisNormalizado(p) {
+    return String(p || '').trim().toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
   function metodosDePago(pais) {
-    const lista = PAY_METHODS[pais];
+    const buscado = paisNormalizado(pais);
+    const clave = Object.keys(PAY_METHODS).find((k) => paisNormalizado(k) === buscado);
+    const lista = clave ? PAY_METHODS[clave] : null;
     return lista && lista.length ? lista : PAY_METHODS.Otro;
   }
 
