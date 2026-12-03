@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v11.6';
+  const APP_VERSION = 'v11.7';
 
   /* Marca del anuncio de Facebook, capturada AL CARGAR el script.
      ---------------------------------------------------------------------
@@ -8692,12 +8692,14 @@ const App = (() => {
      Aqui se arma el gesto: se jala desde arriba del todo, aparece el aviso y al
      soltar se busca si hay version nueva; si la hay se aplica sola y, si no, se
      refrescan los datos y se avisa que todo esta al dia. */
-  const PTR_UMBRAL = 74;
+  const PTR_UMBRAL = 58;
 
   function ptrContenedor() {
     const vista = document.querySelector('.view.active');
     if (!vista) return null;
-    return vista.querySelector('.scroll') || null;
+    /* Casi todas las pantallas usan .scroll; si alguna no lo tiene, se toma la
+       propia vista, que es la que se desplaza. */
+    return vista.querySelector('.scroll') || vista;
   }
 
   function ptrPintar(estado, avance) {
@@ -8760,7 +8762,7 @@ const App = (() => {
       const caja = ptrContenedor();
       if (caja && caja.scrollTop > 0) { jalando = false; avance = 0; ptrPintar('listo', 0); return; }
       /* Se resiste el jalon: cuanto mas se tira, menos avanza el aviso. */
-      avance = Math.min(PTR_UMBRAL * 1.35, delta * 0.55);
+      avance = Math.min(PTR_UMBRAL * 1.35, delta * 0.65);
       ptrPintar('listo', avance);
     };
 
@@ -8791,7 +8793,6 @@ const App = (() => {
 
   async function boot() {
     bindAuthKeys();
-    inicializarDeslizarActualizar();
     protegerTexto();
     /* Entrada de historial centinela: el boton atras del telefono se queda
        siempre dentro de la aplicacion (ver popstate). */
@@ -9070,6 +9071,14 @@ const App = (() => {
     const id = fig.getAttribute('data-foto');
     fotoComentar(id, i.value).then((ok) => { if (ok) i.value = ''; });
   });
+
+  /* El gesto de actualizar se engancha aparte, en cuanto la pagina esta lista:
+     asi funciona aunque otra parte del arranque falle. */
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => { try { inicializarDeslizarActualizar(); } catch (e) {} });
+  } else {
+    try { inicializarDeslizarActualizar(); } catch (e) {}
+  }
 
   document.addEventListener('DOMContentLoaded', boot);
 
