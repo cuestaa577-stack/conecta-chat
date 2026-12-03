@@ -681,7 +681,10 @@ body::before {
    del otro cuando los dos estaban en pantalla. */
 .banner-stack {
   position: fixed; left: 10px; right: 10px;
-  bottom: calc(10px + env(safe-area-inset-bottom));
+  /* Los avisos suben por encima de la barra inferior (73 px + 12 de margen)
+     en vez de quedar debajo de ella. Antes la barra era la que subia y
+     terminaba a media pantalla, comiendose el gesto de desplazar. */
+  bottom: calc(97px + env(safe-area-inset-bottom));
   z-index: 58; display: flex; flex-direction: column; gap: 10px;
   pointer-events: none;
 }

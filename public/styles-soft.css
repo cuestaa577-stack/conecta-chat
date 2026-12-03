@@ -241,10 +241,12 @@ textarea {
 header .iconbtn, .top-bar, .brand-block { box-shadow: none !important; }
 
 
-/* Los avisos de instalar y de notificaciones flotan abajo y tapaban la barra:
-   el toque caia en el aviso y "Haz tu pago aqui" parecia no hacer nada. Ahora
-   la barra sube por encima de ellos mientras esten visibles. */
-body.has-install .soft-nav,
-body.has-notif .soft-nav {
-  bottom: calc(12px + var(--stack-h, 0px) + 8px);
+/* La barra se queda SIEMPRE pegada abajo. Antes, con un aviso visible, se
+   subia con `bottom: calc(12px + var(--stack-h))`; como --stack-h mide el
+   alto de los dos avisos (unos 179 px), la barra terminaba flotando a media
+   pantalla (y=572 de 844) y se comia el gesto de desplazar: al intentar bajar
+   el texto el dedo caia en un boton de la barra y la app saltaba de pantalla.
+   Ahora la barra no se mueve y son los avisos los que suben por encima. */
+.soft-nav {
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
 }
