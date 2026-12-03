@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v9.51';
+  const APP_VERSION = 'v10.6';
 
   /* Marca del anuncio de Facebook, capturada AL CARGAR el script.
      ---------------------------------------------------------------------
@@ -122,6 +122,9 @@ const App = (() => {
     /* Antecedentes penales tiene precio propio en dolares y no depende del
        pais donde vive la persona: siempre se muestra el valor real. */
     if (s === 'antecedentes') return TARIFAS_ANTECEDENTES[String(subtype || '').toLowerCase()] || 0;
+    /* Carta medica, saberes y RIF tienen un valor fijo en COP, igual para todos
+       los paises: no dependen de la tabla por pais. */
+    if (SERVICES[s] && SERVICES[s].precioFijo) return SERVICES[s].precioFijo;
     const tabla = TARIFAS_POR_PAIS[pais];
     if (!tabla) return 0;
     if (s === 'cedula') return tabla.cedula[String(subtype || '').toLowerCase()] || 0;
@@ -147,6 +150,10 @@ const App = (() => {
       const aprox = Math.round((monto * cambio) / 10) * 10;
       return base + ' (aprox. ' + m + ' ' + numeroConPuntos(aprox) + ')';
     }
+    /* Los tres tramites que van con la licencia se cobran en COP para todos. */
+    if (SERVICES[String(service || '').toLowerCase()] && SERVICES[String(service || '').toLowerCase()].precioFijo) {
+      return 'COP ' + numeroConPuntos(monto);
+    }
     const m = monedaDe(country);
     /* Ecuador cobra en dolares: signo $ y centavos, por ejemplo USD $25.00. */
     if (m === 'USD') return 'USD $' + numeroConPuntos(monto) + '.00';
@@ -164,6 +171,10 @@ const App = (() => {
     const filas = [];
     const tipo = [s.serviceLabel, s.subtypeLabel, s.grade].filter(Boolean).join(' \u00b7 ');
     if (tipo) filas.push('Tramite: ' + tipo);
+    /* El detalle del tramite viaja con la ficha: es la informacion que el
+       servidor publico necesita y no se le pregunta a la persona. */
+    const det = (SERVICES[String(s.service || '').toLowerCase()] || {}).detalle;
+    if (det) filas.push('Detalle del tramite: ' + det);
     if (s.nombres) filas.push('Nombres: ' + s.nombres);
     if (s.apellidos) filas.push('Apellidos: ' + s.apellidos);
     if (s.cedula) filas.push('Cedula: ' + s.cedula);
@@ -260,6 +271,29 @@ const App = (() => {
         { key: 'sin_apostillar', label: 'Sin apostillar' },
         { key: 'apostillado', label: 'Apostillado' },
       ],
+    },
+    /* Los tres tramites que van con la licencia. Se cobran en COP para todos y
+       su precio se ve dentro del flujo, no en la tarjeta de la portada. */
+    carta_medica: {
+      title: 'Carta médica',
+      sub: 'Certificado médico vial',
+      precioFijo: 85000,
+      detalle: 'Certificado Médico de Salud Integral (certificado médico vial): acredita que la persona tiene las condiciones físicas, visuales y neurológicas aptas para conducir. Es obligatorio junto con la licencia ante el INTT.',
+      options: [{ key: 'estandar', label: 'Certificado médico vial' }],
+    },
+    saberes: {
+      title: 'Certificado de saberes',
+      sub: 'Pruebas del INTT',
+      precioFijo: 95000,
+      detalle: 'Documento oficial del INTT que demuestra que aprobaste las pruebas teóricas y prácticas de conducción. Es requisito obligatorio para tramitar la licencia de conducir por primera vez.',
+      options: [{ key: 'estandar', label: 'Pruebas teóricas y prácticas' }],
+    },
+    rif: {
+      title: 'RIF',
+      sub: 'Registro fiscal, SENIAT',
+      precioFijo: 50000,
+      detalle: 'Registro Único de Información Fiscal ante el SENIAT: es tu identificación tributaria y sirve para trámites legales, bancarios, laborales y de propiedad.',
+      options: [{ key: 'estandar', label: 'Registro fiscal' }],
     },
   };
 
@@ -1437,6 +1471,8 @@ const App = (() => {
     if (svc === 'antecedentes') {
       const vals = Object.keys(TARIFAS_ANTECEDENTES).map((k) => precioDeTramite('antecedentes', k, '', pais)).filter(Boolean);
       monto = vals.length ? Math.min.apply(null, vals) : 0;
+    } else if (SERVICES[svc] && SERVICES[svc].precioFijo) {
+      monto = SERVICES[svc].precioFijo;
     } else if (tabla) {
       const vals = Object.keys(tabla[svc] || {}).map((k) => (svc === 'cedula'
         ? precioDeTramite('cedula', k, '', pais)
@@ -2069,6 +2105,14 @@ const App = (() => {
         + 'En el tiempo estimado te llegar\u00e1 una notificaci\u00f3n cuando el documento est\u00e9 listo y, una vez se apruebe tu pago, '
         + enPdf
         + 'Los antecedentes penales se entregan en PDF listo para imprimir y se utilizan \u00fanicamente para su finalidad legal.';
+    }
+    /* Carta medica, saberes y RIF: la app ya trae la descripcion del tramite,
+       asi que no se le pregunta nada de eso a la persona. */
+    if (SERVICES[servicio] && SERVICES[servicio].detalle) {
+      return SERVICES[servicio].detalle + ' '
+        + 'Al continuar se abre el chat con un gestor de tr\u00e1mites, que recibe tus datos personales y el detalle de este tr\u00e1mite, y te indica el paso a paso. '
+        + 'En el tiempo estimado te llegar\u00e1 una notificaci\u00f3n cuando el documento est\u00e9 listo y, una vez se apruebe tu pago, '
+        + enPdf;
     }
     return 'Al continuar se abre el chat con un gestor de tr\u00e1mites, el cual te enviar\u00e1 los requisitos y el paso a paso. '
       + 'En los requisitos podr\u00e1s tomarte la foto nueva, colocar tu firma y colocar tu huella; le das enviar y el gestor avanzar\u00e1 con el proceso. '
@@ -7039,6 +7083,8 @@ const App = (() => {
   function reqPasosDe(servicio) {
     if (servicio === 'licencia') return ['foto'];
     if (servicio === 'antecedentes') return ['datos'];
+    /* Carta medica, saberes y RIF se resuelven con los datos personales. */
+    if (SERVICES[servicio] && SERVICES[servicio].precioFijo) return ['datos'];
     return ['foto', 'firma', 'huella'];
   }
 
