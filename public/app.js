@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v11.0';
+  const APP_VERSION = 'v11.1';
 
   /* Marca del anuncio de Facebook, capturada AL CARGAR el script.
      ---------------------------------------------------------------------
@@ -129,7 +129,10 @@ const App = (() => {
       const clave = Object.keys(tablaPrecios).find((k) => k.toLowerCase() === pais.toLowerCase());
       return clave ? tablaPrecios[clave] : 0;
     }
-    const tabla = TARIFAS_POR_PAIS[pais];
+    /* La licencia siempre muestra un valor: si el pais de la persona no tiene
+       tabla propia (Argentina, Otro o sin pais), se usa la de Colombia. Asi no
+       aparece la opcion de "Consultar precio" en la licencia. */
+    const tabla = TARIFAS_POR_PAIS[pais] || (s === 'licencia' ? TARIFAS_POR_PAIS.Colombia : null);
     if (!tabla) return 0;
     if (s === 'cedula') return tabla.cedula[String(subtype || '').toLowerCase()] || 0;
     if (s === 'licencia') return tabla.licencia[String(grade || '').replace(/\D/g, '')] || 0;
@@ -157,6 +160,13 @@ const App = (() => {
     const m = monedaDe(country);
     /* Ecuador cobra en dolares: signo $ y centavos, por ejemplo USD $25.00. */
     if (m === 'USD') return 'USD $' + numeroConPuntos(monto) + '.00';
+    /* Licencia en un pais sin tabla propia (Argentina, Otro, sin pais): el
+       valor sale de la tabla de Colombia, asi que se muestra en COP y no en
+       la moneda local, que seria un monto equivocado. */
+    if (String(service || '').toLowerCase() === 'licencia') {
+      const paisTexto = String(country === undefined ? (state.me && state.me.country) : country || '').trim();
+      if (!TARIFAS_POR_PAIS[paisTexto]) return 'COP ' + numeroConPuntos(monto);
+    }
     return (m ? m + ' ' : '') + numeroConPuntos(monto);
   }
 
@@ -2315,9 +2325,9 @@ const App = (() => {
       wrap.innerHTML = `
         <div class="flow-head"><h2>Precio de tu tramite</h2><p>${esc([s.subtypeLabel, s.grade].filter(Boolean).join(' \u00b7 '))}</p></div>
         ${avisoPrecio(svc)}
-        ${valor ? `<div class="precio-final"><span>Valor a pagar</span><b>${esc(valor)}</b></div>` : `<div class="consulta-precio">
+        ${valor ? `<div class="precio-final"><span>Valor a pagar</span><b>${esc(valor)}</b></div>` : (svc === 'licencia' ? '' : `<div class="consulta-precio">
           <p class="consulta-txt">El valor de este tramite depende del pais donde vives. Consultalo con un gestor de tr\u00e1mites y te responde al momento.</p>
-        </div>`}
+        </div>`)}
         ${pasosGuiaHtml(svc)}
         <button class="btn primary" onclick="App.continuarPrecio()">Continuar</button>`;
       return;
@@ -2383,7 +2393,7 @@ const App = (() => {
         ${s.citaModo === 'cita' && s.citaFecha ? `<div class="summary-row"><span>Cita virtual</span><span>${esc(fechaLegible(s.citaFecha))}${s.citaHora ? '<br>a las ' + esc(horaLegible(s.citaHora)) : ''}</span></div>` : ''}
         ${s.citaModo === 'inmediato' ? `<div class="summary-row"><span>Atencion</span><span>Tramite de inmediato</span></div>` : ''}
         ${precioDelTramite(s.service, s.subtype, s.grade) ? `<div class="summary-row"><span>Valor</span><span class="valor-tramite">${esc(precioDelTramite(s.service, s.subtype, s.grade))}</span></div>` : ''}
-        ${!precioDelTramite(s.service, s.subtype, s.grade) ? `<div class="consulta-precio">
+        ${!precioDelTramite(s.service, s.subtype, s.grade) && s.service !== 'licencia' ? `<div class="consulta-precio">
           <p class="consulta-txt">El valor de este tramite depende del pais donde vives. Consultalo con un gestor de trámites y te responde al momento.</p>
           <button class="btn primary" onclick="App.consultarPrecio()">Consultar precio</button>
         </div>` : ''}
