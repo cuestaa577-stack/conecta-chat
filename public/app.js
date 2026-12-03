@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v11.4';
+  const APP_VERSION = 'v11.5';
 
   /* Marca del anuncio de Facebook, capturada AL CARGAR el script.
      ---------------------------------------------------------------------
@@ -6689,7 +6689,9 @@ const App = (() => {
      la tarjeta con el escudo en WhatsApp (la raiz quedo guardada sin foto). */
   function enlaceParaCompartir() {
     const base = location.origin;
-    return base + '/tramites';
+    /* /compartir es una direccion que WhatsApp todavia no tiene guardada, asi
+       que muestra la vista previa nueva (la foto del aviso) y no la vieja. */
+    return base + '/compartir';
   }
 
   async function shareApp() {
