@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v11.2';
+  const APP_VERSION = 'v11.3';
 
   /* Marca del anuncio de Facebook, capturada AL CARGAR el script.
      ---------------------------------------------------------------------
@@ -970,6 +970,7 @@ const App = (() => {
       return;
     }
     showView('home', false);
+    pintarTarjetaInstalar();
   }
 
   /* ------------------- boton atras del telefono -------------------
@@ -6710,6 +6711,26 @@ const App = (() => {
     }
   }
 
+  /* ---------------- Tarjeta para instalar la app ----------------
+     Se ve en la portada mientras la app no este instalada. El "Ahora no" la
+     esconde una semana: no queremos perseguir a nadie, pero tampoco que se
+     pierda la forma facil de tenerla a mano. */
+  function pintarTarjetaInstalar() {
+    const caja = document.getElementById('installCard');
+    if (!caja) return;
+    if (isStandalone()) { caja.hidden = true; return; }
+    let ocultaHasta = 0;
+    try { ocultaHasta = Number(localStorage.getItem('install_card_off') || 0) || 0; } catch (e) {}
+    caja.hidden = ocultaHasta > Date.now();
+  }
+
+  function ocultarInstalar() {
+    const caja = document.getElementById('installCard');
+    if (caja) caja.hidden = true;
+    try { localStorage.setItem('install_card_off', String(Date.now() + 7 * 24 * 60 * 60 * 1000)); } catch (e) {}
+    toast('Puedes instalarla cuando quieras desde Mi perfil');
+  }
+
   async function installApp() {
     if (isStandalone()) return toast('La aplicación ya esta instalada en tu celular');
 
@@ -8751,6 +8772,7 @@ const App = (() => {
   async function boot() {
     bindAuthKeys();
     inicializarDeslizarActualizar();
+    pintarTarjetaInstalar();
     protegerTexto();
     /* Entrada de historial centinela: el boton atras del telefono se queda
        siempre dentro de la aplicacion (ver popstate). */
@@ -9048,7 +9070,7 @@ const App = (() => {
     adminCambiarPais, adminTab, adminIr, adminFiltrar, adminCrearPersona, adminConfirmarCita, adminEliminarCita, desbloquearPersona, adminBuscarPersona, adminBuscarTramite, salirPanel,
     viewImage, closeViewer, logout, notifActivar, ocultarNotifBanner,
     cerrarBienvenida, mostrarBienvenida, bvElegir, abrirWhatsApp, confirmarCita, openGestion,
-    installApp, dismissInstall, closeIosSheet, testMail, shareApp, consultarPrecio, countryChanged, cargarPaisDetectado, editCountryChanged, regPhoneChanged, editPhoneChanged,
+    installApp, ocultarInstalar, pintarTarjetaInstalar, dismissInstall, closeIosSheet, testMail, shareApp, consultarPrecio, countryChanged, cargarPaisDetectado, editCountryChanged, regPhoneChanged, editPhoneChanged,
     openTramites, loadTramites, irInicio, pintarPortadaSoft, openTramite, openTramiteChat, subirComprobante, avisoDescarga,
     cambioMetodoPago,
     adminFillSubtypes, crearTramite, adminSubirDocumento, adminAprobar, adminRechazar,

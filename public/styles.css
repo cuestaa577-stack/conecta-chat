@@ -3300,3 +3300,30 @@ body {
 /* El rebote propio del navegador se desactiva: el gesto lo maneja la app. */
 html, body { overscroll-behavior-y: contain; }
 .scroll { overscroll-behavior-y: contain; }
+
+/* ---------------- Tarjeta para instalar la app ----------------
+   Queda en la portada, visible mientras la app no este instalada, para que la
+   persona la guarde en un toque. Explica que despues funciona sin gastar datos. */
+.instalar-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  margin: 0 14px 14px;
+  padding: 14px 15px;
+  background: linear-gradient(135deg, #eef5ff 0%, #ffffff 70%);
+  border: 1px solid #cfe2f8;
+  border-radius: 16px;
+  box-shadow: 0 6px 18px rgba(31, 95, 158, .10);
+}
+.instalar-card .ic-txt { min-width: 0; }
+.instalar-card .ic-acciones { display: flex; align-items: center; gap: 10px; }
+.instalar-card .ic-acciones .ic-btn { flex: 1 1 auto; }
+.instalar-card .ic-txt b { display: block; font-size: 14px; font-weight: 800; color: var(--navy, #123c6b); }
+.instalar-card .ic-txt span { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted, #5a6572); line-height: 1.35; }
+.instalar-card .ic-btn { flex: 0 0 auto; min-height: 42px; padding: 10px 18px; font-size: 14px; }
+.instalar-card .ic-no {
+  flex: 0 0 auto;
+  background: transparent; border: 0; padding: 6px 4px;
+  font-size: 12px; font-weight: 700; color: #7d8ea6; cursor: pointer;
+}

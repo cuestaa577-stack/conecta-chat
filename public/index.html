@@ -341,6 +341,17 @@
         </button>
       </nav>
 
+      <div class="instalar-card" id="installCard" hidden>
+        <div class="ic-txt">
+          <b>Tenla siempre a mano</b>
+          <span>Instálala una vez y después abre sin gastar datos.</span>
+        </div>
+        <div class="ic-acciones">
+          <button class="btn primary ic-btn" type="button" onclick="App.installApp()">Instalar</button>
+          <button class="ic-no" type="button" onclick="App.ocultarInstalar()" aria-label="Ahora no">Ahora no</button>
+        </div>
+      </div>
+
       <div class="institutions">
         <div class="inst-title">Gestionamos ante</div>
         <p class="inst-sub">Trámites presentados directamente ante el organismo</p>
