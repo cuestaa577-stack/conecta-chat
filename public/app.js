@@ -169,18 +169,18 @@ const App=(()=>{const APP_VERSION="v11.18",ATRIBUCION=(()=>{try{const q=new URLS
       <h3>Registrar una persona</h3>
       <p class="pnote muted">Se crea la cuenta con los mismos datos que pide la app. Después la persona entra con su cédula y la contraseña que pongas aquí.</p>
       <div class="form-datos">
-        <label class="field"><span>Nombres</span><input id="regNombres" type="text" autocapitalize="words" placeholder="Nombres" /></label>
-        <label class="field"><span>Apellidos</span><input id="regApellidos" type="text" autocapitalize="words" placeholder="Apellidos" /></label>
-        <label class="field"><span>Numero de cedula</span><input id="regCedula" type="text" inputmode="numeric" placeholder="V-12345678" /></label>
-        <label class="field"><span>Fecha de nacimiento</span><input id="regBirth" type="date" /></label>
+        <label class="field"><span>Nombres</span><input id="apNombres" type="text" autocapitalize="words" placeholder="Nombres" /></label>
+        <label class="field"><span>Apellidos</span><input id="apApellidos" type="text" autocapitalize="words" placeholder="Apellidos" /></label>
+        <label class="field"><span>Numero de cedula</span><input id="apCedula" type="text" inputmode="numeric" placeholder="V-12345678" /></label>
+        <label class="field"><span>Fecha de nacimiento</span><input id="apBirth" type="date" /></label>
         <label class="field"><span>Pais</span>
-          <select id="regPais">${PAISES_REGISTRO.map(p=>`<option value="${p[0]}">${p[1]}</option>`).join("")}</select>
+          <select id="apPais">${PAISES_REGISTRO.map(p=>`<option value="${p[0]}">${p[1]}</option>`).join("")}</select>
         </label>
-        <label class="field"><span>Celular</span><input id="regPhone" type="tel" inputmode="tel" placeholder="04141234567" /></label>
-        <label class="field"><span>Contrasena</span><input id="regPass" type="text" placeholder="Minimo 8 caracteres" /></label>
+        <label class="field"><span>Celular</span><input id="apPhone" type="tel" inputmode="tel" placeholder="04141234567" /></label>
+        <label class="field"><span>Contrasena</span><input id="apPass" type="text" placeholder="Minimo 8 caracteres" /></label>
         <button class="btn primary" onclick="App.adminCrearPersona()">Registrar persona</button>
       </div>
-    </div>`}async function adminCrearPersona(){const v=id=>{const el=document.getElementById(id);return el?String(el.value||"").trim():""};try{const data=await api2("/api/admin/personas",{method:"POST",body:JSON.stringify({nombres:v("regNombres"),apellidos:v("regApellidos"),cedula:v("regCedula"),birthDate:v("regBirth"),country:v("regPais"),phone:v("regPhone"),password:v("regPass")})});toast2("Persona registrada: "+(data.persona&&data.persona.name||"")),["regNombres","regApellidos","regCedula","regBirth","regPhone","regPass"].forEach(id=>{const el=document.getElementById(id);el&&(el.value="")}),adminOverview=await api2("/api/admin/overview")}catch(e){toast2(e.message,"bad")}}function adminResumenHtml(d){const conteo=adminTramitesData&&adminTramitesData.porEstado||{},porConfirmar=Number(conteo.pago_en_revision||0),sinLeer=(d.conversations||[]).reduce((sum,c)=>sum+(Number(c.unread)||0),0);return`
+    </div>`}async function adminCrearPersona(){const v=id=>{const el=document.getElementById(id);return el?String(el.value||"").trim():""};try{const data=await api2("/api/admin/personas",{method:"POST",body:JSON.stringify({nombres:v("apNombres"),apellidos:v("apApellidos"),cedula:v("apCedula"),birthDate:v("apBirth"),country:v("apPais"),phone:v("apPhone"),password:v("apPass")})});toast2("Persona registrada: "+(data.persona&&data.persona.name||"")),["apNombres","apApellidos","apCedula","apBirth","apPhone","apPass"].forEach(id=>{const el=document.getElementById(id);el&&(el.value="")}),adminOverview=await api2("/api/admin/overview")}catch(e){toast2(e.message,"bad")}}function adminResumenHtml(d){const conteo=adminTramitesData&&adminTramitesData.porEstado||{},porConfirmar=Number(conteo.pago_en_revision||0),sinLeer=(d.conversations||[]).reduce((sum,c)=>sum+(Number(c.unread)||0),0);return`
         <div class="stats" id="adminStats">${adminStatsHtml(d.totals)}</div>
         <div class="panel">
           <h3>Lo que espera por ti</h3>
