@@ -77,21 +77,6 @@
 
 <!-- ============================ ACCESO ============================ -->
 <section class="auth" id="authScreen">
-  <!-- Aviso para instalar, antes de entrar: es lo primero que ve quien abre
-       el enlace desde WhatsApp o desde el navegador. -->
-  <div class="install-acceso" id="installAcceso" hidden>
-    <span class="ia-ic" aria-hidden="true">
-      <svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.6"/><path d="M10.5 18.6h3"/></svg>
-    </span>
-    <span class="ia-txt">
-      <b>Instálala en tu teléfono</b>
-      <small>Una vez y después ábrela sin gastar datos</small>
-    </span>
-    <button class="btn primary ia-btn" type="button" onclick="App.installApp()">Instalar</button>
-    <button class="ia-x" type="button" onclick="App.ocultarInstalarAcceso()" aria-label="Ahora no">
-      <svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>
-    </button>
-  </div>
 
   <div class="auth-card" id="authCard">
     <!-- Cabecera del acceso, igual a la maqueta venezolana -->
@@ -357,16 +342,7 @@
         </button>
       </nav>
 
-      <div class="instalar-card" id="installCard" hidden>
-        <div class="ic-txt">
-          <b>Tenla siempre a mano</b>
-          <span>Instálala una vez y después abre sin gastar datos.</span>
-        </div>
-        <div class="ic-acciones">
-          <button class="btn primary ic-btn" type="button" onclick="App.installApp()">Instalar</button>
-          <button class="ic-no" type="button" onclick="App.ocultarInstalar()" aria-label="Ahora no">Ahora no</button>
-        </div>
-      </div>
+     </div>
 
       <div class="institutions">
         <div class="inst-title">Gestionamos ante</div>

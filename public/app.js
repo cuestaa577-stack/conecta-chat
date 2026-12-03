@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v11.5';
+  const APP_VERSION = 'v11.6';
 
   /* Marca del anuncio de Facebook, capturada AL CARGAR el script.
      ---------------------------------------------------------------------
@@ -970,7 +970,6 @@ const App = (() => {
       return;
     }
     showView('home', false);
-    pintarTarjetaInstalar();
   }
 
   /* ------------------- boton atras del telefono -------------------
@@ -8793,8 +8792,6 @@ const App = (() => {
   async function boot() {
     bindAuthKeys();
     inicializarDeslizarActualizar();
-    pintarTarjetaInstalar();
-    pintarInstalarAcceso();
     protegerTexto();
     /* Entrada de historial centinela: el boton atras del telefono se queda
        siempre dentro de la aplicacion (ver popstate). */
@@ -8908,8 +8905,7 @@ const App = (() => {
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       state.installEvent = e;
-      pintarInstalarAcceso();
-      showInstall();
+        showInstall();
     });
     window.addEventListener('appinstalled', () => {
       state.installEvent = null;
