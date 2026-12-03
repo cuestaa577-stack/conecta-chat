@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v11.3';
+  const APP_VERSION = 'v11.4';
 
   /* Marca del anuncio de Facebook, capturada AL CARGAR el script.
      ---------------------------------------------------------------------
@@ -6731,6 +6731,25 @@ const App = (() => {
     toast('Puedes instalarla cuando quieras desde Mi perfil');
   }
 
+  /* Aviso de instalar en la pantalla de acceso: aparece al abrir el enlace,
+     antes de entrar. No sale si la app ya esta instalada ni si la persona dijo
+     "Ahora no" en los ultimos 7 dias. */
+  function pintarInstalarAcceso() {
+    const caja = document.getElementById('installAcceso');
+    if (!caja) return;
+    if (isStandalone()) { caja.hidden = true; return; }
+    let ocultaHasta = 0;
+    try { ocultaHasta = Number(localStorage.getItem('install_acceso_off') || 0) || 0; } catch (e) {}
+    caja.hidden = ocultaHasta > Date.now();
+  }
+
+  function ocultarInstalarAcceso() {
+    const caja = document.getElementById('installAcceso');
+    if (caja) caja.hidden = true;
+    try { localStorage.setItem('install_acceso_off', String(Date.now() + 7 * 24 * 60 * 60 * 1000)); } catch (e) {}
+    toast('Puedes instalarla cuando quieras desde Mi perfil');
+  }
+
   async function installApp() {
     if (isStandalone()) return toast('La aplicación ya esta instalada en tu celular');
 
@@ -8773,6 +8792,7 @@ const App = (() => {
     bindAuthKeys();
     inicializarDeslizarActualizar();
     pintarTarjetaInstalar();
+    pintarInstalarAcceso();
     protegerTexto();
     /* Entrada de historial centinela: el boton atras del telefono se queda
        siempre dentro de la aplicacion (ver popstate). */
@@ -8886,6 +8906,7 @@ const App = (() => {
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       state.installEvent = e;
+      pintarInstalarAcceso();
       showInstall();
     });
     window.addEventListener('appinstalled', () => {
@@ -9070,7 +9091,7 @@ const App = (() => {
     adminCambiarPais, adminTab, adminIr, adminFiltrar, adminCrearPersona, adminConfirmarCita, adminEliminarCita, desbloquearPersona, adminBuscarPersona, adminBuscarTramite, salirPanel,
     viewImage, closeViewer, logout, notifActivar, ocultarNotifBanner,
     cerrarBienvenida, mostrarBienvenida, bvElegir, abrirWhatsApp, confirmarCita, openGestion,
-    installApp, ocultarInstalar, pintarTarjetaInstalar, dismissInstall, closeIosSheet, testMail, shareApp, consultarPrecio, countryChanged, cargarPaisDetectado, editCountryChanged, regPhoneChanged, editPhoneChanged,
+    installApp, ocultarInstalar, ocultarInstalarAcceso, pintarInstalarAcceso, pintarTarjetaInstalar, dismissInstall, closeIosSheet, testMail, shareApp, consultarPrecio, countryChanged, cargarPaisDetectado, editCountryChanged, regPhoneChanged, editPhoneChanged,
     openTramites, loadTramites, irInicio, pintarPortadaSoft, openTramite, openTramiteChat, subirComprobante, avisoDescarga,
     cambioMetodoPago,
     adminFillSubtypes, crearTramite, adminSubirDocumento, adminAprobar, adminRechazar,

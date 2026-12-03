@@ -3327,3 +3327,65 @@ html, body { overscroll-behavior-y: contain; }
   background: transparent; border: 0; padding: 6px 4px;
   font-size: 12px; font-weight: 700; color: #7d8ea6; cursor: pointer;
 }
+
+/* ---------------- Aviso de instalar en la pantalla de acceso ----------------
+   Sale al abrir el enlace, antes de entrar, para que la persona la guarde en un
+   toque. Si dice "Ahora no", no vuelve en una semana. */
+.install-acceso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: nowrap;
+  margin: 10px 14px 0;
+  padding: 11px 12px;
+  background: linear-gradient(135deg, #eef5ff 0%, #ffffff 72%);
+  border: 1px solid #cfe2f8;
+  border-radius: 15px;
+  box-shadow: 0 6px 16px rgba(31, 95, 158, .10);
+}
+.install-acceso .ia-ic {
+  flex: 0 0 auto; width: 32px; height: 32px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  background: #e4eefc;
+}
+.install-acceso .ia-ic svg { width: 17px; height: 17px; fill: none; stroke: var(--blue, #1f5f9e); stroke-width: 1.9; }
+.install-acceso .ia-txt { flex: 1 1 auto; min-width: 0; }
+.install-acceso .ia-txt b { display: block; font-size: 13px; font-weight: 800; color: var(--navy, #123c6b); line-height: 1.2; }
+.install-acceso .ia-txt small { display: block; font-size: 11.5px; color: var(--muted, #5a6572); line-height: 1.3; margin-top: 1px; }
+.install-acceso .ia-btn { flex: 0 0 auto; min-height: 38px; padding: 8px 14px; font-size: 13px; }
+.install-acceso .ia-x {
+  flex: 0 0 auto; width: 26px; height: 26px; border: 0; border-radius: 50%;
+  background: transparent; color: #8a97a8; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; padding: 0;
+}
+.install-acceso .ia-x svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; }
+
+@media (max-width: 359px) {
+  .install-acceso { gap: 8px; padding: 10px; }
+  .install-acceso .ia-txt small { display: none; }
+  .install-acceso .ia-btn { padding: 8px 11px; font-size: 12.5px; }
+}
+
+/* El aviso de instalar va arriba de la tarjeta de acceso, del mismo ancho. */
+.auth { flex-direction: column; align-items: center; }
+.install-acceso {
+  width: 100%; max-width: 420px;
+  margin: 0 auto 10px;
+  flex: 0 0 auto;
+}
+.auth-card { margin: 0 auto; }
+
+/* El aviso se acomoda en dos filas: arriba el texto y abajo el boton completo,
+   asi el texto nunca se aprieta ni se corta en pantallas angostas. */
+.install-acceso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.install-acceso .ia-txt { flex: 1 1 55%; min-width: 0; }
+.install-acceso .ia-btn { flex: 1 1 100%; width: 100%; margin: 0; }
+.install-acceso .ia-x { order: 3; }
+.install-acceso .ia-ic { order: 1; }
+.install-acceso .ia-txt { order: 2; }
+.install-acceso .ia-btn { order: 4; }
