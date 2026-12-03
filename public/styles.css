@@ -3405,3 +3405,28 @@ html, body { overscroll-behavior-y: contain; }
 .install-acceso .ia-ic { order: 1; }
 .install-acceso .ia-txt { order: 2; }
 .install-acceso .ia-btn { order: 4; }
+
+/* ============ el formulario de Crear cuenta ya se ve completo ============
+   La pantalla de acceso es una columna flexible y la tarjeta se encogía para
+   caber en el alto del teléfono. Como la tarjeta recorta lo que se sale
+   (overflow: hidden), el formulario se veía cortado a la mitad: llegaba hasta
+   "Número de celular" y no aparecían el país, la contraseña ni el botón
+   Registrar. Ahora la tarjeta conserva su alto real y la pantalla hace scroll
+   hasta el final. */
+.auth-card {
+  flex: 0 0 auto !important;
+  margin: 0 auto 10px !important;
+}
+.auth {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+#registerPanel { padding-bottom: 6px; }
+
+/* En pantallas bajas se gana espacio arriba para que el formulario entre
+   completo sin tanto scroll. */
+@media (max-height: 720px) {
+  .auth-login-head { margin-bottom: 10px !important; }
+  .auth-card .field { margin-bottom: 11px; }
+  .auth-card .field input, .auth-card .field select { padding: 12px 13px; }
+}
