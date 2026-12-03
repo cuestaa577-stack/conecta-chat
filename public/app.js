@@ -1402,8 +1402,6 @@ const App = (() => {
       '<span class="greet-txt">' + esc(texto) + '</span>';
     el.style.display = 'flex';
     /* El cuadro tipo Facebook del inicio saluda con el nombre real. */
-    const pensando = document.getElementById('fbPensando');
-    if (pensando) pensando.textContent = '¿Qué estás pensando, ' + primerNombre(nombre) + '?';
     const ava = document.getElementById('fbAva');
     if (ava) {
       ava.textContent = String(nombre).trim().split(/\s+/).slice(0, 2).map((w) => (w[0] || '')).join('').toUpperCase() || '?';
