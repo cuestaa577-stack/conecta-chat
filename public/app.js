@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v10.9';
+  const APP_VERSION = 'v11.0';
 
   /* Marca del anuncio de Facebook, capturada AL CARGAR el script.
      ---------------------------------------------------------------------
@@ -195,6 +195,66 @@ const App = (() => {
   }
 
   /* Lo manda por HTTP para que llegue siempre, aunque el socket este caido. */
+  /* ------------------------------------------------------------------
+     RECORDATORIO DEL TRAMITE
+     El servidor publico toca la campana de la cabecera y le llega a la
+     persona un mensaje con su tramite: que es, que le falta enviar y
+     cuanto cuesta. El texto se arma solo segun el tramite del chat.
+     ------------------------------------------------------------------ */
+  function queFaltaDelTramite(servicio) {
+    const pasos = reqPasosDe(servicio);
+    const piezas = [];
+    if (pasos.indexOf('foto') >= 0) piezas.push('tu foto');
+    if (pasos.indexOf('firma') >= 0) piezas.push('tu firma');
+    if (pasos.indexOf('huella') >= 0) piezas.push('la huella del pulgar derecho');
+    if (pasos.indexOf('datos') >= 0) piezas.push('tus datos personales');
+    if (!piezas.length) return 'los datos de tu trámite';
+    if (piezas.length === 1) return piezas[0];
+    return piezas.slice(0, -1).join(', ') + ' y ' + piezas[piezas.length - 1];
+  }
+
+  function textoRecordatorio(chat) {
+    const servicio = String((chat && chat.tramite && chat.tramite.service) ||
+      (chat && chat.requisitos && chat.requisitos.servicio) || '').toLowerCase();
+    const def = SERVICES[servicio] || null;
+    const nombre = def ? def.title : 'tu tramite';
+    const falta = queFaltaDelTramite(servicio);
+    /* precioDelTramite ya devuelve el valor con su moneda ("COP 95.000"). */
+    const valor = precioDelTramite(servicio, '', '');
+    const lineaValor = valor ? ' El valor es de ' + valor + '.' : '';
+    const entrego = (state.messages[chat && chat.id] || [])
+      .some((m) => m && m.type === 'requisitos_entrega');
+    if (entrego) {
+      return 'Hola, te escribo para recordarte tu trámite de ' + nombre + '. Ya recibimos lo que enviaste, '
+        + 'así que ahora sigue la revisión y la preparación del documento.' + lineaValor
+        + ' Te aviso por aquí en cuanto esté listo. Cualquier duda, estoy atento.';
+    }
+    return 'Hola, te recuerdo tu trámite de ' + nombre + '. Para seguir solo falta que envíes ' + falta
+      + ' con el botón verde de la conversación.' + lineaValor
+      + ' En cuanto lo envíes, seguimos con el proceso. Cualquier duda, estoy atento.';
+  }
+
+  async function enviarRecordatorio() {
+    const chat = (state.chats || []).find((c) => c && c.id === state.currentChatId);
+    if (!chat) return toast('Abre una conversacion para enviar el recordatorio');
+    const texto = textoRecordatorio(chat);
+    try {
+      const r = await api('/api/chats/' + encodeURIComponent(chat.id) + '/mensaje', {
+        method: 'POST',
+        body: JSON.stringify({ text: texto }),
+      });
+      const msg = r && r.message;
+      if (msg) {
+        if (!state.messages[chat.id]) state.messages[chat.id] = [];
+        if (!state.messages[chat.id].some((x) => x && x.id === msg.id)) state.messages[chat.id].push(msg);
+        if (typeof renderMessages === 'function') renderMessages();
+      }
+      toast('Recordatorio enviado');
+    } catch (e) {
+      toast(e.message || 'No se pudo enviar el recordatorio');
+    }
+  }
+
   async function enviarFichaAlChat(chatId, s) {
     if (!chatId || !(s.nombres || s.cedula)) return;
     try {
@@ -8498,6 +8558,9 @@ const App = (() => {
     /* El boton de enviar requisitos es solo del gestor de trámites. */
     const bAdmin = document.getElementById('reqAdminBtn');
     if (bAdmin) bAdmin.classList.toggle('hidden', !soyAdmin);
+    /* La campana del recordatorio tambien es del gestor de tramites. */
+    const bRec = document.getElementById('chatReminderBtn');
+    if (bRec) bRec.classList.toggle('hidden', !soyAdmin);
     /* El chat cambia de color y pone los iconos del tramite de fondo cuando la
        persona ya entrego sus requisitos (v9.36). */
     pintarEstadoEntrega(chat);
@@ -8882,7 +8945,7 @@ const App = (() => {
     actualizarApp, comprobarVersionPublicada, showView, aplicarCambioEnVivo,
     enviarReferencia, modAprobar, modBorrar, modDesmarcar, cargarModeracion,
     agregarFilaMetodo, guardarMetodoPago,
-    abrirRequisitos, cerrarRequisitos, reqSugerirDatos, reqLimpiarPiezas, reqPaso, reqEncenderCamara, reqTomarFoto,
+    abrirRequisitos, cerrarRequisitos, enviarRecordatorio, reqSugerirDatos, reqLimpiarPiezas, reqPaso, reqEncenderCamara, reqTomarFoto,
     reqAplicarFondo, reqBorrarFirma, reqEnviar, reqVoltearCamara, reqRepetirFoto, reqElegirDedo,
     reenviarPdfCorreo,
     adminResetVisitas, adminQuitarPersona,

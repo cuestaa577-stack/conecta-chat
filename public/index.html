@@ -536,6 +536,11 @@
         <svg viewBox="0 0 24 24" class="ico"><path d="M4 8.5A2.5 2.5 0 016.5 6h1.2l1-1.6h6.6L16.3 6h1.2A2.5 2.5 0 0120 8.5v8A2.5 2.5 0 0117.5 19h-11A2.5 2.5 0 014 16.5z"/><circle cx="12" cy="12.3" r="3.2"/></svg>
         <span>Requisitos</span>
       </button>
+      <!-- Recordatorio: el servidor publico le recuerda a la persona el
+           tramite que eligio, con el texto ya armado segun el tramite. -->
+      <button class="iconbtn hidden" id="chatReminderBtn" onclick="App.enviarRecordatorio()" title="Enviar recordatorio del trámite">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M18 15.5V11a6 6 0 10-12 0v4.5L4.5 18h15z"/><path d="M9.8 18a2.2 2.2 0 004.4 0"/></svg>
+      </button>
       <button class="iconbtn hidden" id="chatBlockBtn" onclick="App.bloquearPersona()" title="Bloquear a esta persona">
         <svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="12" r="8.5"/><path d="M6.2 6.2l11.6 11.6"/></svg>
       </button>
