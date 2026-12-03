@@ -3430,3 +3430,18 @@ html, body { overscroll-behavior-y: contain; }
   .auth-card .field { margin-bottom: 11px; }
   .auth-card .field input, .auth-card .field select { padding: 12px 13px; }
 }
+
+/* ============ el formulario de registro arranca desde arriba ============
+   La pantalla de acceso quedó en columna, pero seguía con justify-content:
+   center de la regla vieja. Con el contenido más alto que el teléfono, centrar
+   en vertical empuja la tarjeta hacia arriba y el principio del formulario
+   (el título y los primeros campos) queda cortado y sin forma de alcanzarlo.
+   Ahora arranca desde arriba y la pantalla hace scroll hasta el final. */
+.auth {
+  justify-content: flex-start !important;
+  align-items: center !important;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 18px) !important;
+}
+.auth-card {
+  margin: 0 auto 14px !important;
+}
