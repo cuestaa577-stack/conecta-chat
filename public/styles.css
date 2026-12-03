@@ -3457,3 +3457,17 @@ html, body { overscroll-behavior-y: contain; }
 }
 .pago-fila { align-items: center; }
 .pago-fila .pago-v { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+/* Aviso de actualizar al deslizar hacia abajo */
+#tirarActualizar{
+  position: fixed; left: 50%; top: 6px; z-index: 9999;
+  transform: translate(-50%, -160%);
+  background: var(--navy, #1d5daf); color: #fff;
+  font: 700 12.5px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  padding: 10px 16px; border-radius: 999px;
+  box-shadow: 0 8px 22px rgba(16, 35, 60, .28);
+  opacity: 0; transition: transform .18s ease, opacity .18s ease;
+  pointer-events: none;
+}
+#tirarActualizar.visible{ transform: translate(-50%, 0); opacity: 1; }
+#tirarActualizar.listo{ background: #17487a; }
