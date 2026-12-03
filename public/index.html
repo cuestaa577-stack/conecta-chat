@@ -37,7 +37,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Tramites" />
   <meta name="application-name" content="Tramites en Linea" />
-  <link rel="stylesheet" href="styles.css?v=103" />
+  <link rel="stylesheet" href="styles.css?v=104" />
   <link rel="stylesheet" href="styles-agenda.css?v=77" />
   <link rel="stylesheet" href="styles-soft.css?v=3" />
   <style>
@@ -342,8 +342,6 @@
         </button>
       </nav>
 
-     </div>
-
       <div class="institutions">
         <div class="inst-title">Gestionamos ante</div>
         <p class="inst-sub">Trámites presentados directamente ante el organismo</p>
@@ -569,19 +567,6 @@
 <!-- Requisitos DENTRO del chat: la toma de foto, firma y huella se hace
      en la misma conversacion, sin abrir otra pantalla ni otro chat.
      Foto con fondo blanco, firma en tinta negra y huella del pulgar derecho. -->
-<!-- Datos de pago del pais de la persona -->
-<div class="sheet hidden" id="pagoSheet">
-  <div class="sheet-card">
-    <div class="sheet-head">
-      <span>Haz tu pago aquí</span>
-      <button class="iconbtn" onclick="App.cerrarPago()" title="Cerrar">
-        <svg viewBox="0 0 24 24" class="ico"><path d="M7 7l10 10M17 7L7 17"/></svg>
-      </button>
-    </div>
-    <div id="pagoSheetBody"></div>
-  </div>
-</div>
-
 <div class="req-inline hidden" id="reqSheet">
   <div class="req-card">
     <div class="sheet-head">
@@ -955,6 +940,22 @@
   </section>
 </div>
 
+<!-- Datos de pago del pais de la persona.
+     Va AQUI, al mismo nivel que las demas hojas y FUERA de las pantallas:
+     antes estaba dentro de #chatView, que casi siempre esta oculta, y por eso
+     al pulsar "Haz tu pago aqui" la hoja se abria con alto 0 y no se veia nada. -->
+<div class="sheet hidden" id="pagoSheet">
+  <div class="sheet-card">
+    <div class="sheet-head">
+      <span>Haz tu pago aquí</span>
+      <button class="iconbtn" onclick="App.cerrarPago()" title="Cerrar">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M7 7l10 10M17 7L7 17"/></svg>
+      </button>
+    </div>
+    <div id="pagoSheetBody"></div>
+  </div>
+</div>
+
 <!-- Hoja de adjuntos -->
 <div class="sheet hidden" id="attachSheet">
   <div class="sheet-card">
@@ -1143,7 +1144,7 @@
 <script src="pdf-normalize.js"></script>
 <script src="huella.js"></script>
 <script src="paises.js"></script>
-<script src="app.js?v=106"></script>
+<script src="app.js?v=107"></script>
 <script src="fileviewer.js"></script>
 <script>
   (function(){

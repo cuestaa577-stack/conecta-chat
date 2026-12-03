@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v11.7';
+  const APP_VERSION = 'v11.8';
 
   /* Marca del anuncio de Facebook, capturada AL CARGAR el script.
      ---------------------------------------------------------------------
@@ -578,11 +578,16 @@ const App = (() => {
     const metodos = metodosDePago(pais);
     const elegido = metodo || metodos[0] || '';
     const filas = datosDePago(elegido);
+    /* El metodo se ve SIEMPRE, aunque el pais tenga uno solo: antes, con un
+       unico metodo, no se pintaba nada y la persona no sabia con que estaba
+       pagando. Con varios, ademas se puede cambiar. */
     const selector = metodos.length > 1
       ? '<label class="field"><span>¿Con qué vas a pagar?</span><select onchange="App.cambiarPagoSheet(this.value)">'
         + metodos.map((m) => '<option value="' + esc(m) + '"' + (m === elegido ? ' selected' : '') + '>' + esc(m) + '</option>').join('')
         + '</select></label>'
-      : '';
+      : (elegido
+        ? '<div class="pago-metodo"><span>Método de pago</span><b>' + esc(elegido) + '</b></div>'
+        : '');
     const cuerpo = filas.length
       ? filas.map(filaPagoHtml).join('')
       : '<p class="pnote muted">Los datos de pago de ' + esc(pais || 'tu país') + ' se piden por el chat, con el gestor de trámites.</p>';
@@ -597,6 +602,25 @@ const App = (() => {
     if (box) box.innerHTML = pagoSheetHtml(metodo);
   }
 
+  /* Si la cuenta no trae el pais (sesion vieja, o el registro no lo guardo),
+     se pregunta al servidor por la conexion. Asi la hoja muestra el metodo del
+     pais donde esta la persona y no la lista general. */
+  async function paisDeLaPersonaAsync() {
+    const actual = paisDeLaPersona();
+    if (actual) return actual;
+    try {
+      const r = await fetch('/api/geo');
+      const d = await r.json();
+      const detectado = String((d && d.country) || '').trim();
+      if (detectado) {
+        if (!state.me) state.me = {};
+        state.me.country = detectado;
+        return detectado;
+      }
+    } catch (e) {}
+    return '';
+  }
+
   async function abrirPago() {
     const capa = $('#pagoSheet');
     if (!capa) return;
@@ -607,8 +631,12 @@ const App = (() => {
     /* Los datos buenos los manda el servidor: si aun no llegaron, se piden. */
     if (!state.payDetails || !Object.keys(state.payDetails).length) {
       try { await loadTramites(); } catch (e) {}
-      pintarPagoSheet();
     }
+    /* Sin pais no se puede elegir el metodo: se detecta y se repinta. */
+    if (!paisDeLaPersona()) {
+      try { await paisDeLaPersonaAsync(); } catch (e) {}
+    }
+    pintarPagoSheet();
   }
 
   function cerrarPago() {
@@ -990,6 +1018,7 @@ const App = (() => {
   /* Capas que se abren encima de la pantalla (hojas, visor, avisos). El atras
      las cierra una por una antes de moverse entre pantallas. */
   const CAPAS_ATRAS = [
+    ['pagoSheet', cerrarPago],
     ['reqSheet', cerrarRequisitos],
     ['reqMenuSheet', cerrarMenuRequisitos],
     ['attachSheet', closeAttach],
