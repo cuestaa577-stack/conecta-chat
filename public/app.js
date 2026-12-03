@@ -8590,36 +8590,49 @@ const App = (() => {
   /* ---------------- reacciones, comentarios y compartir de las fotos ----------------
      Cada foto del inicio se comporta como una publicacion: se reacciona, se
      comenta y se comparte. Todo pasa por el servidor, que guarda y filtra. */
-  const FOTO_EMO = { meGusta: '👍', meEncanta: '❤️', meDivierte: '😂', meAsombra: '😮', meEntristece: '😢', meEnoja: '😠' };
+
+  /* Iconos dibujados a mano, en el mismo trazo que el resto de la app:
+     nada de emojis genericos. */
+  const ICO = {
+    pulgar: '<svg class="fs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10.5v9.2M7 10.5H4.4a1.4 1.4 0 00-1.4 1.4v6.4a1.4 1.4 0 001.4 1.4H7m0-9.2l3.3-6.1a1.7 1.7 0 013.1 1.2l-.8 3.4h5.1a2 2 0 011.97 2.35l-1 6.2a2 2 0 01-1.97 1.65H7"/></svg>',
+    burbuja: '<svg class="fs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.6a7.9 7.9 0 01-8 7.9 8.5 8.5 0 01-3.2-.6L4.6 20.5l1.2-4.1a7.7 7.7 0 01-1.3-4.4 7.9 7.9 0 018-7.9 7.9 7.9 0 018 7.5z"/><path d="M8.9 11.6h.01M12 11.6h.01M15.1 11.6h.01"/></svg>',
+    compartir: '<svg class="fs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5V3.8m0 0L8.2 7.6M12 3.8l3.8 3.8"/><path d="M5 13.4v5.4a1.6 1.6 0 001.6 1.6h10.8a1.6 1.6 0 001.6-1.6v-5.4"/></svg>',
+    enviar: '<svg class="fs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-7.5-5.2 16-3.1-6.3z"/><path d="M11.7 14.2L20 4.5"/></svg>',
+  };
 
   function fotoSocialHtml(f) {
-    const reac = f.reacciones || {};
     const total = Number(f.totalReacciones) || 0;
     const mia = f.miReaccion || '';
-    const emos = Object.keys(FOTO_EMO).filter((k) => Number(reac[k]) > 0).slice(0, 3).map((k) => FOTO_EMO[k]).join('');
     const coms = Array.isArray(f.comentarios) ? f.comentarios : [];
     const nCom = Number(f.totalComentarios) || 0;
     return '' +
       '<div class="fs-resumen">' +
-        '<span class="fs-emos">' + (emos || '') + '</span>' +
-        '<span class="fs-cuenta">' + (total ? total + (total === 1 ? ' reacción' : ' reacciones') : 'Sé el primero en reaccionar') + '</span>' +
+        (total
+          ? '<span class="fs-sello">' + ICO.pulgar + total + '</span>'
+          : '<span class="fs-sello vacio">' + ICO.pulgar + '</span>') +
+        '<span class="fs-cuenta">' + (total ? (total === 1 ? '1 reacción' : total + ' reacciones') : 'Sé el primero en reaccionar') + '</span>' +
         '<span class="fs-com-cuenta">' + (nCom ? nCom + (nCom === 1 ? ' comentario' : ' comentarios') : '') + '</span>' +
       '</div>' +
       '<div class="fs-acciones">' +
         '<button type="button" class="fs-btn' + (mia ? ' on' : '') + '" data-foto-accion="reaccion" data-tipo="meGusta">' +
-          (mia ? FOTO_EMO[mia] || '👍' : '👍') + ' ' + (mia ? 'Te gusta' : 'Me gusta') +
+          ICO.pulgar + '<span>' + (mia ? 'Te gusta' : 'Me gusta') + '</span>' +
         '</button>' +
-        '<button type="button" class="fs-btn" data-foto-accion="comentar">💬 Comentar</button>' +
-        '<button type="button" class="fs-btn" data-foto-accion="compartir">↗ Compartir</button>' +
+        '<button type="button" class="fs-btn" data-foto-accion="comentar">' +
+          ICO.burbuja + '<span>Comentar</span>' +
+        '</button>' +
+        '<button type="button" class="fs-btn" data-foto-accion="compartir">' +
+          ICO.compartir + '<span>Compartir</span>' +
+        '</button>' +
       '</div>' +
       '<div class="fs-coms"' + (coms.length ? '' : ' hidden') + '>' +
         coms.map((c) => '<div class="fs-com"><b>' + esc(c.nombre) + '</b><span>' + esc(c.texto) + '</span></div>').join('') +
       '</div>' +
       '<div class="fs-escribir">' +
         '<input class="fs-input" type="text" maxlength="300" placeholder="Escribe un comentario" data-foto-accion="escribir" />' +
-        '<button type="button" class="fs-enviar" data-foto-accion="enviar">Enviar</button>' +
+        '<button type="button" class="fs-enviar" data-foto-accion="enviar" aria-label="Enviar comentario">' + ICO.enviar + '</button>' +
       '</div>';
   }
+
 
   async function pintarFotos() {
     const figs = document.querySelectorAll('figure.foto[data-foto]');

@@ -3210,14 +3210,28 @@ body {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   font-size: 12.5px; color: #5b7290;
 }
-.fs-emos{ font-size: 14px; letter-spacing: -2px; }
+.fs-sello{
+  display: inline-flex; align-items: center; gap: 3px;
+  background: var(--navy); color: #fff; border-radius: 999px;
+  padding: 3px 8px 3px 6px; font-size: 11.5px; font-weight: 800;
+}
+.fs-sello .fs-ico{ width: 13px; height: 13px; stroke: #fff; }
+.fs-sello.vacio{ background: #dbe6f4; }
+.fs-sello.vacio .fs-ico{ stroke: #6b83a0; }
+.fs-ico{
+  width: 16px; height: 16px; flex-shrink: 0;
+  fill: none; stroke: currentColor; stroke-width: 1.9;
+  stroke-linecap: round; stroke-linejoin: round;
+}
 .fs-com-cuenta{ margin-left: auto; }
 .fs-acciones{ display: flex; gap: 6px; }
 .fs-btn{
-  flex: 1; border: 0; background: #eef4fc; color: var(--navy);
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 0; background: #eef4fc; color: var(--navy);
   font: 700 12.5px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   padding: 10px 6px; border-radius: 10px; cursor: pointer;
 }
+.fs-btn.on .fs-ico{ stroke: #fff; }
 .fs-btn.on{ background: var(--navy); color: #fff; }
 .fs-coms{ display: flex; flex-direction: column; gap: 6px; }
 .fs-com{
@@ -3231,7 +3245,8 @@ body {
   padding: 10px 12px; font-size: 13.5px; font-family: inherit; color: #10233c; background: #fff;
 }
 .fs-enviar{
+  display: inline-flex; align-items: center; justify-content: center;
   border: 0; background: var(--navy); color: #fff; border-radius: 10px;
-  padding: 0 14px; font: 700 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  cursor: pointer;
+  padding: 0 12px; cursor: pointer;
 }
+.fs-enviar .fs-ico{ width: 17px; height: 17px; stroke: #fff; }
