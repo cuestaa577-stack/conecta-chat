@@ -2298,6 +2298,52 @@ const App = (() => {
     }
   }
 
+  /* ---------------- otros trámites: carta médica, saberes y RIF ----------------
+     No son trámites de SAIME, así que no llevan el flujo completo: se abren en
+     el chat con el mensaje ya escrito y el precio, y el gestor sigue desde ahí. */
+  const TRAMITES_EXTRA = {
+    'carta-medica': {
+      nombre: 'Carta médica',
+      precio: 'COP 85.000',
+      detalle: 'Certificado Médico de Salud Integral (certificado médico vial). Acredita que estás apto física, visual y neurológicamente para conducir, y es obligatorio junto con la licencia ante el INTT.',
+    },
+    'certificado-saberes': {
+      nombre: 'Certificado de saberes',
+      precio: 'COP 95.000',
+      detalle: 'Documento del INTT que demuestra que aprobaste las pruebas teóricas y prácticas de conducción. Es requisito para tramitar la licencia por primera vez.',
+    },
+    'rif': {
+      nombre: 'RIF',
+      precio: 'COP 50.000',
+      detalle: 'Registro Único de Información Fiscal ante el SENIAT. Sirve para identificarte en trámites legales, bancarios, laborales y de propiedad.',
+    },
+  };
+
+  async function consultarExtra(key) {
+    const x = TRAMITES_EXTRA[key];
+    if (!x) return;
+    if (!state.token) { authTab('login'); return; }
+    const mensaje = 'Hola, quiero información sobre ' + x.nombre + ' (' + x.precio + '). ¿Me ayudan con el proceso?';
+    try {
+      const data = await api('/api/chats/start', { method: 'POST', body: JSON.stringify({}) });
+      await loadChats();
+      state.viewStack = ['homeView'];
+      await openChat(data.chat.id, false);
+      const chatId = data.chat.id;
+      setTimeout(() => {
+        try {
+          if (state.ws && state.ws.readyState === 1) {
+            state.ws.send(JSON.stringify({ type: 'message:send', chatId: chatId, text: mensaje }));
+          } else if (typeof encolarSinRed === 'function') {
+            encolarSinRed(chatId, mensaje);
+          }
+        } catch (e) {}
+      }, 600);
+    } catch (e) {
+      toast(e.message || 'No se pudo abrir el chat');
+    }
+  }
+
   /* ------------------------------ chats ------------------------------ */
   async function loadChats() {
     try {
@@ -8726,7 +8772,7 @@ const App = (() => {
   document.addEventListener('DOMContentLoaded', boot);
 
   return {
-    authTab, bioIdentificar, submitLogin, submitRegister, showAdminAuth, submitAdminLogin, submitRecover,
+    authTab, consultarExtra, bioIdentificar, submitLogin, submitRegister, showAdminAuth, submitAdminLogin, submitRecover,
     back, pickService, pickConfirm, pickModo, citaMes, pickCita, pickHora, continuarAgenda,
     __iconoSubtipo: iconoSubtipo,
     pickOption, pickGrade, continuarPrecio, pickBlood, guardarDatosFlow, startChat,

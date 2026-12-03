@@ -3250,3 +3250,12 @@ body {
   padding: 0 12px; cursor: pointer;
 }
 .fs-enviar .fs-ico{ width: 17px; height: 17px; stroke: #fff; }
+
+/* Otros trámites debajo de la cuadrícula principal */
+.svc-grid-extra{ margin-top: 10px; }
+.svc-card .svc-precio{
+  display: inline-block; margin-top: 6px;
+  background: #eef4fc; color: var(--navy);
+  font-size: 11.5px; font-weight: 800; letter-spacing: .02em;
+  padding: 4px 9px; border-radius: 999px;
+}
