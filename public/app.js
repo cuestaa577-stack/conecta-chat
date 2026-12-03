@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v10.8';
+  const APP_VERSION = 'v10.9';
 
   /* Marca del anuncio de Facebook, capturada AL CARGAR el script.
      ---------------------------------------------------------------------
@@ -122,9 +122,13 @@ const App = (() => {
     /* Antecedentes penales tiene precio propio en dolares y no depende del
        pais donde vive la persona: siempre se muestra el valor real. */
     if (s === 'antecedentes') return TARIFAS_ANTECEDENTES[String(subtype || '').toLowerCase()] || 0;
-    /* Carta medica, saberes y RIF tienen un valor fijo en COP, igual para todos
-       los paises: no dependen de la tabla por pais. */
-    if (SERVICES[s] && SERVICES[s].precioFijo) return SERVICES[s].precioFijo;
+    /* Carta medica, saberes y RIF tienen su valor en la moneda de cada pais.
+       Si el pais no esta en la lista, se consulta por el chat (0). */
+    if (SERVICES[s] && SERVICES[s].precios) {
+      const tablaPrecios = SERVICES[s].precios;
+      const clave = Object.keys(tablaPrecios).find((k) => k.toLowerCase() === pais.toLowerCase());
+      return clave ? tablaPrecios[clave] : 0;
+    }
     const tabla = TARIFAS_POR_PAIS[pais];
     if (!tabla) return 0;
     if (s === 'cedula') return tabla.cedula[String(subtype || '').toLowerCase()] || 0;
@@ -144,9 +148,11 @@ const App = (() => {
     if (String(service || '').toLowerCase() === 'antecedentes') {
       return 'USD $' + numeroConPuntos(monto) + '.00';
     }
-    /* Los tres tramites que van con la licencia se cobran en COP para todos. */
-    if (SERVICES[String(service || '').toLowerCase()] && SERVICES[String(service || '').toLowerCase()].precioFijo) {
-      return 'COP ' + numeroConPuntos(monto);
+    /* Carta medica, saberes y RIF se cobran en la moneda del pais de la persona. */
+    if (SERVICES[String(service || '').toLowerCase()] && SERVICES[String(service || '').toLowerCase()].precios) {
+      const m = monedaDe(country);
+      if (m === 'USD') return 'USD $' + numeroConPuntos(monto) + '.00';
+      return (m ? m + ' ' : '') + numeroConPuntos(monto);
     }
     const m = monedaDe(country);
     /* Ecuador cobra en dolares: signo $ y centavos, por ejemplo USD $25.00. */
@@ -271,21 +277,21 @@ const App = (() => {
     carta_medica: {
       title: 'Carta médica',
       sub: 'Certificado médico vial',
-      precioFijo: 85000,
+      precios: { Venezuela: 855, Colombia: 95000, Chile: 22500, Ecuador: 24, Peru: 88 },
       detalle: 'Certificado Médico de Salud Integral (certificado médico vial): acredita que la persona tiene las condiciones físicas, visuales y neurológicas aptas para conducir. Es obligatorio junto con la licencia ante el INTT.',
       options: [{ key: 'estandar', label: 'Certificado médico vial' }],
     },
     saberes: {
       title: 'Certificado de saberes',
       sub: 'Pruebas del INTT',
-      precioFijo: 95000,
+      precios: { Venezuela: 945, Colombia: 105000, Chile: 25000, Ecuador: 26, Peru: 97 },
       detalle: 'Documento oficial del INTT que demuestra que aprobaste las pruebas teóricas y prácticas de conducción. Es requisito obligatorio para tramitar la licencia de conducir por primera vez.',
       options: [{ key: 'estandar', label: 'Pruebas teóricas y prácticas' }],
     },
     rif: {
       title: 'RIF',
       sub: 'Registro fiscal, SENIAT',
-      precioFijo: 50000,
+      precios: { Venezuela: 495, Colombia: 55000, Chile: 13000, Ecuador: 14, Peru: 51 },
       detalle: 'Registro Único de Información Fiscal ante el SENIAT: es tu identificación tributaria y sirve para trámites legales, bancarios, laborales y de propiedad.',
       options: [{ key: 'estandar', label: 'Registro fiscal' }],
     },
@@ -1484,8 +1490,8 @@ const App = (() => {
     if (svc === 'antecedentes') {
       const vals = Object.keys(TARIFAS_ANTECEDENTES).map((k) => precioDeTramite('antecedentes', k, '', pais)).filter(Boolean);
       monto = vals.length ? Math.min.apply(null, vals) : 0;
-    } else if (SERVICES[svc] && SERVICES[svc].precioFijo) {
-      monto = SERVICES[svc].precioFijo;
+    } else if (SERVICES[svc] && SERVICES[svc].precios) {
+      monto = precioDeTramite(svc, '', '', pais);
     } else if (tabla) {
       const vals = Object.keys(tabla[svc] || {}).map((k) => (svc === 'cedula'
         ? precioDeTramite('cedula', k, '', pais)
