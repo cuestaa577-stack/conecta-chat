@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v11.8';
+  const APP_VERSION = 'v11.9';
 
   /* Marca del anuncio de Facebook, capturada AL CARGAR el script.
      ---------------------------------------------------------------------
@@ -456,7 +456,7 @@ const App = (() => {
     capa.className = 'bienvenida';
     capa.innerHTML = `
       <div class="bienvenida-card">
-        <img class="bienvenida-logo" src="icon-192.png" alt="" />
+        <img class="bienvenida-logo" src="app-icon-cedula-192.png?v=116" alt="" />
         <h2>Bienvenido a Trámites en Línea</h2>
         <p class="bienvenida-sub">Cédula, licencia y antecedentes penales sin colas ni vueltas. Un gestor te acompaña en todo el trámite.</p>
         <ul class="bienvenida-lista">

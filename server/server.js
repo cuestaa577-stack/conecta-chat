@@ -1444,10 +1444,10 @@ app.get('/version.json', (req, res) => {
 
 /* Portada con la direccion real en las etiquetas de vista previa: WhatsApp y los
    demas necesitan la URL completa de la imagen para mostrar el logo al compartir. */
-/* /compartir existe para tener una URL que Facebook nunca ha visto: guarda la
-   vista previa por URL, asi que la unica forma de que deje de mostrar la vieja
-   es compartir una direccion nueva. Sirve la misma portada. */
-const PAGINAS_COMPARTIR = ['/', '/index.html', '/tramites', '/registro', '/compartir'];
+/* /compartir y /compartir-cedula existen para tener una URL que Facebook nunca
+   ha visto: guarda la vista previa por URL, asi que la unica forma de que deje
+   de mostrar la vieja es compartir una direccion nueva. Sirven la misma portada. */
+const PAGINAS_COMPARTIR = ['/', '/index.html', '/tramites', '/registro', '/compartir', '/compartir-cedula'];
 
 app.get(PAGINAS_COMPARTIR, (req, res) => {
   /* En Render la conexion llega por proxy: el protocolo real viene en la cabecera. */
