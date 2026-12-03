@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v11.1';
+  const APP_VERSION = 'v11.2';
 
   /* Marca del anuncio de Facebook, capturada AL CARGAR el script.
      ---------------------------------------------------------------------
@@ -8645,8 +8645,112 @@ const App = (() => {
 
   try { iniciarToqueLargoChats(); } catch (e) {}
 
+  /* ---------------- Deslizar hacia abajo para actualizar ----------------
+     En la app instalada el contenido va dentro de un contenedor con su propio
+     scroll, asi que el gesto nativo de jalar hacia abajo no llega a ejecutarse.
+     Aqui se arma el gesto: se jala desde arriba del todo, aparece el aviso y al
+     soltar se busca si hay version nueva; si la hay se aplica sola y, si no, se
+     refrescan los datos y se avisa que todo esta al dia. */
+  const PTR_UMBRAL = 74;
+
+  function ptrContenedor() {
+    const vista = document.querySelector('.view.active');
+    if (!vista) return null;
+    return vista.querySelector('.scroll') || null;
+  }
+
+  function ptrPintar(estado, avance) {
+    const caja = document.getElementById('ptr');
+    if (!caja) return;
+    const txt = document.getElementById('ptrTxt');
+    const alto = Math.max(0, Math.min(PTR_UMBRAL * 1.2, avance));
+    caja.style.transform = 'translate(-50%, ' + (alto - 56) + 'px)';
+    caja.style.opacity = avance > 4 ? '1' : '0';
+    caja.classList.toggle('listo', avance >= PTR_UMBRAL);
+    caja.classList.toggle('cargando', estado === 'cargando');
+    if (txt) {
+      txt.textContent = estado === 'cargando'
+        ? 'Actualizando…'
+        : (avance >= PTR_UMBRAL ? 'Suelta para actualizar' : 'Desliza para actualizar');
+    }
+  }
+
+  async function ptrSoltar() {
+    ptrPintar('cargando', PTR_UMBRAL);
+    try {
+      versionRevisada = 0;
+      await comprobarVersionPublicada();
+      if (versionNueva) {
+        await aplicarActualizacion();
+        return;
+      }
+      if (state.token) {
+        try { await loadChats(); } catch (e) {}
+        try { await loadTramites(); } catch (e) {}
+        try { pintarSaludo(); } catch (e) {}
+        try { pintarMetaPortada(); } catch (e) {}
+      }
+      toast('Todo está al día');
+    } catch (e) {
+      toast('No se pudo actualizar. Revisa tu conexión', 'bad');
+    } finally {
+      setTimeout(() => ptrPintar('listo', 0), 260);
+    }
+  }
+
+  function inicializarDeslizarActualizar() {
+    let inicioY = 0;
+    let jalando = false;
+    let avance = 0;
+
+    const empezar = (y) => {
+      const caja = ptrContenedor();
+      if (!caja) return;
+      if (caja.scrollTop > 0) return;
+      inicioY = y;
+      jalando = true;
+      avance = 0;
+    };
+
+    const mover = (y) => {
+      if (!jalando) return;
+      const delta = y - inicioY;
+      if (delta <= 0) { avance = 0; ptrPintar('listo', 0); return; }
+      const caja = ptrContenedor();
+      if (caja && caja.scrollTop > 0) { jalando = false; avance = 0; ptrPintar('listo', 0); return; }
+      /* Se resiste el jalon: cuanto mas se tira, menos avanza el aviso. */
+      avance = Math.min(PTR_UMBRAL * 1.35, delta * 0.55);
+      ptrPintar('listo', avance);
+    };
+
+    const terminar = () => {
+      if (!jalando) return;
+      jalando = false;
+      const soltar = avance >= PTR_UMBRAL;
+      avance = 0;
+      if (soltar) ptrSoltar();
+      else ptrPintar('listo', 0);
+    };
+
+    document.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      empezar(e.touches[0].clientY);
+    }, { passive: true });
+
+    document.addEventListener('touchmove', (e) => {
+      if (!jalando || e.touches.length !== 1) return;
+      const y = e.touches[0].clientY;
+      if (y - inicioY > 0 && e.cancelable) e.preventDefault();
+      mover(y);
+    }, { passive: false });
+
+    document.addEventListener('touchend', terminar, { passive: true });
+    document.addEventListener('touchcancel', terminar, { passive: true });
+  }
+
   async function boot() {
     bindAuthKeys();
+    inicializarDeslizarActualizar();
     protegerTexto();
     /* Entrada de historial centinela: el boton atras del telefono se queda
        siempre dentro de la aplicacion (ver popstate). */

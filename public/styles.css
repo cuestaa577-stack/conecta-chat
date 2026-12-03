@@ -3259,3 +3259,44 @@ body {
   font-size: 11.5px; font-weight: 800; letter-spacing: .02em;
   padding: 4px 9px; border-radius: 999px;
 }
+
+/* ---------------- Deslizar hacia abajo para actualizar ----------------
+   Aviso del gesto: aparece arriba, se queda mientras se jala y gira mientras
+   actualiza. No tapa nada porque vive por encima de la barra. */
+.ptr {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -56px);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  background: #ffffff;
+  border: 1px solid var(--border, #dbe3ec);
+  border-radius: 999px;
+  box-shadow: 0 8px 22px rgba(11, 27, 58, .16);
+  color: var(--muted, #5a6572);
+  font-size: 12.5px;
+  font-weight: 700;
+  opacity: 0;
+  transition: opacity .18s ease, transform .12s ease;
+  pointer-events: none;
+  max-width: calc(100% - 28px);
+}
+.ptr b { font-weight: 800; white-space: nowrap; }
+.ptr-spin {
+  width: 15px; height: 15px; flex: 0 0 auto;
+  border-radius: 50%;
+  border: 2px solid #d7e2ee;
+  border-top-color: var(--blue, #1f5f9e);
+}
+.ptr.listo { color: var(--navy, #123c6b); border-color: #bcd8f5; }
+.ptr.listo .ptr-spin { border-top-color: var(--navy, #123c6b); }
+.ptr.cargando .ptr-spin { animation: ptrGiro .8s linear infinite; }
+@keyframes ptrGiro { to { transform: rotate(360deg); } }
+
+/* El rebote propio del navegador se desactiva: el gesto lo maneja la app. */
+html, body { overscroll-behavior-y: contain; }
+.scroll { overscroll-behavior-y: contain; }
