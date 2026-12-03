@@ -1,5 +1,5 @@
 /* Conecta Chat - service worker (instalable + lo mas reciente primero) */
-const CACHE = 'tramites-ve-v96';
+const CACHE = 'tramites-ve-v97';
 const ASSETS = [
   './', './index.html', './app-favicon-cedula-32.png', './app-favicon-cedula-16.png', './styles.css', './styles-soft.css', './styles-agenda.css', './app.js', './paises.js', './huella.js', './fileviewer.js', './manifest.json', './bg.jpg', './img/icon-cedula.png', './img/icon-licencia.png', './img/icon-antecedentes.png', './logos/saime.png', './logos/saime-email.png', './logos/intt.png', './logos/justicia.png', './logos/justicia-paz.svg', './app-icon-cedula-192.png', './app-icon-cedula-512.png', './app-touch-cedula.png', './og-cedula-2026.png', './badge-96.png', './banderas/ve.png', './banderas/cl.png', './banderas/ec.png', './banderas/co.png', './banderas/pe.png', './banderas/ar.png'
 ];

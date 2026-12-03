@@ -3445,3 +3445,15 @@ html, body { overscroll-behavior-y: contain; }
 .auth-card {
   margin: 0 auto 14px !important;
 }
+
+/* Datos de pago: un solo boton que copia todo, en vez de uno por cada dato. */
+.pago-copiar-todo {
+  width: 100%;
+  margin: 12px 0 4px;
+  padding: 14px;
+  border-radius: 14px;
+  font-size: 15.5px;
+  font-weight: 800;
+}
+.pago-fila { align-items: center; }
+.pago-fila .pago-v { flex: 1; min-width: 0; overflow-wrap: anywhere; }
