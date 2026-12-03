@@ -690,11 +690,15 @@
       <div class="req-marca-agua" aria-hidden="true">
         <img src="logos/justicia.png" alt="" />
       </div>
-      <p class="req-help">Para los antecedentes penales solo necesitamos tus datos. No hay foto, ni firma, ni huella.</p>
+      <p class="req-help" id="reqDatosAyuda">Para los antecedentes penales solo necesitamos tus datos. No hay foto, ni firma, ni huella.</p>
       <div class="req-form">
         <label class="req-field">
-          <span>Nombres y apellidos</span>
-          <input id="reqDatosNombre" autocomplete="name" maxlength="80" placeholder="Como aparece en tu cedula" />
+          <span>Nombres</span>
+          <input id="reqDatosNombre" autocomplete="given-name" maxlength="60" placeholder="Como aparece en tu cedula" />
+        </label>
+        <label class="req-field">
+          <span>Apellidos</span>
+          <input id="reqDatosApellidos" autocomplete="family-name" maxlength="60" placeholder="Como aparece en tu cedula" />
         </label>
         <label class="req-field">
           <span>Cedula de identidad</span>
@@ -704,27 +708,27 @@
           <span>Fecha de nacimiento</span>
           <input id="reqDatosNacimiento" type="date" />
         </label>
-        <label class="req-field">
+        <label class="req-field" data-extra="1">
           <span>Nacionalidad</span>
           <input id="reqDatosNacionalidad" maxlength="40" placeholder="Venezolana" value="Venezolana" />
         </label>
-        <label class="req-field">
+        <label class="req-field" data-extra="1">
           <span>Pais donde vives</span>
           <input id="reqDatosPais" maxlength="40" placeholder="Chile, Ecuador, Espana..." />
         </label>
-        <label class="req-field">
+        <label class="req-field" data-extra="1">
           <span>Telefono con codigo de pais</span>
           <input id="reqDatosTelefono" inputmode="tel" maxlength="24" placeholder="+56 9 1234 5678" />
         </label>
-        <label class="req-field">
+        <label class="req-field" data-extra="1">
           <span>Correo electronico</span>
           <input id="reqDatosCorreo" type="email" maxlength="80" placeholder="tucorreo@ejemplo.com" />
         </label>
-        <label class="req-field">
+        <label class="req-field" data-extra="1">
           <span>Direccion</span>
           <input id="reqDatosDireccion" maxlength="120" placeholder="Calle, numero, ciudad" />
         </label>
-        <label class="req-field">
+        <label class="req-field" data-extra="1">
           <span>Para que lo necesitas (opcional)</span>
           <input id="reqDatosMotivo" maxlength="120" placeholder="Trabajo, residencia, estudio..." />
         </label>

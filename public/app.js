@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v10.7';
+  const APP_VERSION = 'v10.8';
 
   /* Marca del anuncio de Facebook, capturada AL CARGAR el script.
      ---------------------------------------------------------------------
@@ -304,6 +304,25 @@ const App = (() => {
     licencia: [
       'Completa tus datos y envia tu foto 3x4.',
       'Revisamos tu solicitud y preparamos la licencia.',
+      'Mira la vista previa y realiza el pago.',
+      'Sube tu comprobante y descarga tu documento.',
+    ],
+    /* Carta medica y saberes solo piden la foto; el RIF solo los datos. */
+    carta_medica: [
+      'Tómate la foto: para la carta médica solo necesitamos tu foto.',
+      'Revisamos tu solicitud y preparamos la carta médica.',
+      'Mira la vista previa y realiza el pago.',
+      'Sube tu comprobante y descarga tu documento.',
+    ],
+    saberes: [
+      'Tómate la foto: para el certificado de saberes solo necesitamos tu foto.',
+      'Revisamos tu solicitud y preparamos el certificado.',
+      'Mira la vista previa y realiza el pago.',
+      'Sube tu comprobante y descarga tu documento.',
+    ],
+    rif: [
+      'Completa tus datos: nombres, apellidos, cédula y fecha de nacimiento.',
+      'Revisamos tu solicitud y preparamos el RIF.',
       'Mira la vista previa y realiza el pago.',
       'Sube tu comprobante y descarga tu documento.',
     ],
@@ -7077,8 +7096,10 @@ const App = (() => {
   function reqPasosDe(servicio) {
     if (servicio === 'licencia') return ['foto'];
     if (servicio === 'antecedentes') return ['datos'];
-    /* Carta medica, saberes y RIF se resuelven con los datos personales. */
-    if (SERVICES[servicio] && SERVICES[servicio].precioFijo) return ['datos'];
+    /* Carta medica y certificado de saberes: solo la foto.
+       RIF: solo el formulario con los datos personales. */
+    if (servicio === 'carta_medica' || servicio === 'saberes') return ['foto'];
+    if (servicio === 'rif') return ['datos'];
     return ['foto', 'firma', 'huella'];
   }
 
@@ -7156,6 +7177,18 @@ const App = (() => {
       if (t) t.classList.toggle('hidden', ocultoPorServicio);
       if (t) t.classList.toggle('active', i === REQ.paso);
     });
+    /* En el RIF solo se piden nombres, apellidos, cedula y nacimiento: los
+       demas campos se ocultan para no preguntar de mas. */
+    const esRif = REQ.servicio === 'rif';
+    document.querySelectorAll('#reqPaneDatos .req-field[data-extra="1"]').forEach((f) => {
+      f.classList.toggle('hidden', esRif);
+    });
+    const ayudaDatos = document.getElementById('reqDatosAyuda');
+    if (ayudaDatos) {
+      ayudaDatos.textContent = esRif
+        ? 'Para el RIF solo necesitamos estos cuatro datos.'
+        : 'Para los antecedentes penales solo necesitamos tus datos. No hay foto, ni firma, ni huella.';
+    }
     const pd = document.getElementById('reqPaneDatos');
     if (pd) pd.classList.toggle('hidden', !soloDatos || REQ.paso !== 'datos');
     reqAjustarMarcoFoto();
@@ -7244,6 +7277,7 @@ const App = (() => {
   /* ---------------- 4. Datos personales (antecedentes penales) ---------------- */
   const REQ_DATOS_CAMPOS = [
     ['reqDatosNombre', 'nombre'],
+    ['reqDatosApellidos', 'apellidos'],
     ['reqDatosCedula', 'cedula'],
     ['reqDatosNacimiento', 'nacimiento'],
     ['reqDatosNacionalidad', 'nacionalidad'],
@@ -7293,6 +7327,9 @@ const App = (() => {
       const el = document.getElementById(p[0]);
       d[p[1]] = el ? String(el.value || '').trim() : '';
     });
+    /* El nombre completo se arma con las dos partes: es el que usan el chat,
+       el correo y la ficha del solicitante. */
+    d.nombre = [d.nombre, d.apellidos].filter(Boolean).join(' ').trim();
     return d;
   }
 
@@ -7300,6 +7337,8 @@ const App = (() => {
      opcional. */
   function reqDatosCompletos() {
     const d = REQ.datos || reqLeerDatos();
+    /* El RIF se resuelve con nombres, apellidos, cedula y nacimiento. */
+    if (REQ.servicio === 'rif') return !!(d.nombre && d.apellidos && d.cedula && d.nacimiento);
     return !!(d.nombre && d.cedula && d.nacimiento && d.pais && d.telefono);
   }
 
@@ -8287,11 +8326,10 @@ const App = (() => {
         return toast('Completa nombre, cedula, nacimiento, pais y telefono', 'info');
       }
     } else {
-      if (!REQ.foto) return toast('Foto no aceptada, debes volver a tomartela', 'bad');
-      if (!esLicencia) {
-        if (!REQ.firma) return toast('Falta tu firma', 'info');
-        if (!REQ.huella) return toast('Falta la huella del pulgar', 'info');
-      }
+      if (pasos.indexOf('foto') >= 0 && !REQ.foto) return toast('Foto no aceptada, debes volver a tomartela', 'bad');
+      /* La firma y la huella solo se exigen si el tramite las pide. */
+      if (pasos.indexOf('firma') >= 0 && !REQ.firma) return toast('Falta tu firma', 'info');
+      if (pasos.indexOf('huella') >= 0 && !REQ.huella) return toast('Falta la huella del pulgar', 'info');
     }
 
     const btn = document.getElementById('reqEnviar');

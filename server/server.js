@@ -2519,6 +2519,7 @@ function entregarRequisitos(userId, chatId, datos) {
      no llevan foto, firma ni huella. */
   const datosPersonales = (d.datos && typeof d.datos === 'object') ? {
     nombre: String(d.datos.nombre || '').slice(0, 80),
+    apellidos: String(d.datos.apellidos || '').slice(0, 60),
     cedula: String(d.datos.cedula || '').slice(0, 20),
     nacimiento: String(d.datos.nacimiento || '').slice(0, 20),
     nacionalidad: String(d.datos.nacionalidad || '').slice(0, 40),
@@ -2528,7 +2529,9 @@ function entregarRequisitos(userId, chatId, datos) {
     direccion: String(d.datos.direccion || '').slice(0, 120),
     motivo: String(d.datos.motivo || '').slice(0, 120),
   } : null;
-  if (esAntecedentes) {
+  /* El RIF y los antecedentes se resuelven con los datos; los demas piden foto. */
+  const esSoloDatos = esAntecedentes || servicio === 'rif';
+  if (esSoloDatos) {
     if (!datosPersonales || !datosPersonales.nombre || !datosPersonales.cedula) {
       return { ok: false, error: 'Faltan los datos personales' };
     }
@@ -2549,7 +2552,13 @@ function entregarRequisitos(userId, chatId, datos) {
     type: 'requisitos_entrega',
     text: esAntecedentes
       ? 'Datos personales enviados para antecedentes penales'
-      : (esLicencia ? 'Requisitos enviados: foto 3x4' : 'Requisitos enviados: foto, firma y huella'),
+      : (servicio === 'rif'
+        ? 'Datos personales enviados para el RIF'
+        : (servicio === 'carta_medica'
+          ? 'Foto enviada para la carta médica'
+          : (servicio === 'saberes'
+            ? 'Foto enviada para el certificado de saberes'
+            : (esLicencia ? 'Requisitos enviados: foto 3x4' : 'Requisitos enviados: foto, firma y huella')))),
     entregaId: entrega.id,
     foto: foto,
     firma: firma,
@@ -2582,7 +2591,11 @@ function entregarRequisitos(userId, chatId, datos) {
       title: 'Requisitos recibidos',
       body: esAntecedentes
         ? 'Una persona envio sus datos personales para antecedentes penales.'
-        : (esLicencia ? 'Una persona envio su foto 3x4.' : 'Una persona envio foto, firma y huella.'),
+        : (servicio === 'rif'
+          ? 'Una persona envio sus datos personales para el RIF.'
+          : (servicio === 'carta_medica' || servicio === 'saberes'
+            ? 'Una persona envio la foto para su tramite.'
+            : (esLicencia ? 'Una persona envio su foto 3x4.' : 'Una persona envio foto, firma y huella.'))),
       url: './?chat=' + chat.id,
       tag: 'req:' + chat.id,
     });
