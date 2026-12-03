@@ -1,7 +1,7 @@
 const App = (() => {
   // Version visible de la app (subirla junto con el cache del service worker).
   // v2.1: iconos profesionales, navegacion con historial real, logos institucionales, perfil con foto y eliminar cuenta, acceso por correo, sin video ni microfono.
-  const APP_VERSION = 'v10.6';
+  const APP_VERSION = 'v10.7';
 
   /* Marca del anuncio de Facebook, capturada AL CARGAR el script.
      ---------------------------------------------------------------------
@@ -139,16 +139,10 @@ const App = (() => {
   function precioEtiqueta(monto, country, service) {
     if (!monto) return '';
     /* Los antecedentes penales se cobran en dolares: el valor no cambia con el
-       pais de la persona, asi que la etiqueta lleva USD. */
+       pais de la persona, asi que la etiqueta lleva USD. Se muestra SOLO el
+       valor real: sin la conversion aproximada a la moneda del pais. */
     if (String(service || '').toLowerCase() === 'antecedentes') {
-      const pais = String(country === undefined ? (state.me && state.me.country) : country || '').trim();
-      const cambio = CAMBIO_USD[pais] || 0;
-      const base = 'USD $' + numeroConPuntos(monto) + '.00';
-      if (!cambio || cambio === 1) return base;
-      const m = monedaDe(pais);
-      if (!m) return base;
-      const aprox = Math.round((monto * cambio) / 10) * 10;
-      return base + ' (aprox. ' + m + ' ' + numeroConPuntos(aprox) + ')';
+      return 'USD $' + numeroConPuntos(monto) + '.00';
     }
     /* Los tres tramites que van con la licencia se cobran en COP para todos. */
     if (SERVICES[String(service || '').toLowerCase()] && SERVICES[String(service || '').toLowerCase()].precioFijo) {
