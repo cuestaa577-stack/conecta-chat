@@ -3471,3 +3471,14 @@ html, body { overscroll-behavior-y: contain; }
 }
 #tirarActualizar.visible{ transform: translate(-50%, 0); opacity: 1; }
 #tirarActualizar.listo{ background: #17487a; }
+
+/* Boton para compartir cada foto de la galeria: manda el enlace del sitio,
+   asi la vista previa sale con la imagen y el titulo de la aplicacion. */
+.foto-compartir {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; border: 0; border-top: 1px solid var(--border);
+  background: #ffffff; padding: 11px 14px;
+  font-size: 13px; font-weight: 700; color: var(--navy); cursor: pointer;
+}
+.foto-compartir svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.foto-compartir:active { background: var(--blue-soft); }
