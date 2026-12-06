@@ -4,7 +4,7 @@
    trámites, sin tocar nada de las demás personas. */
 (function () {
   var CLAVE = 'tve_pais_admin';
-  var PAISES = ['Venezuela', 'Colombia', 'Chile', 'Ecuador', 'Peru', 'Argentina', 'Estados Unidos', 'Otro'];
+  var PAISES = ['Venezuela', 'Colombia', 'Chile', 'Ecuador', 'Peru', 'Argentina', 'Otro'];
 
   function leer(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function meCache() { try { return JSON.parse(localStorage.getItem('tve_me') || 'null'); } catch (e) { return null; } }
