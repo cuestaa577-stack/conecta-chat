@@ -648,18 +648,15 @@
       </div>
       <canvas id="reqFotoCanvas" class="req-foto-canvas hidden"></canvas>
       <div class="req-row">
-        <button class="btn primary" id="reqBtnCamara" onclick="App.reqEncenderCamara()">Abrir cámara</button>
-        <button class="btn ghost hidden" id="reqBtnTomar" onclick="App.reqTomarFoto()">Tomar foto</button>
-        <!-- Va entre "Tomar foto" y "Voltear camara": si la foto sale mal se
-             repite ahi mismo, sin cerrar la hoja ni volver a empezar. -->
+        <!-- La foto se toma con la camara del propio telefono: al pulsar se abre
+             la app de camara del celular y la foto vuelve ya recortada. -->
+        <button class="btn primary" id="reqBtnTomar" onclick="document.getElementById('reqFotoArchivo').click()">Tomar foto</button>
         <button class="btn ghost hidden" id="reqBtnRepetir" onclick="App.reqRepetirFoto()">Repetir foto</button>
+        <button class="btn ghost hidden" id="reqBtnCamara" onclick="App.reqEncenderCamara()">Abrir cámara</button>
         <button class="btn ghost hidden" id="reqBtnFondo" onclick="App.reqVoltearCamara()">Voltear cámara</button>
-        <!-- Si el navegador no deja abrir la cámara, la persona puede tomarse la
-             foto con la cámara del teléfono. Nunca se queda sin poder seguir. -->
-        <button class="btn ghost" id="reqBtnArchivo" onclick="document.getElementById('reqFotoArchivo').click()">Usar cámara del teléfono</button>
         <input id="reqFotoArchivo" type="file" accept="image/*" capture="user" class="hidden" onchange="App.reqFotoDeArchivo(this)" />
       </div>
-      <p class="req-note muted" id="reqFotoNota">Primero pulsa Abrir cámara y autoriza el permiso; después pulsa Tomar foto.</p>
+      <p class="req-note muted" id="reqFotoNota">Pulsa Tomar foto: se abre la cámara de tu teléfono y la foto vuelve sola, con el fondo blanco.</p>
     </div>
 
     <!-- 2. FIRMA -->
