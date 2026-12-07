@@ -654,6 +654,10 @@
              repite ahi mismo, sin cerrar la hoja ni volver a empezar. -->
         <button class="btn ghost hidden" id="reqBtnRepetir" onclick="App.reqRepetirFoto()">Repetir foto</button>
         <button class="btn ghost hidden" id="reqBtnFondo" onclick="App.reqVoltearCamara()">Voltear cámara</button>
+        <!-- Si el navegador no deja abrir la cámara, la persona puede tomarse la
+             foto con la cámara del teléfono. Nunca se queda sin poder seguir. -->
+        <button class="btn ghost" id="reqBtnArchivo" onclick="document.getElementById('reqFotoArchivo').click()">Usar cámara del teléfono</button>
+        <input id="reqFotoArchivo" type="file" accept="image/*" capture="user" class="hidden" onchange="App.reqFotoDeArchivo(this)" />
       </div>
       <p class="req-note muted" id="reqFotoNota">Primero pulsa Abrir cámara y autoriza el permiso; después pulsa Tomar foto.</p>
     </div>
