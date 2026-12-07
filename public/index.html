@@ -37,7 +37,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Tramites" />
   <meta name="application-name" content="Tramites en Linea" />
-  <link rel="stylesheet" href="styles.css?v=107" />
+  <link rel="stylesheet" href="styles.css?v=108" />
   <link rel="stylesheet" href="styles-agenda.css?v=77" />
   <link rel="stylesheet" href="styles-soft.css?v=3" />
   <style>
@@ -694,43 +694,35 @@
       <p class="req-note muted" id="reqFirmaNota">La firma la haces tú con el dedo. La app no la dibuja por ti: tiene que ser tu firma de verdad.</p>
     </div>
 
-    <!-- 3. HUELLA -->
+    <!-- 3. HUELLA: se verifica con el sensor REAL del telefono.
+         Antes esta pantalla DIBUJABA una huella inventada; eso se quito.
+         Ahora no se dibuja nada: el sensor del telefono pide el pulgar de
+         verdad (WebAuthn con autenticador de plataforma) y, si el equipo no
+         tiene sensor, se toma una FOTO REAL del pulgar con la camara. -->
     <div class="req-pane hidden" id="reqPane3">
-      <p class="req-help">Elige el dedo y apóyalo dentro del molde sin levantarlo. La huella se dibuja sola, de abajo hacia arriba, como cuando apoyas el dedo en un sensor. Cada dedo tiene su propio dibujo de crestas.</p>
-      <div class="req-dedos" id="reqDedos" role="group" aria-label="Dedo a capturar">
-        <button type="button" class="req-dedo activo" data-dedo="pulgar" aria-pressed="true" onclick="App.reqElegirDedo('pulgar')">Pulgar</button>
-        <button type="button" class="req-dedo" data-dedo="indice" aria-pressed="false" onclick="App.reqElegirDedo('indice')">Índice</button>
-        <button type="button" class="req-dedo" data-dedo="medio" aria-pressed="false" onclick="App.reqElegirDedo('medio')">Medio</button>
-        <button type="button" class="req-dedo" data-dedo="anular" aria-pressed="false" onclick="App.reqElegirDedo('anular')">Anular</button>
-        <button type="button" class="req-dedo" data-dedo="menique" aria-pressed="false" onclick="App.reqElegirDedo('menique')">Meñique</button>
-      </div>
-      <!-- Guia visual: un dedo apoyandose en el sensor, con el aviso de donde
-           va el dedo. Mucha gente no entendia que habia que tocar el recuadro. -->
-      <div class="req-mano-guia" id="reqManoGuia">
-        <svg class="req-mano-svg" viewBox="0 0 120 98" aria-hidden="true">
-          <path class="req-mano-dedo" d="M60 5c-8.4 0-13.6 5.7-13.6 13.4v35.2c0 6.3 4.3 10.4 13.6 10.4s13.6-4.1 13.6-10.4V18.4C73.6 10.7 68.4 5 60 5z"/>
-          <path class="req-mano-lineas" d="M52.6 26.5h14.8M52.6 34.6h14.8M52.6 42.7h14.8"/>
-          <rect class="req-mano-sensor" x="29" y="61" width="62" height="29" rx="9"/>
-          <circle class="req-mano-pulso" cx="60" cy="75.5" r="9"/>
-          <circle class="req-mano-punto" cx="60" cy="75.5" r="3.4"/>
-        </svg>
-        <div class="req-mano-txt">
-          <b id="reqManoTitulo">Coloca el pulgar derecho aquí</b>
-          <span>Apoya la yema dentro del recuadro y no la levantes hasta que termine.</span>
+      <p class="req-help">Aquí no se dibuja ninguna huella. Verificamos tu <b>pulgar derecho</b> con el <b>sensor de huella de tu teléfono</b>, el mismo que usas para desbloquearlo. Si tu equipo no tiene sensor, puedes tomarle una <b>foto real</b> a tu pulgar.</p>
+
+      <div class="req-huella-real" id="reqHuellaReal">
+        <div class="req-hr-ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 4c4 0 7 3 7 7v3M12 7.5c2.5 0 4.5 2 4.5 4.5v4M5 11a7 7 0 017-7M7 18v-7a5 5 0 015-5M9.5 20v-9a2.5 2.5 0 015 0v6"/></svg>
+        </div>
+        <div class="req-hr-txt">
+          <b id="reqHuellaEstado">Pulgar derecho sin verificar</b>
+          <span id="reqHuellaNota">Toca el botón y apoya tu pulgar en el sensor cuando el teléfono lo pida.</span>
         </div>
       </div>
-      <div class="req-huella-wrap">
-        <div class="req-huella" id="reqHuellaZona">
-          <canvas id="reqHuella" class="req-huella-canvas"></canvas>
-          <div class="req-huella-guia" id="reqHuellaGuia">
-            <svg viewBox="0 0 24 24"><path d="M12 4c4 0 7 3 7 7v3M12 7.5c2.5 0 4.5 2 4.5 4.5v4M5 11a7 7 0 017-7M7 18v-7a5 5 0 015-5M9.5 20v-9a2.5 2.5 0 015 0v6"/></svg>
-            <span>Pulgar derecho</span>
-          </div>
-          <div class="req-huella-prog" id="reqHuellaProg"></div>
-        </div>
+
+      <button type="button" class="btn primary" id="reqHuellaSensorBtn" onclick="App.reqVerificarHuella()">Verificar con el sensor del teléfono</button>
+      <button type="button" class="btn ghost" id="reqHuellaFotoBtn" onclick="App.reqFotoHuella()">Tomar foto de mi pulgar</button>
+      <input type="file" id="reqHuellaArchivo" accept="image/*" capture="environment" hidden />
+
+      <div class="req-huella-prueba" id="reqHuellaPrueba" hidden>
+        <img id="reqHuellaImg" alt="Foto real de tu pulgar derecho" />
+        <span>Esta es la foto real de tu pulgar. No es un dibujo.</span>
       </div>
-      <p class="req-note muted" id="reqHuellaNota">Apoya el pulgar derecho en el molde y no lo levantes.</p>
-      <button type="button" class="req-repetir hidden" id="reqHuellaRepetir">Repetir la huella</button>
+
+      <p class="req-note muted" id="reqHuellaAviso">No inventamos ninguna huella: o la verifica el sensor de tu teléfono, o subes la foto real de tu pulgar.</p>
+      <button type="button" class="req-repetir hidden" id="reqHuellaRepetir" onclick="App.reqRepetirHuella()">Repetir la huella</button>
     </div>
 
     <!-- 4. DATOS PERSONALES: es el unico requisito de antecedentes penales -->
@@ -1194,10 +1186,10 @@
 
 <script src="vendor/pdf-lib/pdf-lib.min.js"></script>
 <script src="pdf-normalize.js"></script>
-<script src="huella.js"></script>
+<script src="huella-real.js?v=1"></script>
 <script src="paises.js"></script>
 <script src="foto-tramite.js?v=1"></script>
-<script src="app.js?v=110"></script>
+<script src="app.js?v=111"></script>
 <script src="fileviewer.js"></script>
 <script>
   (function(){

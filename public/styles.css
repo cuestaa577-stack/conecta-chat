@@ -3578,3 +3578,33 @@ html, body { overscroll-behavior-y: contain; }
 }
 /* Sin barra inferior el contenido no necesita tanto aire al final */
 body.modo-invitado #homeView .scroll{ padding-bottom:26px; }
+
+/* --- Huella REAL: nada de dibujos. Sensor del telefono o foto real. --- */
+.req-huella-real {
+  display: flex; align-items: center; gap: 12px;
+  background: #f4f8ff; border: 1.5px solid #d8e6fb; border-radius: 16px;
+  padding: 14px; margin: 12px 0;
+}
+.req-huella-real.ok { background: #eefaf1; border-color: #bfe8cb; }
+.req-hr-ic {
+  width: 46px; height: 46px; flex: 0 0 46px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  background: #fff; border: 1px solid #d8e6fb;
+}
+.req-huella-real.ok .req-hr-ic { border-color: #bfe8cb; }
+.req-hr-ic svg { width: 26px; height: 26px; fill: none; stroke: #1d5daf; stroke-width: 1.9; stroke-linecap: round; }
+.req-huella-real.ok .req-hr-ic svg { stroke: #1f8a4c; }
+.req-hr-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.req-hr-txt b { font-size: 14.5px; color: #12325c; }
+.req-hr-txt span { font-size: 12.5px; color: #5b6f88; line-height: 1.35; }
+.req-huella-prueba {
+  margin: 12px 0; padding: 10px; border-radius: 16px;
+  background: #fff; border: 1px solid #e2ebf7; text-align: center;
+}
+.req-huella-prueba img {
+  display: block; width: 100%; max-width: 260px; margin: 0 auto 8px;
+  border-radius: 12px; border: 1px solid #e2ebf7;
+}
+.req-huella-prueba span { font-size: 12px; color: #5b6f88; }
+#reqHuellaSensorBtn { margin-top: 4px; }
+#reqHuellaFotoBtn { margin-top: 8px; }
