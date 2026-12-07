@@ -997,6 +997,27 @@ body.has-notif #chatMessages { padding-bottom: calc(var(--stack-h, 0px) + 24px);
 }
 .req-entrega-grid figcaption { font-size: 12px; text-align: center; opacity: .75; margin-top: 2px; }
 
+/* Un solo marco de foto: antes habia dos (original y resultado) y la gente no
+   sabia cual se enviaba. Ahora se ve una sola foto y un boton para alternar. */
+.req-foto-solo { display: block; }
+.req-foto-solo .req-foto-wrap {
+  width: 100%; aspect-ratio: 1 / 1; max-height: 340px; margin: 0 auto;
+}
+.req-foto-solo .req-foto-wrap.foto-3x4 {
+  aspect-ratio: 3 / 4; width: auto; height: 340px; max-height: none;
+}
+.req-foto-estado {
+  position: absolute; left: 8px; bottom: 8px; z-index: 2;
+  padding: 4px 10px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 700; letter-spacing: .02em;
+  background: rgba(11, 27, 58, .8); color: #fff;
+  pointer-events: none;
+}
+.req-foto-estado.ok { background: #0f7a3d; }
+.req-foto-estado.aviso { background: #8a5a00; }
+.req-foto-estado.cargando { background: #0b3d91; }
+.req-foto-estado[hidden] { display: none; }
+
 .req-foto-par { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
 .req-foto-par .req-foto-wrap { max-height: 300px; }
 /* Los dos marcos del par tienen SIEMPRE el mismo tamano: antes el 3x4 solo se
@@ -3482,3 +3503,55 @@ html, body { overscroll-behavior-y: contain; }
 }
 .foto-compartir svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .foto-compartir:active { background: var(--blue-soft); }
+
+/* ================= MODO INVITADO: portada publica ================= */
+.guest-acciones{ display:flex; align-items:center; gap:8px; }
+.guest-btn{
+  border:1px solid var(--border,#dbe4f0); background:#fff; color:var(--navy,#1d5daf);
+  font:700 12.5px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  padding:9px 13px; border-radius:999px; cursor:pointer; white-space:nowrap;
+  transition:transform .12s ease, background .15s ease;
+}
+.guest-btn:active{ transform:scale(.97); }
+.guest-btn-crear{ background:var(--navy,#1d5daf); border-color:var(--navy,#1d5daf); color:#fff; }
+.guest-btn-crear:active{ background:#17487a; }
+
+.guest-bienvenida{
+  margin:12px 14px 4px; padding:16px 16px 14px; border-radius:18px;
+  background:linear-gradient(160deg,#eef5ff 0%,#ffffff 70%);
+  border:1px solid #dce8fb; box-shadow:0 6px 18px rgba(29,93,175,.07);
+}
+.gb-titulo{ font:800 15.5px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:#14345c; }
+.gb-texto{ margin:7px 0 12px; font-size:13px; line-height:1.5; color:#4a5f7a; }
+.gb-pasos{ display:flex; flex-direction:column; gap:8px; }
+.gb-paso{ display:flex; align-items:center; gap:10px; font-size:13px; font-weight:600; color:#26405f; }
+.gb-num{
+  flex:0 0 auto; width:22px; height:22px; border-radius:50%;
+  display:grid; place-items:center; background:var(--navy,#1d5daf); color:#fff;
+  font:800 11.5px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+}
+
+/* ================= REGISTRO: guia y motivo ================= */
+.registro-motivo{
+  margin:0 0 14px; padding:12px 14px; border-radius:14px;
+  background:#eef5ff; border:1px solid #cfe0fa; color:#14345c;
+  font-size:13px; line-height:1.5;
+}
+.registro-motivo b{ color:#0f2c50; }
+.registro-guia{
+  margin:0 0 16px; padding:14px 16px; border-radius:16px;
+  background:#f7fafd; border:1px solid #e3ebf5;
+}
+.rg-titulo{ font:800 13.5px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:#14345c; }
+.rg-lista{ margin:10px 0 0; padding:0 0 0 18px; }
+.rg-lista li{ font-size:12.8px; line-height:1.5; color:#3f5673; margin-bottom:6px; }
+.rg-lista li b{ color:#1b3a5f; }
+.rg-nota{ margin:10px 0 0; font-size:12px; line-height:1.45; color:#6b7f99; }
+
+/* ================= FLUJO: barra de progreso ================= */
+.flujo-progreso{ margin:0 0 14px; padding:11px 13px; border-radius:14px; background:#f2f7fd; border:1px solid #e0eaf7; }
+.fp-cab{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
+.fp-paso{ font:800 11.5px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--navy,#1d5daf); text-transform:uppercase; letter-spacing:.03em; }
+.fp-tit{ font:700 12.5px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:#3f5673; text-align:right; }
+.fp-barra{ height:6px; border-radius:999px; background:#dbe7f6; overflow:hidden; }
+.fp-barra i{ display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,#1d5daf,#3f8ae0); transition:width .25s ease; }

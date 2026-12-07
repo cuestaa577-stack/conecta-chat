@@ -37,7 +37,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Tramites" />
   <meta name="application-name" content="Tramites en Linea" />
-  <link rel="stylesheet" href="styles.css?v=105" />
+  <link rel="stylesheet" href="styles.css?v=106" />
   <link rel="stylesheet" href="styles-agenda.css?v=77" />
   <link rel="stylesheet" href="styles-soft.css?v=3" />
   <style>
@@ -130,6 +130,17 @@
 
     <!-- Crear cuenta con cedula -->
     <div id="registerPanel" class="hidden">
+      <div class="registro-motivo" id="registroMotivo" hidden></div>
+      <div class="registro-guia">
+        <div class="rg-titulo">Solo necesitas esto (2 minutos)</div>
+        <ol class="rg-lista">
+          <li><b>Nombres y apellidos completos</b>, tal como están en tu cédula.</li>
+          <li><b>Número de cédula</b> y <b>fecha de nacimiento</b>.</li>
+          <li><b>Celular del país donde estás</b>: debe ser del mismo país desde donde te registras.</li>
+          <li><b>Una contraseña</b> de 8 caracteres o más. Guárdala: es tu única llave de entrada.</li>
+        </ol>
+        <p class="rg-nota">No se puede crear la cuenta desde un país y poner un teléfono de otro. Lo verificamos automáticamente para proteger tu trámite.</p>
+      </div>
       <label class="field"><span>Nombres</span><input id="regNombres" type="text" autocomplete="given-name" autocapitalize="words" placeholder="Tus nombres" /></label>
       <label class="field"><span>Apellidos</span><input id="regApellidos" type="text" autocomplete="family-name" autocapitalize="words" placeholder="Tus apellidos" /></label>
       <label class="field"><span>Cédula de identidad</span><input id="regCedula" type="text" inputmode="numeric" autocomplete="off" placeholder="V-12345678" /></label>
@@ -229,6 +240,10 @@
         <div class="brand-sub">Cédula, licencia y antecedentes penales</div>
       </div>
       <div class="top-actions">
+        <div class="guest-acciones" id="guestTopActions" hidden>
+          <button type="button" class="guest-btn guest-btn-entrar" onclick="App.irALogin()">Entrar</button>
+          <button type="button" class="guest-btn guest-btn-crear" onclick="App.irARegistro()">Crear cuenta</button>
+        </div>
 
         <button class="iconbtn" onclick="App.openChats()" title="Conversaciones" id="chatsBtn">
           <svg viewBox="0 0 24 24" class="ico"><path d="M20.5 14.4a3 3 0 01-3 3H8.2L3.5 21V6.6a3 3 0 013-3h11a3 3 0 013 3z"/><path d="M8.3 9.3h.01M12 9.3h.01M15.7 9.3h.01"/></svg>
@@ -240,6 +255,16 @@
 
     <div class="scroll">
       <h2 id="homeGreeting" class="home-greeting" style="display: none;"></h2>
+
+      <div class="guest-bienvenida" id="guestBienvenida" hidden>
+        <div class="gb-titulo">Bienvenido. Puedes ver todo sin registrarte</div>
+        <p class="gb-texto">Aquí ves los trámites, los precios, el horario y las instituciones. Cuando elijas un trámite te pediremos crear tu cuenta: es rápido, gratis y solo una vez.</p>
+        <div class="gb-pasos">
+          <div class="gb-paso"><span class="gb-num">1</span><span>Mira la información</span></div>
+          <div class="gb-paso"><span class="gb-num">2</span><span>Elige tu trámite</span></div>
+          <div class="gb-paso"><span class="gb-num">3</span><span>Crea tu cuenta y sigue los pasos</span></div>
+        </div>
+      </div>
 
       <div class="home-banner">
         <div class="hb-fila">
@@ -310,7 +335,7 @@
         </button>
       </div>
 
-      <div class="mis-soft">
+      <div class="mis-soft" id="misSoftWrap">
         <div class="ms-titulo">Mis trámites</div>
         <div id="misSoftLista"></div>
       </div>
@@ -628,34 +653,30 @@
     <!-- 1. FOTO -->
     <div class="req-pane" id="reqPane1">
       <p class="req-help">Ponte de frente, con luz y sin gorra. La aplicación te separa del fondo y te lo deja blanco: no se recorta tu cara.</p>
-      <div class="req-foto-par">
-        <div class="req-foto-wrap">
+      <div class="req-foto-solo">
+        <div class="req-foto-wrap" id="reqFotoWrap">
           <video id="reqVideo" playsinline muted autoplay hidden></video>
-          <!-- Foto recien tomada: ocupa el marco y tapa el aviso de "sin foto".
-               Asi no queda el icono de camara ni el texto encima de la foto. -->
-          <img id="reqFotoOriginal" class="req-foto-blanca" alt="Foto tomada" hidden />
+          <img id="reqFotoBlanca" class="req-foto-blanca" alt="Foto del trámite" hidden />
           <div class="req-foto-vacio" id="reqFotoVacio">
             <svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 016.5 6h1.2l1-1.6h6.6L16.3 6h1.2A2.5 2.5 0 0120 8.5v8A2.5 2.5 0 0117.5 19h-11A2.5 2.5 0 014 16.5z"/><circle cx="12" cy="12.3" r="3.2"/></svg>
-            <span id="reqFotoVacioTxt">Sin foto todavia</span>
+            <span id="reqFotoVacioTxt">Sin foto todavía</span>
           </div>
-        </div>
-        <div class="req-foto-wrap req-foto-resultado">
-          <img id="reqFotoBlanca" class="req-foto-blanca" alt="Foto con fondo blanco" hidden />
-          <div class="req-foto-vacio" id="reqFotoBlancaVacia">
-            <span>Fondo blanco</span>
-          </div>
+          <div class="req-foto-estado" id="reqFotoEstado" hidden></div>
         </div>
       </div>
       <canvas id="reqFotoCanvas" class="req-foto-canvas hidden"></canvas>
       <div class="req-row">
-        <!-- La foto se toma con la camara del propio telefono: al pulsar se abre
-             la app de camara del celular y la foto vuelve ya recortada. -->
+        <!-- Tomar foto abre la cámara del teléfono. La galería es el plan B:
+             si la cámara falla, la persona puede elegir una foto guardada. -->
         <button class="btn primary" id="reqBtnTomar" onclick="document.getElementById('reqFotoArchivo').click()">Tomar foto</button>
-        <button class="btn ghost hidden" id="reqBtnRepetir" onclick="App.reqRepetirFoto()">Repetir foto</button>
-        <button class="btn ghost hidden" id="reqBtnCamara" onclick="App.reqEncenderCamara()">Abrir cámara</button>
-        <button class="btn ghost hidden" id="reqBtnFondo" onclick="App.reqVoltearCamara()">Voltear cámara</button>
-        <input id="reqFotoArchivo" type="file" accept="image/*" capture="user" class="hidden" onchange="App.reqFotoDeArchivo(this)" />
+        <button class="btn ghost" id="reqBtnGaleria" onclick="document.getElementById('reqFotoGaleria').click()">Elegir de galería</button>
       </div>
+      <div class="req-row">
+        <button class="btn ghost hidden" id="reqBtnFondo" onclick="App.reqAlternarFondo()">Ver mi foto original</button>
+        <button class="btn ghost hidden" id="reqBtnRepetir" onclick="App.reqRepetirFoto()">Repetir foto</button>
+      </div>
+      <input id="reqFotoArchivo" type="file" accept="image/*" capture="user" class="hidden" onchange="App.reqFotoDeArchivo(this)" />
+      <input id="reqFotoGaleria" type="file" accept="image/*" class="hidden" onchange="App.reqFotoDeArchivo(this)" />
       <p class="req-note muted" id="reqFotoNota">Pulsa Tomar foto: se abre la cámara de tu teléfono y la foto vuelve sola, con el fondo blanco.</p>
     </div>
 
@@ -1174,7 +1195,8 @@
 <script src="pdf-normalize.js"></script>
 <script src="huella.js"></script>
 <script src="paises.js"></script>
-<script src="app.js?v=105"></script>
+<script src="foto-tramite.js?v=1"></script>
+<script src="app.js?v=107"></script>
 <script src="fileviewer.js"></script>
 <script>
   (function(){
