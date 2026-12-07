@@ -37,7 +37,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Tramites" />
   <meta name="application-name" content="Tramites en Linea" />
-  <link rel="stylesheet" href="styles.css?v=106" />
+  <link rel="stylesheet" href="styles.css?v=107" />
   <link rel="stylesheet" href="styles-agenda.css?v=77" />
   <link rel="stylesheet" href="styles-soft.css?v=3" />
   <style>
@@ -287,12 +287,12 @@
       <div class="hero">
         <h2>INFÓRMATE DE TU TRÁMITE</h2>
         <p class="muted">Elige una opción y te guiamos paso a paso.</p>
-        <div class="trust-row">
+        <div class="trust-row" id="trustRow">
           <span class="trust"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5.4c0 4.2-2.9 7.7-7 8.6-4.1-.9-7-4.4-7-8.6V6z"/><path d="M9.2 11.8l1.9 1.9 3.7-3.9"/></svg>Datos protegidos</span>
           <span class="trust"><svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.2"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/></svg>Pago verificado</span>
         </div>
       </div>
-      <div class="soft-trust">
+      <div class="soft-trust" id="softTrust">
         <span><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5.4c0 4.2-2.9 7.7-7 8.6-4.1-.9-7-4.4-7-8.6V6z"/><path d="M9.2 11.8l1.9 1.9 3.7-3.9"/></svg>Datos protegidos</span>
         <span><svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.2"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/></svg>Pago verificado</span>
       </div>
@@ -349,7 +349,7 @@
       
 
 
-      <nav class="soft-nav">
+      <nav class="soft-nav" id="softNav">
         <button class="on" type="button" onclick="App.irInicio()">
           <svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6.5 9.5V20h11V9.5"/></svg>Inicio
         </button>
@@ -366,6 +366,12 @@
           <svg viewBox="0 0 24 24"><path d="M12 3l7 3v5.4c0 4.2-2.9 7.7-7 8.6-4.1-.9-7-4.4-7-8.6V6z"/><path d="M9.2 11.8l1.9 1.9 3.7-3.9"/></svg>Panel
         </button>
       </nav>
+
+      <div class="guest-cta" id="guestCta" hidden>
+        <div class="gc-txt">Crea tu cuenta gratis y empieza tu trámite</div>
+        <button type="button" class="gc-btn" onclick="App.irARegistro()">Crear cuenta</button>
+        <button type="button" class="gc-link" onclick="App.irALogin()">Ya tengo cuenta, entrar</button>
+      </div>
 
       <div class="institutions">
         <div class="inst-title">Gestionamos ante</div>
@@ -1196,7 +1202,7 @@
 <script src="huella.js"></script>
 <script src="paises.js"></script>
 <script src="foto-tramite.js?v=1"></script>
-<script src="app.js?v=107"></script>
+<script src="app.js?v=109"></script>
 <script src="fileviewer.js"></script>
 <script>
   (function(){

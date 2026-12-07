@@ -1,0 +1,21 @@
+const { chromium } = require('playwright');
+(async()=>{
+const b=await chromium.launch();const p=await b.newPage();
+const err=[];p.on('pageerror',e=>err.push(String(e)));
+await p.goto('http://127.0.0.1:8099',{waitUntil:'networkidle'});await p.waitForTimeout(900);
+await p.evaluate(()=>App.irALogin());await p.waitForTimeout(300);
+await p.fill('#loginCedula','V-11111111');await p.fill('#loginPassword','prueba1234');await p.click('#loginBtn');
+await p.waitForTimeout(1500);
+const activa=()=>p.evaluate(()=>{const a=document.querySelector('.view.active');return a?a.id:null});
+await p.evaluate(()=>App.openTramites());await p.waitForTimeout(600);
+const v1=await activa();
+await p.evaluate(()=>App.pickService('cedula'));await p.waitForTimeout(700);
+const v2=await activa();
+await p.goBack({waitUntil:'commit'}).catch(()=>{});await p.waitForTimeout(600);
+const v3=await activa();
+await p.goBack({waitUntil:'commit'}).catch(()=>{});await p.waitForTimeout(600);
+const v4=await activa();
+await p.goBack({waitUntil:'commit'}).catch(()=>{});await p.waitForTimeout(600);
+const v5=await activa();
+console.log(JSON.stringify({v1,v2,v3,v4,v5,appVisible:await p.evaluate(()=>!document.getElementById('appScreen').classList.contains('hidden')),err}));
+await b.close();})();

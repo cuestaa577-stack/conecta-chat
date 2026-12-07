@@ -3555,3 +3555,26 @@ html, body { overscroll-behavior-y: contain; }
 .fp-tit{ font:700 12.5px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:#3f5673; text-align:right; }
 .fp-barra{ height:6px; border-radius:999px; background:#dbe7f6; overflow:hidden; }
 .fp-barra i{ display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,#1d5daf,#3f8ae0); transition:width .25s ease; }
+
+/* Invitado: la barra inferior de navegacion no se muestra hasta registrarse.
+   En su lugar va una tarjeta con el boton de crear cuenta. */
+.guest-cta{
+  margin:18px 14px 6px; padding:16px 16px 14px; border-radius:18px;
+  background:#ffffff; border:1px solid #dce8fb; box-shadow:0 6px 18px rgba(29,93,175,.08);
+  display:flex; flex-direction:column; gap:9px; text-align:center;
+}
+.gc-txt{ font:700 13.5px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:#14345c; }
+.gc-btn{
+  border:0; border-radius:999px; padding:13px 18px; cursor:pointer;
+  background:var(--navy,#1d5daf); color:#fff;
+  font:800 14px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  box-shadow:0 6px 16px rgba(29,93,175,.25);
+}
+.gc-btn:active{ background:#17487a; }
+.gc-link{
+  border:0; background:transparent; cursor:pointer; padding:4px;
+  font:700 12.5px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  color:var(--navy,#1d5daf);
+}
+/* Sin barra inferior el contenido no necesita tanto aire al final */
+body.modo-invitado #homeView .scroll{ padding-bottom:26px; }
