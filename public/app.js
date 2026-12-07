@@ -538,10 +538,12 @@ const REQ_SEG={estado:"sin",modelo:null};async function reqCargarSegmentador(){i
 
   /* 1) Color real del fondo: mediana de la orilla, no un promedio que las
      sombras arrastran. */
-  const franja=Math.max(2,Math.round(Math.min(w,h)*.05)),muestras=[];
+  const franja=Math.max(2,Math.round(Math.min(w,h)*.06)),muestras=[],mitad=Math.round(h*.55);
   const toma=(x,y)=>{const i=(y*w+x)*4;muestras.push([d[i],d[i+1],d[i+2]])};
-  for(let x=0;x<w;x+=2)for(let k=0;k<franja;k++){toma(x,k);toma(x,h-1-k)}
-  for(let y=0;y<h;y+=2)for(let k=0;k<franja;k++){toma(k,y);toma(w-1-k,y)}
+  /* El fondo se mide arriba y a los lados de arriba: abajo esta el cuerpo, y si
+     se toma de ahi, la camisa clara se confunde con la pared. */
+  for(let x=0;x<w;x+=2)for(let k=0;k<franja;k++)toma(x,k);
+  for(let y=0;y<mitad;y+=2)for(let k=0;k<franja;k++){toma(k,y);toma(w-1-k,y)}
   const med=k=>{const a=muestras.map(m=>m[k]).sort((p,q)=>p-q);return a[a.length>>1]||0};
   const br=med(0),bg=med(1),bb=med(2);
   let suma=0;
@@ -576,8 +578,8 @@ const REQ_SEG={estado:"sin",modelo:null};async function reqCargarSegmentador(){i
   };
   const visto=new Uint8Array(N),fondo=new Uint8Array(N),pila=new Int32Array(N);
   let sp=0;
-  for(let x=0;x<w;x++){pila[sp++]=x;pila[sp++]=(h-1)*w+x}
-  for(let y=0;y<h;y++){pila[sp++]=y*w;pila[sp++]=y*w+w-1}
+  for(let x=0;x<w;x++)pila[sp++]=x;
+  for(let y=0;y<mitad;y++){pila[sp++]=y*w;pila[sp++]=y*w+w-1}
   while(sp>0){
     const p=pila[--sp];
     if(visto[p])continue;
