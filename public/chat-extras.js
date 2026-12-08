@@ -178,7 +178,23 @@
       ev.stopPropagation();
       copiar(texto);
     });
-    b.appendChild(btn);
+    /* El boton va FUERA de la burbuja, al lado: asi no tapa el texto del
+       mensaje. Se muestra solo cuando la persona toca el mensaje. */
+    var fila = b.parentElement;
+    if (fila && fila.classList && fila.classList.contains("msg-row")) {
+      if (b.classList.contains("mine")) fila.insertBefore(btn, b);
+      else fila.appendChild(btn);
+    } else {
+      b.appendChild(btn);
+    }
+    b.addEventListener("click", function (ev) {
+      if (ev.target && ev.target.closest && ev.target.closest(".chat-copy")) return;
+      var cont = b.parentElement;
+      if (!cont || !cont.classList) return;
+      var abierto = cont.classList.contains("acciones");
+      document.querySelectorAll(".msg-row.acciones").forEach(function (x) { x.classList.remove("acciones"); });
+      if (!abierto) cont.classList.add("acciones");
+    });
     prepararArrastre(b, texto);
   }
 
