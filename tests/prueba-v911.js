@@ -43,13 +43,14 @@ function pdfMinimo(texto) {
   const srv = fs.readFileSync(__dirname + '/../server/server.js', 'utf8');
 
   /* ---------- 1) metodos de pago ---------- */
-  ok('1) Colombia solo Nequi', /Colombia: \['Nequi'\]/.test(appjs));
-  ok('1b) Venezuela solo Pago Movil', /Venezuela: \['Pago Movil'\]/.test(appjs));
-  ok('1c) Chile solo Banco Estado', /Chile: \['Banco Estado'\]/.test(appjs));
-  ok('1d) Ecuador solo Banco Pichincha', /Ecuador: \['Banco Pichincha'\]/.test(appjs));
+  ok('1) Colombia solo Nequi', /Colombia:\s*\[['"]Nequi['"]\]/.test(appjs));
+  ok('1b) Venezuela solo Pago Movil', /Venezuela:\s*\[['"]Pago Movil['"]\]/.test(appjs));
+  ok('1c) Chile solo Banco Estado', /Chile:\s*\[['"]Banco Estado['"]\]/.test(appjs));
+  ok('1d) Ecuador solo Banco Pichincha', /Ecuador:\s*\[['"]Banco Pichincha['"]\]/.test(appjs));
   ok('1e) ya no estan Daviplata/Bancolombia', !/Daviplata/.test(appjs) && !/Bancolombia/.test(appjs));
   ok('1f) ya no esta Caja Vecina ni Mercado Pago en Chile', !/Caja Vecina/.test(appjs));
   ok('1g) numero Nequi 3161154996', /3161154996/.test(appjs));
+  ok('1g2) Yape Peru: 912 911 092 y titular Gilmary Gomez', /912 911 092/.test(appjs) && /Gilmary G\u00f3mez/.test(appjs));
   ok('1h) Banco Estado: Claudia Nathali Velez Hernandez y Rut 27670090-1', /CLAUDIA NATHALI VELEZ HERNANDEZ/.test(appjs) && /27670090-1/.test(appjs) && /82500322922/.test(appjs));
   ok('1i) Pichincha: ahorro, Amado Fernando Poveda, 4364629800', /Amado Fernando Poveda/.test(appjs) && /4364629800/.test(appjs) && /Cuenta de ahorro/.test(appjs));
   ok('1j) los datos se pintan al elegir el metodo', /function cambioMetodoPago/.test(appjs) && /id="pagoDatos"/.test(appjs));
