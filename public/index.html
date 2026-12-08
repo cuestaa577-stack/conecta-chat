@@ -37,9 +37,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Tramites" />
   <meta name="application-name" content="Tramites en Linea" />
-  <link rel="stylesheet" href="styles.css?v=111" />
+  <link rel="stylesheet" href="styles.css?v=112" />
   <link rel="stylesheet" href="styles-agenda.css?v=77" />
-  <link rel="stylesheet" href="styles-soft.css?v=3" />
+  <link rel="stylesheet" href="styles-soft.css?v=4" />
   <style>
     /* Pantalla de inicio: la cedula sobre el mismo azul suave de la app, con
        el titulo en el azul de marca. Nada de logos de organismos aqui. */
@@ -311,6 +311,11 @@
         <button class="svc-card" onclick="App.pickService('antecedentes')">
           <span class="sv-ic"><svg viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20a1 1 0 01-1 1H6a1 1 0 01-1-1V4.5a1 1 0 011-1z"/><path d="M14 3.6V8h4"/><path d="M8.4 13.6l1.6 1.6 3.2-3.4"/></svg></span>
           <b>Antecedentes</b><small>Emisión, Verificación</small>
+        </button>
+        <button class="svc-card svc-soon" type="button" onclick="App.avisoProximamente('Licencia internacional')">
+          <span class="sv-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2"/><path d="M12 3.4c2.4 2.3 3.6 5.2 3.6 8.6s-1.2 6.3-3.6 8.6c-2.4-2.3-3.6-5.2-3.6-8.6s1.2-6.3 3.6-8.6z"/></svg></span>
+          <span class="sv-txt"><b>Licencia internacional</b><small>Disponible próximamente</small></span>
+          <span class="soon-tag">Pronto</span>
         </button>
       </div>
 
@@ -968,6 +973,15 @@
           </span>
           <span class="chev"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
         </button>
+
+        <button class="service soon" type="button" onclick="App.avisoProximamente('Licencia internacional')">
+          <span class="service-ic t-slate"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2"/><path d="M12 3.4c2.4 2.3 3.6 5.2 3.6 8.6s-1.2 6.3-3.6 8.6c-2.4-2.3-3.6-5.2-3.6-8.6s1.2-6.3 3.6-8.6z"/></svg></span>
+          <span class="service-txt">
+            <span class="service-title">Licencia internacional</span>
+            <span class="service-sub">Disponible próximamente</span>
+          </span>
+          <span class="soon-tag">Pronto</span>
+        </button>
       </div>
     </div>
   </section>
@@ -1195,7 +1209,7 @@
 <script src="huella.js?v=3"></script>
 <script src="paises.js"></script>
 <script src="foto-tramite.js?v=1"></script>
-<script src="app.js?v=117"></script>
+<script src="app.js?v=118"></script>
 <script src="fileviewer.js"></script>
 <script>
   (function(){

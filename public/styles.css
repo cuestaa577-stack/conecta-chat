@@ -309,6 +309,11 @@ body::before {
   box-shadow: 0 3px 12px rgba(11, 27, 58, .06);
 }
 .service:active { background: #f7f9fe; }
+/* Servicio anunciado que aun no esta disponible (licencia internacional) */
+.service.soon { background: #f4f7fb; border-style: dashed; border-color: #cfd8e6; box-shadow: none; cursor: default; }
+.service.soon:active { background: #f4f7fb; }
+.service.soon .service-title { color: #56657c; }
+.service.soon .service-sub { color: #7d8ea6; font-weight: 700; }
 .service-ic {
   width: 46px; height: 46px; border-radius: 13px; flex-shrink: 0;
   background: var(--blue-soft); color: var(--navy);

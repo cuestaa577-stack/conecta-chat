@@ -161,6 +161,18 @@ textarea {
 .svc-card .sv-ic svg { width: 24px; height: 24px; fill: none; stroke: #0066cc; stroke-width: 1.8; }
 .svc-card b { font-size: 12.5px; font-weight: 800; letter-spacing: -.1px; }
 .svc-card small { font-size: 10.5px; color: var(--soft-muted); line-height: 1.25; }
+/* Servicio anunciado que aun no esta disponible: ocupa el ancho completo */
+.svc-card.svc-soon {
+  grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 12px;
+  text-align: left; background: #f4f7fb; border-style: dashed; border-color: #cfd8e6;
+  box-shadow: none; cursor: default;
+}
+.svc-card.svc-soon:active { box-shadow: none; }
+.svc-card.svc-soon .sv-ic { background: #e9eef6; box-shadow: none; }
+.svc-card.svc-soon .sv-ic svg { stroke: #7d8ea6; }
+.svc-card.svc-soon .sv-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.svc-card.svc-soon b { color: #56657c; }
+.svc-card.svc-soon small { color: #7d8ea6; font-weight: 700; }
 
 /* Mis tramites con barra de progreso */
 .mis-soft { margin: 0 16px 16px; }
