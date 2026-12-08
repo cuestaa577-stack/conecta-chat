@@ -3633,3 +3633,28 @@ body.modo-invitado #homeView .scroll{ padding-bottom:26px; }
 .req-huella-prueba span { font-size: 12px; color: #5b6f88; }
 #reqHuellaSensorBtn { margin-top: 4px; }
 #reqHuellaFotoBtn { margin-top: 8px; }
+
+/* Aviso de indicaciones para la foto */
+.req-aviso-foto {
+  position: absolute; inset: 0; z-index: 5;
+  background: rgba(8, 21, 46, .55);
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+}
+.req-aviso-foto[hidden] { display: none !important; }
+.raf-card {
+  width: 100%; max-width: 380px; background: #fff; border-radius: 20px;
+  padding: 18px 16px 16px; box-shadow: 0 24px 50px rgba(8, 21, 46, .35);
+  text-align: left;
+}
+.raf-ic {
+  width: 46px; height: 46px; border-radius: 14px; margin-bottom: 10px;
+  background: #eef4ff; display: flex; align-items: center; justify-content: center;
+}
+.raf-ic svg { width: 24px; height: 24px; fill: none; stroke: #17418f; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.raf-card h3 { font-size: 17px; font-weight: 800; color: #0f172a; letter-spacing: -.01em; }
+.raf-sub { font-size: 12.5px; color: #64748b; margin: 5px 0 12px; line-height: 1.45; }
+.raf-lista { margin: 0 0 16px; padding-left: 18px; }
+.raf-lista li { font-size: 13px; color: #33415c; line-height: 1.5; margin-bottom: 7px; }
+.raf-lista li b { color: #0f172a; }
+.raf-card .btn { width: 100%; }
