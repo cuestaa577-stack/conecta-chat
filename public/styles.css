@@ -3690,3 +3690,12 @@ body.modo-invitado #homeView .scroll{ padding-bottom:26px; }
   background: #eef2f9; display: flex; align-items: center; justify-content: center; cursor: pointer;
 }
 .reply-bar .rb-x svg { width: 14px; height: 14px; fill: none; stroke: #64748b; stroke-width: 2; stroke-linecap: round; }
+
+/* Invitado: la tarjeta de crear cuenta queda fija abajo, siempre a la vista,
+   y el contenido de la portada deja espacio para que no quede tapado. */
+body.modo-invitado .guest-cta{
+  position: fixed; left: 12px; right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  margin: 0; z-index: 60;
+}
+body.modo-invitado #homeView .scroll{ padding-bottom: 190px; }
