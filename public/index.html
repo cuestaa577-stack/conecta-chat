@@ -373,6 +373,84 @@
         <button type="button" class="gc-link" onclick="App.irALogin()">Ya tengo cuenta, entrar</button>
       </div>
 
+      <!-- Referencias de tramites ya realizados: carrusel automatico -->
+      <div class="registrados">
+        <div class="reg-ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M16.5 20v-1.8a4.2 4.2 0 00-4.2-4.2H7.2A4.2 4.2 0 003 18.2V20"/><circle cx="9.7" cy="7.6" r="3.6"/><path d="M21 20v-1.8a4.2 4.2 0 00-3.2-4.1"/><path d="M15.6 4.2a3.6 3.6 0 010 6.9"/></svg>
+        </div>
+        <div class="reg-txt"><b>195.456.00</b><span>personas registradas</span></div>
+      </div>
+
+      <section class="refs" id="refsSection">
+        <div class="refs-head">
+          <div class="refs-title">Referencias de trámites realizados</div>
+          <div class="refs-sub">Venezolanos atendidos en el exterior</div>
+          <div class="refs-score" id="refsScore" hidden>
+            <span class="refs-prom" id="refsPromedio">0</span>
+            <span class="refs-stars" id="refsStarsSmall" aria-hidden="true"></span>
+            <span class="refs-count" id="refsTotal">0 opiniones</span>
+          </div>
+        </div>
+
+        <div class="refs-carousel" id="refsCarousel">
+          <div class="refs-track" id="refsTrack">
+            <div class="ref-skel"></div>
+            <div class="ref-skel"></div>
+          </div>
+        </div>
+        <div class="refs-dots" id="refsDots" aria-hidden="true"></div>
+
+        <!-- Opinion de la persona -->
+        <div class="ref-form" id="refForm">
+          <div class="ref-form-head">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.4a3 3 0 01-3 3H8.2L3.5 21V6.6a3 3 0 013-3h11a3 3 0 013 3z"/><path d="M8.5 9h7M8.5 12.4h4.5"/></svg>
+            <div>
+              <b>Cuéntanos tu experiencia</b>
+              <small>Tu opinión ayuda a otras personas que están lejos de Venezuela.</small>
+            </div>
+          </div>
+
+          <div class="ref-stars-input" id="refStarsInput" role="radiogroup" aria-label="Calificación de 1 a 5 estrellas">
+            <button type="button" class="ref-star" data-v="1" role="radio" aria-checked="false" aria-label="1 estrella"><svg viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.8l5.9-.9z"/></svg></button>
+            <button type="button" class="ref-star" data-v="2" role="radio" aria-checked="false" aria-label="2 estrellas"><svg viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.8l5.9-.9z"/></svg></button>
+            <button type="button" class="ref-star" data-v="3" role="radio" aria-checked="false" aria-label="3 estrellas"><svg viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.8l5.9-.9z"/></svg></button>
+            <button type="button" class="ref-star" data-v="4" role="radio" aria-checked="false" aria-label="4 estrellas"><svg viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.8l5.9-.9z"/></svg></button>
+            <button type="button" class="ref-star" data-v="5" role="radio" aria-checked="false" aria-label="5 estrellas"><svg viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.8l5.9-.9z"/></svg></button>
+          </div>
+
+          <label class="ref-input-wrap">
+            <textarea id="refTexto" rows="3" maxlength="800" placeholder="¿Cómo fue tu trámite? Cuenta qué te ayudó y qué se podría mejorar."></textarea>
+            <span class="ref-counter" id="refCounter">0/800</span>
+          </label>
+
+          <button class="btn primary ref-send" id="refSend" onclick="App.enviarReferencia()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5l16-7-7 16-2.2-6.8z"/></svg>
+            Publicar mi opinión
+          </button>
+          <p class="ref-note muted">Se muestra tu nombre y tu país. No se publican teléfonos ni cédulas.</p>
+        </div>
+
+        <!-- Opinion del equipo: mejora de la atencion y de la app -->
+        <div class="ref-team">
+          <div class="ref-team-head">
+            <img class="ref-team-logo" src="logos/saime.png" alt="" />
+            <div>
+              <b>Nuestra opinión</b>
+              <small>Del equipo de Trámites en Línea</small>
+            </div>
+          </div>
+          <p>Después de acompañar cientos de trámites desde el exterior, esto es lo que estamos mejorando:</p>
+          <ul class="ref-team-list">
+            <li><b>Atención con hora, no con suerte.</b> Cada consulta debe responderse el mismo día hábil y con un responsable con nombre. Nadie debería preguntar dos veces lo mismo.</li>
+            <li><b>Estado visible sin preguntar.</b> El trámite debe decir solo en qué paso está y qué falta, sin que la persona tenga que escribir para averiguarlo.</li>
+            <li><b>Precio y requisitos antes de empezar.</b> Sin sorpresas a mitad de camino: lo que se informa al inicio es lo que se cobra al final.</li>
+            <li><b>La aplicación, en el teléfono de verdad.</b> Pantallas que cargan con datos lentos, letras legibles, avisos claros y ningún paso que dependa de la memoria de quien atiende.</li>
+            <li><b>Errores explicados en humano.</b> Si algo falla, la aplicación dice qué pasó y qué hacer; nunca deja a la persona adivinando.</li>
+            <li><b>Respeto siempre.</b> Una queja se responde con una solución, no con silencio. La crítica nos sirve cuando llega; el insulto no ayuda a nadie.</li>
+          </ul>
+        </div>
+      </section>
+
       <div class="institutions">
         <div class="inst-title">Gestionamos ante</div>
         <p class="inst-sub">Trámites presentados directamente ante el organismo</p>
@@ -458,83 +536,7 @@
       </div>
 
 
-      <!-- Referencias de tramites ya realizados: carrusel automatico -->
-      <div class="registrados">
-        <div class="reg-ic" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path d="M16.5 20v-1.8a4.2 4.2 0 00-4.2-4.2H7.2A4.2 4.2 0 003 18.2V20"/><circle cx="9.7" cy="7.6" r="3.6"/><path d="M21 20v-1.8a4.2 4.2 0 00-3.2-4.1"/><path d="M15.6 4.2a3.6 3.6 0 010 6.9"/></svg>
-        </div>
-        <div class="reg-txt"><b>195.456.00</b><span>personas registradas</span></div>
-      </div>
 
-      <section class="refs" id="refsSection">
-        <div class="refs-head">
-          <div class="refs-title">Referencias de trámites realizados</div>
-          <div class="refs-sub">Venezolanos atendidos en el exterior</div>
-          <div class="refs-score" id="refsScore" hidden>
-            <span class="refs-prom" id="refsPromedio">0</span>
-            <span class="refs-stars" id="refsStarsSmall" aria-hidden="true"></span>
-            <span class="refs-count" id="refsTotal">0 opiniones</span>
-          </div>
-        </div>
-
-        <div class="refs-carousel" id="refsCarousel">
-          <div class="refs-track" id="refsTrack">
-            <div class="ref-skel"></div>
-            <div class="ref-skel"></div>
-          </div>
-        </div>
-        <div class="refs-dots" id="refsDots" aria-hidden="true"></div>
-
-        <!-- Opinion de la persona -->
-        <div class="ref-form" id="refForm">
-          <div class="ref-form-head">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.4a3 3 0 01-3 3H8.2L3.5 21V6.6a3 3 0 013-3h11a3 3 0 013 3z"/><path d="M8.5 9h7M8.5 12.4h4.5"/></svg>
-            <div>
-              <b>Cuéntanos tu experiencia</b>
-              <small>Tu opinión ayuda a otras personas que están lejos de Venezuela.</small>
-            </div>
-          </div>
-
-          <div class="ref-stars-input" id="refStarsInput" role="radiogroup" aria-label="Calificación de 1 a 5 estrellas">
-            <button type="button" class="ref-star" data-v="1" role="radio" aria-checked="false" aria-label="1 estrella"><svg viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.8l5.9-.9z"/></svg></button>
-            <button type="button" class="ref-star" data-v="2" role="radio" aria-checked="false" aria-label="2 estrellas"><svg viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.8l5.9-.9z"/></svg></button>
-            <button type="button" class="ref-star" data-v="3" role="radio" aria-checked="false" aria-label="3 estrellas"><svg viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.8l5.9-.9z"/></svg></button>
-            <button type="button" class="ref-star" data-v="4" role="radio" aria-checked="false" aria-label="4 estrellas"><svg viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.8l5.9-.9z"/></svg></button>
-            <button type="button" class="ref-star" data-v="5" role="radio" aria-checked="false" aria-label="5 estrellas"><svg viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.8l5.9-.9z"/></svg></button>
-          </div>
-
-          <label class="ref-input-wrap">
-            <textarea id="refTexto" rows="3" maxlength="800" placeholder="¿Cómo fue tu trámite? Cuenta qué te ayudó y qué se podría mejorar."></textarea>
-            <span class="ref-counter" id="refCounter">0/800</span>
-          </label>
-
-          <button class="btn primary ref-send" id="refSend" onclick="App.enviarReferencia()">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5l16-7-7 16-2.2-6.8z"/></svg>
-            Publicar mi opinión
-          </button>
-          <p class="ref-note muted">Se muestra tu nombre y tu país. No se publican teléfonos ni cédulas.</p>
-        </div>
-
-        <!-- Opinion del equipo: mejora de la atencion y de la app -->
-        <div class="ref-team">
-          <div class="ref-team-head">
-            <img class="ref-team-logo" src="logos/saime.png" alt="" />
-            <div>
-              <b>Nuestra opinión</b>
-              <small>Del equipo de Trámites en Línea</small>
-            </div>
-          </div>
-          <p>Después de acompañar cientos de trámites desde el exterior, esto es lo que estamos mejorando:</p>
-          <ul class="ref-team-list">
-            <li><b>Atención con hora, no con suerte.</b> Cada consulta debe responderse el mismo día hábil y con un responsable con nombre. Nadie debería preguntar dos veces lo mismo.</li>
-            <li><b>Estado visible sin preguntar.</b> El trámite debe decir solo en qué paso está y qué falta, sin que la persona tenga que escribir para averiguarlo.</li>
-            <li><b>Precio y requisitos antes de empezar.</b> Sin sorpresas a mitad de camino: lo que se informa al inicio es lo que se cobra al final.</li>
-            <li><b>La aplicación, en el teléfono de verdad.</b> Pantallas que cargan con datos lentos, letras legibles, avisos claros y ningún paso que dependa de la memoria de quien atiende.</li>
-            <li><b>Errores explicados en humano.</b> Si algo falla, la aplicación dice qué pasó y qué hacer; nunca deja a la persona adivinando.</li>
-            <li><b>Respeto siempre.</b> Una queja se responde con una solución, no con silencio. La crítica nos sirve cuando llega; el insulto no ayuda a nadie.</li>
-          </ul>
-        </div>
-      </section>
       <!-- Resenas de personas ya atendidas -->
       <section class="resenas" id="resenasSection">
         <div class="res-head">
@@ -1227,7 +1229,7 @@
 <script src="huella.js?v=3"></script>
 <script src="paises.js"></script>
 <script src="foto-tramite.js?v=1"></script>
-<script src="app.js?v=120"></script>
+<script src="app.js?v=121"></script>
 <script src="chat-extras.js?v=1"></script>
 <script src="fileviewer.js"></script>
 <script>
