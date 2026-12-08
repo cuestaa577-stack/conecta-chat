@@ -1,6 +1,6 @@
 /* Prueba v9.11:
    1) Metodos de pago: Colombia solo Nequi (3161154996), Venezuela solo Pago
-      Movil, Chile solo Banco Estado (Jesus Vives, Rut 264610354), Ecuador solo
+      Movil, Chile solo Banco Estado (Claudia Nathali Velez Hernandez, Rut 27670090-1), Ecuador solo
       Banco Pichincha (ahorro, Amado Fernando Poveda, 4364629800).
    2) El documento se abre y se descarga aunque el disco se haya reiniciado
       (el archivo vive en Supabase Storage): vista previa, "Abrir documento"
@@ -50,7 +50,7 @@ function pdfMinimo(texto) {
   ok('1e) ya no estan Daviplata/Bancolombia', !/Daviplata/.test(appjs) && !/Bancolombia/.test(appjs));
   ok('1f) ya no esta Caja Vecina ni Mercado Pago en Chile', !/Caja Vecina/.test(appjs));
   ok('1g) numero Nequi 3161154996', /3161154996/.test(appjs));
-  ok('1h) Banco Estado: Jesus Vives y Rut 264610354', /Jesus Vives/.test(appjs) && /264610354/.test(appjs));
+  ok('1h) Banco Estado: Claudia Nathali Velez Hernandez y Rut 27670090-1', /CLAUDIA NATHALI VELEZ HERNANDEZ/.test(appjs) && /27670090-1/.test(appjs) && /82500322922/.test(appjs));
   ok('1i) Pichincha: ahorro, Amado Fernando Poveda, 4364629800', /Amado Fernando Poveda/.test(appjs) && /4364629800/.test(appjs) && /Cuenta de ahorro/.test(appjs));
   ok('1j) los datos se pintan al elegir el metodo', /function cambioMetodoPago/.test(appjs) && /id="pagoDatos"/.test(appjs));
 

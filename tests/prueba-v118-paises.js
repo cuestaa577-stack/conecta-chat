@@ -6,7 +6,7 @@ const ok = (n, c, d) => { console.log((c ? 'PASS ' : 'FALLA') + '  ' + n + (d ? 
 const CUENTAS = [
   { pais: 'Venezuela', cedula: 'V-12345678', metodo: 'Pago Movil', dato: 'Banesco' },
   { pais: 'Colombia', cedula: 'V-20000001', metodo: 'Nequi', dato: '3161154996' },
-  { pais: 'Chile', cedula: 'V-20000002', metodo: 'Banco Estado', dato: '264610354' },
+  { pais: 'Chile', cedula: 'V-20000002', metodo: 'Banco Estado', dato: '27670090-1' },
   { pais: 'Ecuador', cedula: 'V-20000003', metodo: 'Banco Pichincha', dato: '4364629800' },
 ];
 

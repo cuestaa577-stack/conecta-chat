@@ -52,7 +52,7 @@ function pdfMinimo(texto) {
   /* ---------- 4. Datos de pago por pais, en el codigo del cliente ---------- */
   const appJs = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
   ok('Colombia: Nequi con el numero 3161154996', /Nequi[\s\S]{0,200}3161154996/.test(appJs));
-  ok('Chile: Banco Estado con RUT 264610354', /Banco Estado[\s\S]{0,300}264610354/.test(appJs));
+  ok('Chile: Banco Estado con RUT 27670090-1 y cuenta 82500322922', /Banco Estado[\s\S]{0,400}27670090-1/.test(appJs) && /82500322922/.test(appJs));
   ok('Ecuador: Banco Pichincha con cuenta 4364629800', /Banco Pichincha[\s\S]{0,300}4364629800/.test(appJs));
   ok('Venezuela: Pago Movil con datos de la cuenta', /'Pago Movil':\s*\[[\s\S]{0,400}?\{ k:/.test(appJs));
   ok('El ejemplo de la nota se arma con el metodo elegido', /function ejemploNotaPago/.test(appJs) && /Ej: pagu\\u00e9 por /.test(appJs));
