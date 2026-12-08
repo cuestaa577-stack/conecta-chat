@@ -94,7 +94,7 @@ const ESPERADO = {
   Colombia: { renovacion: 'COP 35.000', extravio: 'COP 26.000', deterioro: 'COP 24.000', hurto: 'COP 22.000' },
   Chile:    { renovacion: 'CLP 28.000', extravio: 'CLP 26.000', deterioro: 'CLP 24.000', hurto: 'CLP 22.000' },
   Ecuador:  { renovacion: 'USD $28.00', extravio: 'USD $26.00', deterioro: 'USD $24.00', hurto: 'USD $22.00' },
-  Peru:     { renovacion: 'S/ 28',      extravio: 'S/ 26',      deterioro: 'S/ 24',      hurto: 'S/ 22' },
+  Peru:     { renovacion: 'S/ 45',      extravio: 'S/ 36',      deterioro: 'S/ 30',      hurto: 'S/ 26' },
   Venezuela:{ renovacion: 'Bs 19.000',  extravio: 'Bs 17.000',  deterioro: 'Bs 15.000',  hurto: 'Bs 13.000' },
 };
 const TRAMITES = ['renovacion', 'extravio', 'deterioro', 'hurto'];
