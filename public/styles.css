@@ -3713,3 +3713,52 @@ body.modo-invitado #homeView .scroll{ padding-bottom: 190px; }
 .chat-pin svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .chat-pin.on { color: #1d5daf; background: #eaf2fe; }
 .chat-row.anclado { background: #f4f8ff; box-shadow: inset 3px 0 0 #1d5daf; }
+
+/* ================= v11.34: aviso amarillo antes de continuar =================
+   La caja que la persona lee en la pantalla de confirmacion, justo antes de
+   pasar al gestor. Fondo crema, borde ambar suave, icono de informacion y
+   pasos numerados: se lee de un vistazo y no se confunde con el resumen. */
+.aviso-antes {
+  margin: 14px 0 4px;
+  padding: 14px 15px 12px;
+  border: 1px solid #f0d9a0;
+  border-left: 4px solid #e0a92b;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fffaf0, #fdf3dd);
+  box-shadow: 0 2px 10px rgba(180, 130, 20, .08);
+}
+.aviso-antes-head { display: flex; align-items: center; gap: 9px; margin-bottom: 9px; }
+.aviso-antes-ic {
+  flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #f6e3b4; color: #8a6410;
+}
+.aviso-antes-ic svg { width: 17px; height: 17px; stroke-width: 2; }
+.aviso-antes-tit { font-size: 14.5px; font-weight: 800; color: #6d4f08; letter-spacing: .1px; }
+.aviso-antes-lista {
+  margin: 0; padding: 0 0 0 2px; list-style: none; counter-reset: aviso;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.aviso-antes-lista li {
+  position: relative; padding-left: 26px;
+  font-size: 13.5px; line-height: 1.5; color: #4a3a12; counter-increment: aviso;
+}
+.aviso-antes-lista li::before {
+  content: counter(aviso);
+  position: absolute; left: 0; top: 1px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: #e8b93f; color: #4a3405;
+  font-size: 11px; font-weight: 800; line-height: 18px; text-align: center;
+}
+.aviso-antes-lista b { color: #5c4206; font-weight: 800; }
+.aviso-antes-pie {
+  margin: 11px 0 0; padding-top: 9px;
+  border-top: 1px dashed #e8d3a2;
+  font-size: 12.5px; line-height: 1.45; color: #7a6224; font-style: italic;
+}
+
+/* Boton de WhatsApp en las cabeceras: verde de la marca, para que se distinga
+   de los demas iconos de la barra sin romper el azul del resto. */
+.iconbtn.wa-btn { background: #1faa54; color: #fff; }
+.iconbtn.wa-btn:active { background: #178f45; }
+.iconbtn.wa-btn .ico { width: 20px; height: 20px; fill: currentColor; stroke: none; }
