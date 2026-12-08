@@ -3658,3 +3658,35 @@ body.modo-invitado #homeView .scroll{ padding-bottom:26px; }
 .raf-lista li { font-size: 13px; color: #33415c; line-height: 1.5; margin-bottom: 7px; }
 .raf-lista li b { color: #0f172a; }
 .raf-card .btn { width: 100%; }
+
+/* ---------------- Copiar y responder citando en el chat ---------------- */
+.bubble { position: relative; }
+.chat-copy {
+  position: absolute; top: 4px; right: 4px; width: 24px; height: 24px;
+  display: flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 8px; padding: 0; cursor: pointer;
+  background: rgba(255, 255, 255, .82); box-shadow: 0 1px 4px rgba(8, 21, 46, .14);
+  opacity: .65; transition: opacity .15s, transform .15s;
+}
+.bubble.mine .chat-copy { background: rgba(255, 255, 255, .9); }
+.chat-copy svg { width: 14px; height: 14px; fill: none; stroke: #17418f; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.chat-copy:active { transform: scale(.94); }
+.bubble:hover .chat-copy { opacity: 1; }
+.bubble { touch-action: pan-y; }
+
+/* Barra de "respondiendo a..." encima del campo de escribir */
+.reply-bar {
+  display: flex; align-items: center; gap: 8px;
+  margin: 0 8px 6px; padding: 7px 10px;
+  background: #fff; border: 1px solid #e2e8f2; border-left: 3px solid #17418f;
+  border-radius: 10px; box-shadow: 0 4px 12px rgba(23, 65, 143, .08);
+}
+.reply-bar.hidden { display: none !important; }
+.reply-bar .rb-txt { min-width: 0; flex: 1; }
+.reply-bar .rb-autor { display: block; font-size: 11px; font-weight: 800; color: #17418f; }
+.reply-bar .rb-cita { display: block; font-size: 12px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reply-bar .rb-x {
+  flex: 0 0 auto; width: 26px; height: 26px; border: 0; border-radius: 50%;
+  background: #eef2f9; display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.reply-bar .rb-x svg { width: 14px; height: 14px; fill: none; stroke: #64748b; stroke-width: 2; stroke-linecap: round; }
