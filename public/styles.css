@@ -1012,6 +1012,15 @@ body.has-notif #chatMessages { padding-bottom: calc(var(--stack-h, 0px) + 24px);
   border-radius: 8px; background: #fff; cursor: zoom-in;
 }
 .req-entrega-grid figcaption { font-size: 12px; text-align: center; opacity: .75; margin-top: 2px; }
+/* Datos personales que la persona llena en el formulario (RIF y antecedentes) */
+.req-entrega-datos { display: flex; flex-direction: column; gap: 0; margin-top: 2px; }
+.req-dato {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  padding: 5px 0; border-bottom: 1px dashed rgba(11, 27, 58, .12); font-size: 12.5px;
+}
+.req-dato:last-child { border-bottom: none; }
+.req-dato span { color: var(--muted); flex-shrink: 0; }
+.req-dato b { text-align: right; font-weight: 700; overflow-wrap: anywhere; }
 
 /* Un solo marco de foto: antes habia dos (original y resultado) y la gente no
    sabia cual se enviaba. Ahora se ve una sola foto y un boton para alternar. */
