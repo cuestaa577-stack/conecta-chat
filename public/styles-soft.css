@@ -264,11 +264,31 @@ header .iconbtn, .top-bar, .brand-block { box-shadow: none !important; }
 }
 
 /* Precio "desde" visible en la portada, sin crear cuenta */
-.svc-card .sv-desde {
-  margin-top: -2px; font-size: 11px; font-weight: 800; letter-spacing: -.1px;
-  color: #0b6b3a; background: #e8f6ee; border-radius: 999px;
-  padding: 3px 9px; line-height: 1.15; white-space: nowrap;
+/* Tarjeta del chat que lleva a la foto, firma y huella */
+.card-req {
+  margin: 10px 12px 14px; padding: 16px 16px 14px; border-radius: 20px;
+  background: #f2fbf6; border: 1px solid #cfe9da;
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
 }
+.card-req .cr-ic {
+  width: 46px; height: 46px; border-radius: 14px; background: #0b6b3a;
+  display: flex; align-items: center; justify-content: center;
+}
+.card-req .cr-ic svg { width: 25px; height: 25px; fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.card-req .cr-tit { font-size: 15.5px; font-weight: 800; color: #0b3d23; line-height: 1.25; }
+.card-req .cr-txt { margin: 0; font-size: 12.5px; color: #47604f; line-height: 1.45; }
+.card-req .cr-lista { list-style: none; margin: 2px 0 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 6px; }
+.card-req .cr-lista li {
+  display: flex; align-items: center; gap: 8px; text-align: left;
+  background: #fff; border: 1px solid #dcefe4; border-radius: 12px;
+  padding: 8px 10px; font-size: 12.5px; font-weight: 600; color: #17362a;
+}
+.card-req .cr-num {
+  width: 20px; height: 20px; border-radius: 50%; background: #e8f6ee; color: #0b6b3a;
+  font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex: none;
+}
+.card-req .cr-btn { width: 100%; margin-top: 4px; }
+.card-req .cr-nota { margin: 0; font-size: 11.5px; color: #6b7f74; line-height: 1.4; }
 
 /* Tarjeta para guardar el acceso desde la sesion de visitante */
 .guardar-acceso {
@@ -289,3 +309,145 @@ header .iconbtn, .top-bar, .brand-block { box-shadow: none !important; }
   background: #0b3d91; color: #fff; font-size: 13.5px; font-weight: 800; cursor: pointer;
 }
 .guardar-acceso .ga-btn:active { transform: scale(.99); }
+
+/* ================= PORTADA UNICA =================
+   La app abre con la imagen de la cedula y tres opciones. Todo lo demas
+   (banner de horario, hero, contador de registrados, referencias,
+   instituciones, resenas y pie) queda fuera de la vista: la persona solo
+   elige su tramite y sigue. */
+#homeView .home-banner,
+#homeView .hero,
+#homeView .soft-trust,
+#homeView .cita-home,
+#homeView .svc-grid,
+#homeView .services,
+#homeView .guest-cta,
+#homeView .registrados,
+#homeView .refs,
+#homeView .institutions,
+#homeView .galeria,
+#homeView .resenas,
+#homeView .site-footer,
+#homeView #guestBienvenida,
+#homeView #homeGreeting { display: none !important; }
+
+/* Sin registro: no se muestran los botones de entrar ni de crear cuenta. */
+#guestTopActions { display: none !important; }
+
+.landing { padding: 4px 0 18px; }
+
+.landing-hero { margin: 0 0 10px; background: transparent; }
+.landing-img {
+  display: block; margin: 0 auto; width: auto; max-width: 100%;
+  max-height: 50vh; object-fit: contain;
+}
+
+.landing-ico {
+  width: 46px; height: 46px; margin: 0 auto 8px; border-radius: 15px;
+  background: #eef4ff; border: 1px solid #d3e0f7;
+  display: flex; align-items: center; justify-content: center;
+}
+.landing-ico svg {
+  width: 25px; height: 25px; fill: none; stroke: #0b3d91;
+  stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+}
+.landing-eyebrow {
+  text-align: center; font-size: 11.5px; font-weight: 800; letter-spacing: .6px;
+  text-transform: uppercase; color: #0b3d91; margin-bottom: 2px;
+}
+.landing-tit {
+  text-align: center; font-size: 21px; font-weight: 800; color: #12233d;
+  letter-spacing: -.3px; line-height: 1.2;
+}
+.landing-sub {
+  text-align: center; font-size: 13px; color: #5a6b83; line-height: 1.4;
+  margin: 4px 18px 16px;
+}
+
+.landing-opts { display: flex; flex-direction: column; gap: 10px; }
+
+.lo-card {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  text-align: left; cursor: pointer;
+  padding: 14px 14px; border-radius: 18px;
+  background: #fff; border: 1px solid #e0e8f2;
+  box-shadow: 0 2px 10px rgba(16, 42, 80, .05);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.lo-card:active { transform: scale(.985); box-shadow: 0 1px 4px rgba(16, 42, 80, .08); }
+.lo-ic {
+  width: 42px; height: 42px; flex: none; border-radius: 13px;
+  background: #eef4ff; display: flex; align-items: center; justify-content: center;
+}
+.lo-ic svg {
+  width: 23px; height: 23px; fill: none; stroke: #0b3d91;
+  stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+}
+.lo-txt { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.lo-txt b { font-size: 14.5px; font-weight: 800; color: #12233d; line-height: 1.25; }
+.lo-txt small { font-size: 12px; color: #6b7c94; line-height: 1.3; }
+.lo-chev { flex: none; display: flex; }
+.lo-chev svg { width: 18px; height: 18px; fill: none; stroke: #9fb0c6; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.landing-nota {
+  margin: 14px 4px 0; text-align: center; font-size: 11.8px;
+  color: #6b7c94; line-height: 1.45;
+}
+
+/* Sin marca de agua de fondo: la portada queda limpia y la vista se lee mejor. */
+body::before { display: none !important; }
+
+/* ====== PORTADA ESTRICTA: solo imagen, "a mi tambien" y las 3 opciones ====== */
+/* Nada de "Mis tramites", ni barra de navegacion, ni contadores, ni citas. */
+#homeView .mis-soft,
+#homeView .soft-nav,
+#homeView .registrados,
+#homeView .guest-cta,
+#homeView #citaHome { display: none !important; }
+
+/* El aviso de instalar nunca tapa las opciones de la portada. */
+body.has-install #homeView .scroll { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+
+/* ==================================================================
+   MODO APLICACION DE CELULAR
+   La plataforma es una app para el telefono: se usa a pantalla
+   completa, con el dedo, sin zoom y sin seleccionar texto. En una
+   pantalla grande no se estira como una pagina web: se queda como un
+   telefono centrado, para que se vea igual que en el celular.
+   ================================================================== */
+
+/* Sin rebote ni zoom accidental: se siente como una app nativa. */
+html { background: #0b1b33; overscroll-behavior: none; }
+body { overscroll-behavior: none; touch-action: manipulation; }
+button, .btn, a, [onclick], .lo-card, .option, .pick, .nav-item {
+  touch-action: manipulation;
+  -webkit-user-drag: none;
+}
+
+/* En el telefono la app ocupa toda la pantalla, respetando la barra de
+   estado y la zona del gesto inferior. */
+.view { height: 100%; }
+.scroll { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+
+/* Pantallas grandes: marco de telefono centrado. Asi la app se ve como
+   lo que es, una aplicacion de celular, y no como una web estirada. */
+@media (min-width: 600px) {
+  body {
+    width: 430px;
+    max-width: 430px;
+    height: 100dvh;
+    margin: 0 auto;
+    position: relative;
+    transform: translateZ(0); /* los avisos flotantes quedan dentro del telefono */
+    border-left: 1px solid rgba(255, 255, 255, .07);
+    border-right: 1px solid rgba(255, 255, 255, .07);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .55);
+  }
+  .splash { max-width: 430px; margin: 0 auto; }
+}
+
+/* Alto real del telefono: con la barra del navegador visible o no, la app
+   siempre mide lo mismo y nada queda cortado abajo. */
+@supports (height: 100dvh) {
+  html, body { height: 100dvh; }
+}

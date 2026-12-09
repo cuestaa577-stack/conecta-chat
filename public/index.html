@@ -39,7 +39,7 @@
   <meta name="application-name" content="Tramites en Linea" />
   <link rel="stylesheet" href="styles.css?v=115" />
   <link rel="stylesheet" href="styles-agenda.css?v=77" />
-  <link rel="stylesheet" href="styles-soft.css?v=4" />
+  <link rel="stylesheet" href="styles-soft.css?v=6" />
   <style>
     /* Pantalla de inicio: la cedula sobre el mismo azul suave de la app, con
        el titulo en el azul de marca. Nada de logos de organismos aqui. */
@@ -256,9 +256,47 @@
     <div class="scroll">
       <h2 id="homeGreeting" class="home-greeting" style="display: none;"></h2>
 
+      <!-- PORTADA: lo primero que ve la persona al abrir el enlace.
+           La imagen de la cedula, tres opciones y nada mas: sin registro,
+           sin citas y sin contadores. -->
+      <div class="landing" id="landingInicio">
+        <div class="landing-hero">
+          <img class="landing-img" src="img/portada-cedula.jpg" alt="Cedula venezolana: tu cedula, mas facil" />
+        </div>
+
+        <div class="landing-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c.8-3.4 3.4-5.2 7-5.2s6.2 1.8 7 5.2"/><path d="M18.6 4.2l1.2 1.2 2.2-2.3"/></svg>
+        </div>
+        <div class="landing-eyebrow">A mi tambien</div>
+        <div class="landing-tit">Elige tu tramite</div>
+        <div class="landing-sub">Toca la opcion que necesitas y empezamos ahora mismo.</div>
+
+        <div class="landing-opts">
+          <button class="lo-card" type="button" onclick="App.pickService('cedula')">
+            <span class="lo-ic"><svg viewBox="0 0 24 24"><rect x="2.6" y="5" width="18.8" height="14" rx="2.6"/><circle cx="8.4" cy="11" r="2.1"/><path d="M4.9 16.2c.6-1.5 2-2.4 3.5-2.4s2.9.9 3.5 2.4"/><path d="M14.4 10.2h4.4M14.4 13.4h4.4"/></svg></span>
+            <span class="lo-txt"><b>Duplicado de cedula venezolana</b><small>Renovacion, extravio, deterioro o hurto</small></span>
+            <span class="lo-chev"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+          </button>
+
+          <button class="lo-card" type="button" onclick="App.pickService('licencia')">
+            <span class="lo-ic"><svg viewBox="0 0 24 24"><rect x="2.6" y="5" width="18.8" height="14" rx="2.6"/><circle cx="8" cy="12" r="2.2"/><path d="M13 10h5.4M13 13.2h5.4M13 16.2h3.2"/></svg></span>
+            <span class="lo-txt"><b>Licencia de conducir</b><small>Por primera vez o renovacion</small></span>
+            <span class="lo-chev"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+          </button>
+
+          <button class="lo-card" type="button" onclick="App.pickService('antecedentes')">
+            <span class="lo-ic"><svg viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20a1 1 0 01-1 1H6a1 1 0 01-1-1V4.5a1 1 0 011-1z"/><path d="M14 3.6V8h4"/><path d="M8.4 13.6l1.6 1.6 3.2-3.4"/></svg></span>
+            <span class="lo-txt"><b>Antecedentes penales</b><small>Sin apostillar o apostillado</small></span>
+            <span class="lo-chev"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+          </button>
+        </div>
+
+        <p class="landing-nota">Sin registro y sin citas: eliges, sigues los pasos, te tomas la foto, la firma y la huella, y un gestor te atiende por el chat.</p>
+      </div>
+
       <div class="guest-bienvenida" id="guestBienvenida" hidden>
-        <div class="gb-titulo">Bienvenido. Aquí no tienes que registrarte para empezar</div>
-        <p class="gb-texto">Ves los precios, los requisitos, el horario y las instituciones. Elige tu trámite y empieza ahora mismo: la cuenta es opcional y la creas al final, solo si quieres volver desde otro teléfono.</p>
+        <div class="gb-titulo">Bienvenido. Elige tu trámite y empieza ahora</div>
+        <p class="gb-texto">Sin registrarte y sin papeleo: eliges la opción, sigues los cinco pasos, te tomas la foto, la firma y la huella, y un gestor de trámites te atiende por el chat.</p>
       </div>
 
       <div class="home-banner">
@@ -280,8 +318,8 @@
 
       
       <div class="hero">
-        <h2>INFÓRMATE DE TU TRÁMITE</h2>
-        <p class="muted">Elige una opción y te guiamos paso a paso.</p>
+        <h2>ELIGE TU TRÁMITE</h2>
+        <p class="muted">Toca la opción que necesitas y te guiamos paso a paso hasta el gestor.</p>
         <div class="trust-row" id="trustRow">
           <span class="trust"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5.4c0 4.2-2.9 7.7-7 8.6-4.1-.9-7-4.4-7-8.6V6z"/><path d="M9.2 11.8l1.9 1.9 3.7-3.9"/></svg>Datos protegidos</span>
           <span class="trust"><svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.2"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/></svg>Pago verificado</span>
@@ -359,9 +397,6 @@
         <button type="button" class="nav-pago" onclick="App.abrirPago()">
           <svg viewBox="0 0 24 24"><rect x="2.5" y="6.2" width="19" height="11.6" rx="2.6"/><path d="M2.5 10.4h19"/></svg>Haz tu pago aquí
         </button>
-        <button type="button" onclick="App.openProfile()">
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c.9-3.6 3.6-5.4 7.2-5.4s6.3 1.8 7.2 5.4"/></svg>Perfil
-        </button>
         <button type="button" id="navPanelBtn" hidden onclick="App.openAdmin()">
           <svg viewBox="0 0 24 24"><path d="M12 3l7 3v5.4c0 4.2-2.9 7.7-7 8.6-4.1-.9-7-4.4-7-8.6V6z"/><path d="M9.2 11.8l1.9 1.9 3.7-3.9"/></svg>Panel
         </button>
@@ -369,17 +404,11 @@
 
       <div class="guest-cta" id="guestCta" hidden>
         <div class="gc-txt">Elige tu trámite y empieza ahora. Sin registrarte.</div>
-        <button type="button" class="gc-btn" onclick="document.getElementById('svcGrid').scrollIntoView({behavior:'smooth',block:'start'})">Ver trámites y precios</button>
+        <button type="button" class="gc-btn" onclick="document.getElementById('svcGrid').scrollIntoView({behavior:'smooth',block:'start'})">Ver trámites disponibles</button>
         <button type="button" class="gc-link" onclick="App.irALogin()">Ya tengo cuenta, entrar</button>
       </div>
 
       <!-- Referencias de tramites ya realizados: carrusel automatico -->
-      <div class="registrados">
-        <div class="reg-ic" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path d="M16.5 20v-1.8a4.2 4.2 0 00-4.2-4.2H7.2A4.2 4.2 0 003 18.2V20"/><circle cx="9.7" cy="7.6" r="3.6"/><path d="M21 20v-1.8a4.2 4.2 0 00-3.2-4.1"/><path d="M15.6 4.2a3.6 3.6 0 010 6.9"/></svg>
-        </div>
-        <div class="reg-txt"><b>195.456.00</b><span>personas registradas</span></div>
-      </div>
 
       <section class="refs" id="refsSection">
         <div class="refs-head">
@@ -830,12 +859,7 @@
   </div>
 </div>
 
-    <!-- Boton flotante de requisitos: aparece solo cuando el gestor de trámites
-         lo envia en esta conversacion. Las tres piezas van en una sola hoja. -->
-    <button class="req-fab hidden" id="reqFab" onclick="App.abrirRequisitos()" aria-label="Presione aquí para continuar con la toma de foto, firma y huella">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 016.5 6h1.2l1-1.6h6.6L16.3 6h1.2A2.5 2.5 0 0120 8.5v8A2.5 2.5 0 0117.5 19h-11A2.5 2.5 0 014 16.5z"/><circle cx="12" cy="12.3" r="3.2"/></svg>
-      <span>Presione aquí para continuar con la toma de foto, firma y huella</span>
-    </button>
+
 
     <div class="chat-input">
       <button class="iconbtn attach" onclick="App.openAttach()" title="Adjuntar">
@@ -1233,7 +1257,7 @@
 
 <script src="vendor/pdf-lib/pdf-lib.min.js"></script>
 <script src="pdf-normalize.js"></script>
-<script src="huella.js?v=3"></script>
+<script src="huella.js?v=10"></script>
 <script src="paises.js"></script>
 <script src="foto-tramite.js?v=1"></script>
 <script src="app.js?v=125"></script>

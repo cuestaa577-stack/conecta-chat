@@ -316,27 +316,41 @@
      micro-huecos. Se recorre el trazo y se van poniendo gotitas. */
   function pintarCresta(ctx, tramo, grosor, rand, dens) {
     if (!tramo || tramo.length < 2) return;
-    /* Cresta CONTINUA: se dibuja como trazo, no como cadena de gotas. Antes
-       cada punto era un circulo con alfa variable y la huella salia esponjosa
-       y borrosa; asi las crestas quedan nitidas y legibles. */
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    /* Tinta NEGRA y OPACA: antes cada tramo bajaba el alfa y la huella salia
-       gris y velada. Una huella entintada de verdad es negro pleno. */
     ctx.strokeStyle = '#000000';
     ctx.globalAlpha = 1;
-    /* Un solo trazo por cresta, con calibre CONSTANTE dentro de la cresta. El
-       calibre ya varia de una cresta a otra (se pasa distinto en cada tramo) y
-       la tinta despareja la pone el revelado final. Variar el grosor dentro de
-       la misma cresta dejaba cuentas y guiones que delataban el dibujo. */
-    ctx.lineWidth = Math.max(1.1, grosor);
-    ctx.beginPath();
-    ctx.moveTo(tramo[0].x, tramo[0].y);
-    for (var k = 1; k < tramo.length; k++) ctx.lineTo(tramo[k].x, tramo[k].y);
-    ctx.stroke();
+
+    /* La cresta se dibuja como una cadena de segmentos de tinta separados por
+       huequitos cortos, igual que en una impresion real: el dedo no deja una
+       linea continua de punta a punta. El calibre cambia poco a poco. */
+    var base = Math.max(1.0, grosor);
+    var fase = rand() * 6.283;
+    var largo = 1;
+    var i = 0;
+    var n = tramo.length;
+    while (i < n - 1) {
+      /* Cada segmento de tinta mide entre 2 y 4 calibres; cada hueco, entre
+         0.5 y 1.2 calibres. Asi la cresta queda cerrada pero segmentada. */
+      var seg = Math.max(2, Math.round((2.0 + rand() * 2.2) * base / 2));
+      var fin = Math.min(n - 1, i + seg);
+      var t = i / Math.max(1, n - 1);
+      var w = base * (0.86 + 0.26 * Math.sin(fase + t * 9.1)
+                           + 0.12 * Math.sin(fase * 2.3 + t * 21.7));
+      ctx.lineWidth = Math.max(0.85, w);
+      ctx.beginPath();
+      ctx.moveTo(tramo[i].x, tramo[i].y);
+      for (var k = i + 1; k <= fin; k++) ctx.lineTo(tramo[k].x, tramo[k].y);
+      ctx.stroke();
+      i = fin;
+      /* Hueco entre segmentos: a veces casi nulo (cresta casi continua). */
+      if (rand() > 0.10) {
+        var hueco = Math.max(1, Math.round((0.5 + rand() * 1.1) * base / 2));
+        i += hueco;
+      }
+    }
   }
 
-  /* --------------------- Generacion de la imagen de huella ---------------- */
   function generarCrestas(semilla, dedo) {
     var cv = document.createElement('canvas');
     cv.width = ANCHO;
@@ -347,8 +361,11 @@
     var rand = mulberry32(xmur3(semilla + '|tinta')());
     /* Separacion real de crestas. El pulgar es el dedo mas grande y de crestas
        mas separadas; el meñique, el mas pequeño y de crestas mas juntas. */
-    var periodo = (ALTO / 52) * (campo.periodo || 1);
-    var grosor = periodo * 0.50;
+    /* Crestas MAS JUNTAS, como en una huella real: en la yema de un pulgar
+       caben del orden de 75 a 85 crestas de punta a punta. Antes eran 52 y se
+       veian separadas, con demasiado hueco entre hilito e hilito. */
+    var periodo = (ALTO / 80) * (campo.periodo || 1);
+    var grosor = periodo * 0.52;
     var paso = 2;
 
     /* Densidad de tinta: zonas mas cargadas y zonas mas flojas, como cuando
@@ -511,9 +528,9 @@
     var d = img.data;
     var rand = mulberry32(xmur3(semilla + '|papel')());
     var s = Math.floor(rand() * 900);
+    var N = W * H;
 
-    /* Borde izquierdo y derecho de la huella en cada fila: sirve para saber
-       que tan cerca del borde esta cada pixel. */
+    /* ---- 1. Bordes de la huella por fila (para saber la distancia al borde) */
     var izq = new Int32Array(H), der = new Int32Array(H);
     for (var y = 0; y < H; y++) {
       var l = -1, r = -1;
@@ -523,9 +540,9 @@
       izq[y] = l; der[y] = r;
     }
 
-    /* El borde se come la tinta solo en una franja corta: si la franja es
-       ancha, media huella queda translucida y se ve borrosa. */
-    var anchoBorde = W * 0.10;
+    /* ---- 2. Alfa base: tinta real, con presion despareja y zonas secas ---- */
+    var alfa = new Float32Array(N);
+    var anchoBorde = W * 0.13;
     for (var yy = 0; yy < H; yy++) {
       if (izq[yy] < 0) continue;
       for (var xx = izq[yy]; xx <= der[yy]; xx++) {
@@ -533,113 +550,101 @@
         var a = d[i + 3];
         if (a === 0) continue;
 
+        /* El borde de la yema no apoya parejo: la tinta se va apagando hacia
+           afuera en lenguetas, no en un corte limpio. */
         var dist = Math.min(xx - izq[yy], der[yy] - xx);
-        /* El borde se come la tinta de forma despareja (no es un corte limpio). */
-        var borde = Math.max(0, Math.min(1, dist / anchoBorde));
-        borde = Math.pow(borde, 0.26);
-        /* Borde deshilachado: dos escalas de ruido para que el contorno se
-           rompa en lenguetas, como cuando la yema no apoya parejo. */
-        var bn = 0.55 + 0.75 * fbm(xx / 30, yy / 30, s + 7, 2)
-                       + 0.30 * (fbm(xx / 9, yy / 9, s + 19, 2) - 0.5);
-        borde *= Math.max(0, Math.min(1, bn));
+        var borde = Math.min(1, dist / anchoBorde);
+        borde = Math.pow(borde, 0.42);
+        var bn = 0.62 + 0.70 * fbm(xx / 34, yy / 34, s + 7, 3)
+                       + 0.26 * (fbm(xx / 11, yy / 11, s + 19, 2) - 0.5);
+        borde *= Math.max(0.06, Math.min(1, bn));
 
-        /* Transferencia de tinta: hay parches donde la yema estaba seca y la
-           tinta no paso al papel. Se modelan con un campo de baja frecuencia
-           que, donde cae bajo, casi borra la cresta. Es el detalle que mas se
-           parece a una huella entintada de verdad: no es negro parejo. */
-        var trans = fbm(xx / 62, yy / 62, s + 31, 3);
+        /* Presion: grandes zonas donde la yema aprieta mas (tinta cargada) y
+           zonas donde apenas toca (tinta clara). Es lo primero que se nota en
+           una huella de verdad: nunca es negro parejo. */
+        var presion = 0.66 + 0.46 * fbm(xx / 105, yy / 105, s + 3, 3)
+                            + 0.12 * fbm(xx / 38, yy / 38, s + 41, 2);
+        presion = Math.max(0.42, Math.min(1.15, presion));
+
+        /* Piel seca: parches donde la tinta no pasa al papel y la cresta casi
+           desaparece. Se ve como manchas claras dentro de la huella. */
+        var trans = fbm(xx / 58, yy / 58, s + 31, 3);
         var falta = 1;
-        if (trans < 0.32) {
-          var t2 = (0.32 - trans) / 0.32;          /* 0..1 dentro del parche */
-          falta = 1 - 0.90 * Math.min(1, t2 * 1.3);
+        if (trans < 0.26) {
+          var t2 = (0.26 - trans) / 0.26;
+          falta = 1 - 0.72 * Math.min(1, t2 * 1.1);
         }
 
-        /* Presion despareja: hay zonas donde la yema aprieta mas y la tinta
-           queda mas cargada, y zonas donde queda mas clara. */
-        var mancha = fbm(xx / 95, yy / 95, s + 3, 3);
-        var factor = 0.80 + 0.24 * mancha;
-
-        var alfa = a * borde * factor * falta;
-        alfa = Math.max(0, Math.min(255, alfa));
-
-        d[i + 3] = alfa;
-        /* Tinta negra pura: sin tonos grises ni transparencias. */
-        d[i] = 0;
-        d[i + 1] = 0;
-        d[i + 2] = 0;
+        alfa[yy * W + xx] = Math.min(1, (a / 255) * borde * presion * falta);
       }
     }
-    /* Poros: la yema tiene poros que dejan micro-huecos en la tinta. Se
-       perforan al azar sobre las crestas (nunca en el fondo) y con un tamano
-       de uno a tres pixeles. Es uno de los detalles que hace que la huella
-       parezca una impresion y no un dibujo. */
-    var nPoros = Math.round((W * H) / 1500);
+
+    /* ---- 3. Crestas rotas: la tinta no corre continua de punta a punta ---- */
+    for (var yc = 0; yc < H; yc++) {
+      for (var xc = 0; xc < W; xc++) {
+        var ic = yc * W + xc;
+        if (alfa[ic] <= 0) continue;
+        /* Cortes de tinta: se buscan con ruido de escala grande para que sean
+           roturas largas y espaciadas (piel seca), no guiones seguidos. */
+        var n1 = ruido(xc / 16.0, yc / 34.0, s + 71);
+        var n2 = ruido(xc / 42.0, yc / 12.0, s + 83);
+        var corte = n1 * 0.70 + n2 * 0.30;
+        if (corte < 0.040) alfa[ic] *= 0.45;
+        else if (corte < 0.062) alfa[ic] *= 0.78;
+      }
+    }
+
+    /* ---- 4. Poros: micro-huecos de la yema sobre la tinta ---- */
+    var nPoros = Math.round(N / 620);
     for (var pp = 0; pp < nPoros; pp++) {
-      var pxp = Math.floor(rand() * W);
-      var pyp = Math.floor(rand() * H);
-      var ip = (pyp * W + pxp) * 4;
-      if (d[ip + 3] < 60) continue;
+      var pxp = Math.floor(rand() * W), pyp = Math.floor(rand() * H);
+      var ip = pyp * W + pxp;
+      if (alfa[ip] < 0.25) continue;
       var rp = 1 + Math.floor(rand() * 2);
       for (var dy2 = -rp; dy2 <= rp; dy2++) {
         for (var dx2 = -rp; dx2 <= rp; dx2++) {
           if (dx2 * dx2 + dy2 * dy2 > rp * rp) continue;
           var xp2 = pxp + dx2, yp2 = pyp + dy2;
           if (xp2 < 0 || yp2 < 0 || xp2 >= W || yp2 >= H) continue;
-          var iq = (yp2 * W + xp2) * 4;
-          d[iq + 3] = Math.round(d[iq + 3] * (0.22 + rand() * 0.34));
+          alfa[yp2 * W + xp2] *= (0.10 + rand() * 0.30);
         }
       }
     }
 
-    /* Sangrado de la tinta: sobre el papel la tinta se corre un poco y el
-       borde de la cresta queda suave, no cortado a cuchillo. Se toma el alfa
-       difuminado y se le suma una parte pequena al alfa real. */
-    var difuso = new Float32Array(W * H);
-    for (var yb = 0; yb < H; yb++) {
-      for (var xb = 0; xb < W; xb++) {
-        var acc = 0, cnt = 0;
-        for (var oy = -1; oy <= 1; oy++) {
-          var yy3 = yb + oy;
-          if (yy3 < 0 || yy3 >= H) continue;
-          for (var ox = -1; ox <= 1; ox++) {
-            var xx3 = xb + ox;
-            if (xx3 < 0 || xx3 >= W) continue;
-            acc += d[(yy3 * W + xx3) * 4 + 3];
-            cnt++;
+    /* ---- 5. Sangrado: la tinta se corre sobre el papel y el borde se ablanda
+       (dos pasadas de promedio 3x3). Sin esto el borde queda a cuchillo y se
+       ve dibujado. */
+    var tmp = new Float32Array(N);
+    for (var pasada = 0; pasada < 2; pasada++) {
+      for (var yb = 0; yb < H; yb++) {
+        for (var xb = 0; xb < W; xb++) {
+          var acc = 0, cnt = 0;
+          for (var oy = -1; oy <= 1; oy++) {
+            var yy3 = yb + oy; if (yy3 < 0 || yy3 >= H) continue;
+            for (var ox = -1; ox <= 1; ox++) {
+              var xx3 = xb + ox; if (xx3 < 0 || xx3 >= W) continue;
+              acc += alfa[yy3 * W + xx3]; cnt++;
+            }
           }
+          tmp[yb * W + xb] = cnt ? acc / cnt : 0;
         }
-        difuso[yb * W + xb] = cnt ? acc / cnt : 0;
       }
-    }
-    for (var k2 = 0; k2 < W * H; k2++) {
-      var ia = k2 * 4 + 3;
-      var a0 = d[ia];
-      /* Solo se suaviza el borde de la tinta que YA existe. Si se aplica
-         tambien donde no hay tinta, el sangrado rellena el hueco entre dos
-         crestas vecinas y la huella se empasta en manchas negras. */
-      if (a0 < 24) continue;
-      var dif = difuso[k2];
-      if (dif > a0) d[ia] = Math.min(255, a0 + (dif - a0) * 0.18);
+      /* Se mezcla suave: el centro de la cresta sigue cargado y el borde se
+         abre, que es justo lo que hace la tinta al secarse. */
+      for (var k3 = 0; k3 < N; k3++) alfa[k3] = alfa[k3] * 0.70 + tmp[k3] * 0.30;
     }
 
-    /* Grano de tinta: el borde de una cresta entintada no es una curva
-       limpia, esta mordido por el papel. Se pasa un umbral de ruido de alta
-       frecuencia sobre el alfa: los pixeles del borde se cortan o se engordan
-       de forma irregular y la cresta deja de verse como un trazo de vectores.
-       Es el ultimo paso y el que mas acerca la imagen a una impresion real. */
-    for (var yg = 0; yg < H; yg++) {
-      for (var xg = 0; xg < W; xg++) {
-        var ig = (yg * W + xg) * 4 + 3;
-        var ag = d[ig];
-        if (ag === 0) continue;
-        var rg = ruido(xg / 2.1, yg / 2.1, s + 53) - 0.5;
-        var rg2 = ruido(xg / 5.3, yg / 5.3, s + 67) - 0.5;
-        var corte = 0.28 + rg * 0.50 + rg2 * 0.22;
-        var m = ((ag / 255) - corte) * 3.2 + 0.5;
-        if (m <= 0) d[ig] = 0;
-        else if (m >= 1) d[ig] = 255;
-        else d[ig] = Math.round(m * 255);
-      }
+    /* ---- 6. Tinta calida, no negro puro: una impresion real es marron muy
+       oscuro y con el papel de fondo asomando por las zonas flojas. */
+    for (var k4 = 0; k4 < N; k4++) {
+      var i4 = k4 * 4;
+      var a4 = alfa[k4];
+      if (a4 <= 0.004) { d[i4 + 3] = 0; continue; }
+      var tinta = 0.80 + 0.20 * fbm((k4 % W) / 70, ((k4 / W) | 0) / 70, s + 97, 2);
+      d[i4] = Math.round(28 * tinta);       /* R */
+      d[i4 + 1] = Math.round(22 * tinta);   /* G */
+      d[i4 + 2] = Math.round(19 * tinta);   /* B */
+      d[i4 + 3] = Math.max(0, Math.min(255, Math.round(a4 * 255)));
     }
 
     ctx.putImageData(img, 0, 0);
