@@ -1,8 +1,8 @@
 # Trámites Venezolanos en Línea
 
-> **App solo para el servidor público.** El registro de personas está desactivado y el acceso
-> de clientes también: al abrir la app se entra directo por *Personal autorizado* (correo y clave).
-> La verificación de la cuenta (chulito verde) se mantiene.
+> **Puerta abierta.** Cualquier persona que llegue desde WhatsApp puede ver precios, requisitos
+> y empezar su trámite **sin crear cuenta**. La cuenta es opcional y se ofrece al final, cuando
+> ya hay un trámite que guardar. El acceso de *Personal autorizado* (correo y clave) sigue igual.
 
 
 Web de mensajería y multimedia para asesoría de trámites venezolanos: cédula, licencia y antecedentes penales.
@@ -16,7 +16,8 @@ Web de mensajería y multimedia para asesoría de trámites venezolanos: cédula
   - Antecedentes penales: sin apostillar o apostillado.
 - Resumen del trámite y apertura automática del chat con el asesor.
 - Botón de atrás dentro de la app (no cierra ni sale de la aplicación).
-- Registro de personas con su cédula venezolana (V-12345678) y fecha de nacimiento.
+- **Empezar sin cuenta:** sesión de visitante automática, sin formulario, para ver precios y arrancar el trámite.
+- Registro de personas con su cédula venezolana (V-12345678) y fecha de nacimiento (opcional, al final).
 - Acceso con cédula y contraseña, y recuperación con un código de 6 dígitos al correo.
 - Chat en tiempo real con texto, fotos, PDF y archivos hasta 25 MB (sin audio).
 - Sesión guardada: la persona vuelve y sigue dentro de la app.
@@ -72,6 +73,38 @@ CEDULA_APP_ID=tu-app-id CEDULA_TOKEN=tu-token node scripts/probar-cedula.js V123
 Desde el panel de administrador hay dos rutas para lo mismo:
 `GET /api/admin/cedula` dice si están configuradas (sin mostrar los valores) y
 `POST /api/admin/cedula/probar` hace una consulta de prueba.
+
+## Empezar sin cuenta (sesión de visitante)
+
+La persona que llega desde WhatsApp **no tiene que registrarse para nada**. Al tocar un servicio
+la app abre una **sesión de visitante** en el servidor (`POST /api/guest`): un usuario ligero, sin
+contraseña y sin formulario, atado a ese teléfono. Con esa sesión funcionan el chat con el gestor,
+los requisitos, la foto, la firma, la huella, el pago y la descarga, exactamente igual que con una
+cuenta normal.
+
+Qué ve la persona:
+
+1. **Portada pública** con el precio "desde" de cada servicio (según el país detectado por IP),
+   los requisitos, el horario y las instituciones. Cero campos.
+2. **Flujo guiado** sin interrupciones: confirmar → tipo de trámite → precio → datos → resumen →
+   chat con el gestor.
+3. **Cuenta opcional al final.** En *Mis trámites* aparece la tarjeta *Guarda tu acceso*: como la
+   cédula ya se capturó en el flujo, solo pide **una contraseña**. Con eso la sesión de visitante se
+   convierte en cuenta normal (`POST /api/guest/guardar`) y la persona puede entrar desde otro
+   teléfono con cédula + contraseña.
+
+Detalles técnicos:
+
+| Pieza | Dónde | Qué hace |
+| --- | --- | --- |
+| `POST /api/guest` | `server/server.js` | Crea el usuario visitante (`guest: true`) y devuelve un token normal |
+| `POST /api/guest/guardar` | `server/server.js` | Guarda nombres/cédula/fecha y, si llega contraseña, convierte el visitante en cuenta |
+| `asegurarSesion()` | `public/app.js` | Abre la sesión de visitante la primera vez que hace falta; ya no bloquea ninguna acción |
+| `pintarPreciosPortada()` | `public/app.js` | Pinta el precio "desde" en cada tarjeta de servicio |
+| `avisoGuardarAccesoHtml()` | `public/app.js` | Tarjeta de *Mis trámites* para guardar el acceso |
+
+Los visitantes que nunca dieron su cédula no aparecen en el panel del administrador, para no
+ensuciar la lista de personas.
 
 ## Registro y acceso de las personas
 

@@ -242,7 +242,7 @@
       <div class="top-actions">
         <div class="guest-acciones" id="guestTopActions" hidden>
           <button type="button" class="guest-btn guest-btn-entrar" onclick="App.irALogin()">Entrar</button>
-          <button type="button" class="guest-btn guest-btn-crear" onclick="App.irARegistro()">Crear cuenta</button>
+          <button type="button" class="guest-btn guest-btn-crear" onclick="App.irARegistro()">Mi cuenta</button>
         </div>
 
         <button class="iconbtn" onclick="App.openChats()" title="Conversaciones" id="chatsBtn">
@@ -257,8 +257,8 @@
       <h2 id="homeGreeting" class="home-greeting" style="display: none;"></h2>
 
       <div class="guest-bienvenida" id="guestBienvenida" hidden>
-        <div class="gb-titulo">Bienvenido. Puedes ver todo sin registrarte</div>
-        <p class="gb-texto">Aquí ves los trámites, los precios, el horario y las instituciones. Cuando elijas un trámite te pediremos crear tu cuenta: es rápido, gratis y solo una vez.</p>
+        <div class="gb-titulo">Bienvenido. Aquí no tienes que registrarte para empezar</div>
+        <p class="gb-texto">Ves los precios, los requisitos, el horario y las instituciones. Elige tu trámite y empieza ahora mismo: la cuenta es opcional y la creas al final, solo si quieres volver desde otro teléfono.</p>
       </div>
 
       <div class="home-banner">
@@ -299,7 +299,7 @@
         <button class="ch-btn" type="button" onclick="App.openTramites()">Ver detalles</button>
       </div>
 
-      <div class="svc-grid">
+      <div class="svc-grid" id="svcGrid">
         <button class="svc-card" onclick="App.pickService('cedula')">
           <span class="sv-ic"><svg viewBox="0 0 24 24"><rect x="2.6" y="5" width="18.8" height="14" rx="2.6"/><circle cx="8.4" cy="11" r="2.1"/><path d="M4.9 16.2c.6-1.5 2-2.4 3.5-2.4s2.9.9 3.5 2.4"/><path d="M14.4 10.2h4.4M14.4 13.4h4.4"/></svg></span>
           <b>Cédula</b><small>Renovación, Duplicado</small>
@@ -368,8 +368,8 @@
       </nav>
 
       <div class="guest-cta" id="guestCta" hidden>
-        <div class="gc-txt">Crea tu cuenta gratis y empieza tu trámite</div>
-        <button type="button" class="gc-btn" onclick="App.irARegistro()">Crear cuenta</button>
+        <div class="gc-txt">Elige tu trámite y empieza ahora. Sin registrarte.</div>
+        <button type="button" class="gc-btn" onclick="document.getElementById('svcGrid').scrollIntoView({behavior:'smooth',block:'start'})">Ver trámites y precios</button>
         <button type="button" class="gc-link" onclick="App.irALogin()">Ya tengo cuenta, entrar</button>
       </div>
 
